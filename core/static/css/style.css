@@ -1,0 +1,962 @@
+/* Margarida's Garden - Estilos */
+
+:root {
+  /* Pastel sky */
+  --sky-blue: #89defa;
+  --sky-light: #d7f6ff;
+  /* Pastel grass */
+  --grass-green: #5FDD4D;
+  --grass-dark: #4BA639;
+  /* Saturated flowers */
+  --flower-pink: #ff54a9;
+  --flower-yellow: #FFD700;
+  --flower-purple: #9966CC;
+  --flower-rose: #fd0389;
+  --flower-peach: #fd6b36;
+  --flower-lavender: #875dd4;
+  --text-dark: #4a4a4a;
+  --shadow: rgba(0, 0, 0, 0.08);
+  --outline: rgba(0, 0, 0, 0.1);
+}
+
+ .sky-layer {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 50%;
+      overflow: hidden;
+      pointer-events: none;
+    }
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.nuvem {
+      position: absolute;
+      left: 110vw;
+      width: var(--w, 160px);
+      height: var(--h, 52px);
+      border-radius: 999px;
+      background: radial-gradient(ellipse at 40% 60%, #fff 60%, #e8f6ff 100%);
+      filter: drop-shadow(0 6px 12px rgba(120,180,220,0.18));
+      opacity: var(--op, 0.92);
+      top: var(--top, 15%);
+      animation: voar var(--dur, 30s) linear infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+ .nuvem::before {
+      content: '';
+      position: absolute;
+      width:  calc(var(--w, 160px) * 0.52);
+      height: calc(var(--w, 160px) * 0.52);
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 40%, #fff 55%, #ddf0fa 100%);
+      top:  calc(-1 * var(--w, 160px) * 0.28);
+      left: calc(var(--w, 160px) * 0.12);
+    }
+
+    /* ── Bolha menor (centro-direita) ─────────────────────── */
+    .nuvem::after {
+      content: '';
+      position: absolute;
+      width:  calc(var(--w, 160px) * 0.36);
+      height: calc(var(--w, 160px) * 0.36);
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 40%, #fff 55%, #ddf0fa 100%);
+      top:  calc(-1 * var(--w, 160px) * 0.18);
+      left: calc(var(--w, 160px) * 0.48);
+    }
+
+    /* ── Keyframe ──────────────────────────────────────────────
+       Percurso: da direita (left:110vw) até completamente fora
+       à esquerda. O calc garante que a nuvem suma por inteiro
+       antes de reiniciar — sem flash, sem salto.                */
+    @keyframes voar {
+      from { transform: translateX(0); }
+      to   { transform: translateX(calc(-110vw - var(--w, 160px) - 20px)); }
+    }
+
+    /*
+      Delays negativos escalonados — fórmula usada:
+        delay = -(duração × fração_do_trajeto_desejada)
+      Garante que as nuvens estejam distribuídas pelo céu
+      desde o instante zero, sem nenhum "surgimento" visível.
+    */
+    .nuvem:nth-child(1) { --w:170px; --h:54px; --top:8%;  --dur:30s; --delay:0s;   --op:0.90; }
+    .nuvem:nth-child(2) { --w:120px; --h:40px; --top:21%; --dur:24s; --delay:-6s;  --op:0.80; }
+    .nuvem:nth-child(3) { --w:210px; --h:62px; --top:5%;  --dur:38s; --delay:-17s; --op:0.70; }
+    .nuvem:nth-child(4) { --w:145px; --h:46px; --top:28%; --dur:27s; --delay:-10s; --op:0.85; }
+    .nuvem:nth-child(5) { --w: 95px; --h:32px; --top:14%; --dur:20s; --delay:-14s; --op:0.65; }
+
+body {
+ 
+  overflow-x: hidden;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--sky-blue) 0%, var(--sky-light) 60%, #D8F0D0 90%, var(--grass-green) 100%);
+}
+
+/* Landing Page */
+.landing-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 2rem;
+}
+
+.greeting {
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  color: var(--text-dark);
+  text-align: center;
+  z-index: 10;
+  margin-bottom: 2rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.greeting .user-name {
+  font-family: "Domine",serif;
+  font-weight: 700;
+  color: #6B9B6B;
+}
+
+/* Chão verde pastel */
+.ground {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 28vh;
+  background: linear-gradient(180deg, #C5E8BD 0%, var(--grass-green) 40%, var(--grass-dark) 100%);
+  border-radius: 50% 50% 0 0 / 15% 15% 0 0;
+  z-index: 1;
+}
+
+/* Flores - design simplificado */
+.flowers-container {
+  position: absolute;
+  bottom: 4vh;
+  left: 0;
+  right: 0;
+  height: 22vh;
+  z-index: 5;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  padding: 0 8%;
+}
+
+.flower {
+  width: 171px;
+  height: 255px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: sway 3.4s linear infinite;
+  transform-origin: center bottom;
+}
+
+.flower:nth-child(1) { animation-delay: 0s; }
+.flower:nth-child(2) { animation-delay: 0.34s; }
+.flower:nth-child(3) { animation-delay: 0.68s; }
+.flower:nth-child(4) { animation-delay: 1.02s; }
+.flower:nth-child(5) { animation-delay: 1.36s; }
+.flower:nth-child(6) { animation-delay: 1.7s; }
+.flower:nth-child(7) { animation-delay: 2.04s; }
+
+@keyframes sway {
+  0% { transform: rotateZ(0deg); }
+  12.5% { transform: rotateZ(-2.5deg);}
+  25% { transform: rotateZ(-5deg); }
+  37.5% { transform: rotateZ(-2.5deg); }
+  50% { transform: rotateZ(0deg); }
+  62.5% { transform: rotateZ(2.5deg); }
+  75% { transform: rotateZ(5deg); }
+  87.5% { transform: rotateZ(2.5deg); }
+  100% { transform: rotateZ(0deg); }
+}
+
+@keyframes stemBend {
+  0% { transform: scaleX(1) skewX(0deg);  }
+  12.5% { transform: scaleX(0.98) skewX(-2deg); }
+  25% { transform: scaleX(0.95) skewX(-3.5deg); }
+  37.5% { transform: scaleX(0.98) skewX(-2deg); }
+  50% { transform: scaleX(1) skewX(0deg); }
+  62.5% { transform: scaleX(0.98) skewX(2deg); }
+  75% { transform: scaleX(0.95) skewX(3.5deg); }
+  87.5% { transform: scaleX(0.98) skewX(2deg); }
+  100% { transform: scaleX(1) skewX(0deg); }
+}
+
+.flower-head {
+  position: relative;
+  width: 165px;
+  height: 165px;
+  flex-shrink: 0;
+  animation: rotateClockwise 45s linear infinite;
+}
+
+/* Pétalas da margarida - 5 pétalas em círculo */
+.flower-head .petal {
+  position: absolute;
+  width: 57px;
+  height: 105px;
+  top: 50%;
+  left: 50%;
+  margin-left: -28.5px;
+  margin-top: -52.5px;
+  border-radius: 5% 70% 3% 70%;
+  transform-origin: center center;
+  box-shadow: 0 0 0 1px var(--outline);
+  animation: petalGrowth 60s linear infinite;
+  animation-fill-mode: both;
+}
+
+.flower-head .petal.p1 { 
+  transform: rotate(0deg);
+  animation: petalGrowthLarge 60s linear infinite;
+  animation-delay: 0s;
+}
+.flower-head .petal.p2 { 
+  transform: rotate(72deg);
+  animation: petalGrowthLarge  60s linear infinite;
+  animation-delay: 0s;
+}
+.flower-head .petal.p3 { 
+  height:120px;
+  top: 47%;
+  transform: rotate(144deg);
+  animation: petalGrowthSmall  60s linear infinite;
+  animation-delay: 0s;
+}
+.flower-head .petal.p4 { 
+  height:120px;
+  top: 47%;
+  transform: rotate(216deg);
+  animation: petalGrowthSmall  60s linear infinite;
+  animation-delay: 0s;
+}
+.flower-head .petal.p5 { 
+
+  transform: rotate(288deg);
+  animation: petalGrowthSmall  60s linear infinite;
+  animation-delay: 0s;
+}
+.flower-head .petal.p6 { 
+  transform: rotate(295deg);
+  animation: petalGrowthLarge  60s linear infinite;
+  animation-delay: 0s;
+  z-index:-1;
+  
+}
+
+
+@keyframes rotateClockwise {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes petalGrowthLarge {
+  0% {
+    /* Pétala em repouso - ligeiramente encolhida */
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.8) scaleY(0.9);
+  }
+  12.5% {
+    /* Começando a se abrir e brilhar */
+    opacity: 0.92;
+    filter: saturate(0.98) brightness(0.98);
+    transform: rotate(var(--petal-base)) scaleX(0.95) scaleY(1.02);
+  }
+  25% {
+    /* Pétala totalmente aberta e vibrante */
+    opacity: 1;
+    filter: saturate(1) brightness(1);
+    transform: rotate(var(--petal-base)) scaleX(1.1) scaleY(1.12);
+  }
+  37.5% {
+    /* Começando a se repouser */
+    opacity: 0.92;
+    filter: saturate(0.98) brightness(0.98);
+    transform: rotate(var(--petal-base)) scaleX(0.95) scaleY(1.02);
+  }
+  50% {
+    /* Volta ao estado de repouso */
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.8) scaleY(0.9);
+  }
+  100% {
+    /* Mantém o repouso */
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.8) scaleY(0.9);
+  }
+}
+
+@keyframes petalGrowthSmall {
+  0% {
+    /* Pétala em repouso - ligeiramente encolhida */
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.6) scaleY(0.75);
+  }
+  12.5% {
+    /* Começando a se abrir e brilhar */
+    opacity: 0.92;
+    filter: saturate(0.98) brightness(0.98);
+    transform: rotate(var(--petal-base)) scaleX(0.75) scaleY(0.85);
+  }
+  25% {
+    /* Pétala totalmente aberta e vibrante */
+    opacity: 1;
+    filter: saturate(1) brightness(1);
+    transform: rotate(var(--petal-base)) scaleX(0.9) scaleY(0.95);
+  }
+  37.5% {
+    /* Começando a se repouser */
+    opacity: 0.92;
+    filter: saturate(0.98) brightness(0.98);
+    transform: rotate(var(--petal-base)) scaleX(0.75) scaleY(0.85);
+  }
+  50% {
+    /* Volta ao estado de repouso */
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.6) scaleY(0.75);
+  }
+  100% {
+    /* Mantém o repouso */
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.6) scaleY(0.75);
+  }
+}
+
+.flower-head .petal.p1 { --petal-base: 0deg; }
+.flower-head .petal.p2 { --petal-base: 72deg; }
+.flower-head .petal.p3 { --petal-base: 144deg; }
+.flower-head .petal.p4 { --petal-base: 216deg; }
+.flower-head .petal.p5 { --petal-base: 288deg; }
+.flower-head .petal.p6 { --petal-base: 105deg; }
+
+
+.flower-head.pink .petal { background: var(--flower-pink); }
+.flower-head.yellow .petal { background: var(--flower-yellow); }
+.flower-head.purple .petal { background: var(--flower-purple); }
+.flower-head.rose .petal { background: var(--flower-rose); }
+.flower-head.peach .petal { background: var(--flower-peach); }
+.flower-head.lavender .petal { background: var(--flower-lavender); }
+
+.flower-center {
+  position: absolute;
+  width: 39px;
+  height: 39px;
+  top: 50%;
+  left: 50%;
+  margin-left: -19.5px;
+  margin-top: -19.5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 1px var(--outline);
+  z-index: 1;
+  animation: rotateClockwise 1 linear infinite;
+}
+
+.flower-stem {
+  width: 12px;
+  height: 210px;
+  background: linear-gradient(90deg, rgba(129, 202, 129, 0.7), rgba(153, 207, 146, 0.95));
+  border-radius: 2px;
+  margin-top: -78px;
+  box-shadow: 0 0 0 1px var(--outline);
+  animation: stemBend 8.5s linear infinite;
+  transform-origin: center bottom;
+  z-index:-1;
+}
+
+/* Botões e links */
+.btn-garden {
+  font-family: "Nunito", sans-serif;
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  background: var(--grass-green);
+  color: white;
+  text-decoration: none;
+  border-radius: 2rem;
+  font-weight: 800;
+  margin-top: 1rem;
+  transition: background 0.3s, transform 0.2s;
+  box-shadow: 0 4px 15px rgba(95, 221, 77, 0.3);
+  border: none;
+}
+
+.btn-garden:hover {
+  background: var(--grass-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(75, 166, 57, 0.4);
+  z-index:999;
+}
+
+/* Login Page */
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: linear-gradient(135deg, #F0F9FC 0%, rgba(255, 215, 0, 0.05) 50%, #E8F5E9 100%);
+}
+
+.login-card {
+  font-family: "Domine",serif;
+  background: white;
+  padding: 2.5rem;
+  border-radius: 1rem;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 400px;
+  border: 2px solid rgba(255, 107, 180, 0.15);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(255, 215, 0, 0.02));
+}
+
+.login-card h1 {
+  color: var(--grass-dark);
+  margin: 0;
+  line-height: 1;
+}
+/* Título + flor lado a lado */
+.login-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-bottom: 2rem;
+}
+
+/* Flor pequena: 32×32px (escala 0.194 da flor original de 165px) */
+.flower-login {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  position: relative;
+}
+
+.flower-login .flower-head {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: rotateClockwise 45s linear infinite;
+}
+
+/* Pétalas escaladas proporcionalmente à flor original (165px → 32px, fator 0.194) */
+.flower-login .petal {
+  position: absolute;
+  width: 22.2px;
+  height: 40.8px;
+  top: 50%;
+  left: 50%;
+  margin-left: -11px;
+  margin-top: -20.4px;
+  border-radius: 5% 70% 3% 70%;
+  transform-origin: center center;
+  box-shadow: 0 0 0 1px var(--outline);
+  animation-fill-mode: both;
+}
+
+/* Mesmas rotações, alturas e animações das pétalas originais */
+.flower-login .petal.p1 { transform: rotate(0deg);   --petal-base: 0deg;   animation: petalGrowthLarge 60s linear infinite; }
+.flower-login .petal.p2 { transform: rotate(72deg);  --petal-base: 72deg;  animation: petalGrowthLarge 60s linear infinite; }
+.flower-login .petal.p3 { transform: rotate(144deg); --petal-base: 144deg; animation: petalGrowthSmall 60s linear infinite; height: 46.6px; top: 47%; }
+.flower-login .petal.p4 { transform: rotate(216deg); --petal-base: 216deg; animation: petalGrowthSmall 60s linear infinite; height: 46.6px; top: 47%; }
+.flower-login .petal.p5 { transform: rotate(288deg); --petal-base: 288deg; animation: petalGrowthSmall 60s linear infinite; }
+.flower-login .petal.p6 { transform: rotate(295deg); --petal-base: 105deg; animation: petalGrowthLarge 60s linear infinite; z-index: -1; }
+
+/* Cores — mesmos seletores do projeto */
+.flower-login .flower-head.pink     .petal { background: var(--flower-pink); }
+.flower-login .flower-head.yellow   .petal { background: var(--flower-yellow); }
+.flower-login .flower-head.purple   .petal { background: var(--flower-purple); }
+.flower-login .flower-head.rose     .petal { background: var(--flower-rose); }
+.flower-login .flower-head.peach    .petal { background: var(--flower-peach); }
+.flower-login .flower-head.lavender .petal { background: var(--flower-lavender); }
+
+/* Centro proporcional: 39px → 7.6px */
+.flower-login .flower-center {
+  position: absolute;
+  width: 15.2px;
+  height: 15.2px;
+  top: 50%;
+  left: 50%;
+  margin-left: -7.6px;
+  margin-top: -7.6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.9);
+  box-shadow: 0 0 0 1px var(--outline);
+  z-index: 1;
+  animation: none;
+}
+.form-group {
+  
+  margin-bottom: 1.25rem;
+}
+
+.form-group label {
+  font-family: "Nunito", sans-serif;
+  font-weight: 300;
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--text-dark);
+  font-weight: 500;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: var(--flower-pink);
+  box-shadow: 0 0 0 2px rgba(255, 105, 180, 0.15);
+}
+
+.btn-submit {
+  font-family: "Nunito",sans-serif;
+  width: 100%;
+  padding: 0.75rem;
+  background: var(--grass-green);
+  color: white;
+  border: none;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.3s, box-shadow 0.3s;
+  box-shadow: 0 4px 12px rgba(95, 221, 77, 0.25);
+}
+
+.btn-submit:hover {
+  background: var(--grass-dark);
+  box-shadow: 0 6px 16px rgba(75, 166, 57, 0.35);
+}
+
+.error-msg {
+  color: #c0392b;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+/* Garden Page - Gerenciamento */
+.garden-page {
+  font-family: "Nunito",sans-serif;
+  min-height: 100vh;
+  padding: 2rem;
+  background: linear-gradient(135deg, #F0F9FC 0%, rgba(185, 28, 211, 0.03) 50%, #F5F5F5 100%);
+}
+
+.garden-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.garden-header h1 {
+  font-family: "Domine", serif;
+  color: var(--grass-dark);
+}
+
+.credentials-list {
+  display: grid;
+  gap: 1rem;
+  max-width: 800px;
+}
+
+.credential-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 215, 0, 0.02));
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border-left: 4px solid var(--flower-pink);
+  transition: box-shadow 0.3s, border-color 0.3s;
+}
+
+.credential-card:nth-child(even) {
+  border-left-color: var(--flower-yellow);
+}
+
+.credential-card:nth-child(3n) {
+  border-left-color: var(--flower-purple);
+}
+
+.credential-card:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.credential-info h3 {
+  color: var(--grass-dark);
+  margin-bottom: 0.25rem;
+}
+
+.credential-info .username {
+  color: #666;
+  font-size: 0.9rem;
+}
+
+.credential-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-small {
+  font-family: "Nunito", sans-serif;
+  padding: 0.4rem 0.8rem;
+  border: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.btn-small:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+
+.btn-edit {
+  background: linear-gradient(135deg, #B19CD9, #9966CC);
+  color: white;
+  font-weight: 500;
+}
+
+.btn-delete {
+  background: linear-gradient(135deg, #FF69B4, #FF1493);
+  color: white;
+  font-weight: 500;
+}
+
+.btn-show-pwd {
+  background: linear-gradient(135deg, var(--grass-green), var(--grass-dark));
+  color: white;
+  font-weight: 500;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+  backdrop-filter: blur(2px);
+}
+
+.modal {
+  font-family: "Nunito",sans-serif;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 215, 0, 0.02));
+  padding: 2rem;
+  border-radius: 1rem;
+  width: 100%;
+  max-width: 450px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  border: 2px solid rgba(185, 28, 211, 0.15);
+}
+
+.modal h2 {
+  font-family: "Domine",serif;
+  margin-bottom: 1.5rem;
+  color: var(--grass-dark);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  justify-content: flex-end;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.logout-btn {
+  font-family: "Nunito",sans-serif;
+  font-weight: 700;
+  background: #90A4AE;
+  color: white;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: background 0.3s, box-shadow 0.3s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.logout-btn:hover {
+  background: #78909C;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Dashboard Page */
+.dashboard-container {
+  font-family: "Domine",serif;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--sky-blue) 0%, var(--sky-light) 60%, #D8F0D0 90%, var(--grass-green) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  position: relative;
+}
+
+.dashboard-content {
+  max-width: 1000px;
+  width: 100%;
+  text-align: center;
+  z-index: 10;
+}
+
+.dashboard-title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  color: var(--text-dark);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.5rem;
+}
+
+.dashboard-subtitle {
+  font-size: 1.2rem;
+  color: #666;
+  margin-bottom: 3rem;
+  font-weight: 300;
+}
+
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  margin-bottom: 3rem;
+}
+
+
+
+.app-card {
+  background: white;
+  border-radius: 15px;
+  padding: 2rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+.app-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
+}
+
+.app-card.garden-card {
+  border-color: var(--grass-green);
+}
+
+.app-card.garden-card:hover {
+  border-color: var(--grass-dark);
+  background: linear-gradient(135deg, rgba(240, 249, 252, 0.5), rgba(197, 232, 189, 0.2));
+}
+
+.app-card.treasury-card {
+  border-color: var(--flower-yellow);
+}
+
+.app-card.treasury-card:hover {
+  border-color: #FFA500;
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(253, 107, 54, 0.1));
+}
+
+.app-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.app-card h2 {
+  color: var(--text-dark);
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.app-description {
+  color: #666;
+  font-size: 1rem;
+  margin-bottom: 1rem;
+  font-weight: 300;
+}
+
+.app-features {
+  background: #f9f9f9;
+  padding: 1rem;
+  border-radius: 8px;
+  color: #555;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  text-align: left;
+  margin-bottom: 1.5rem;
+  border-left: 3px solid var(--grass-green);
+}
+
+.app-card.treasury-card .app-features {
+  border-left-color: var(--flower-yellow);
+}
+
+.app-button {
+  font-family: "Nunito",sans-serif;
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 1rem;
+}
+
+.garden-btn {
+  font-family: "Nunito",sans-serif;
+  font-weight: 800;
+  background: var(--grass-green);
+  color: white;
+}
+
+.garden-btn:hover {
+  background: var(--grass-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(95, 221, 77, 0.3);
+}
+
+.treasury-btn {
+  background: var(--flower-yellow);
+  color: #333;
+}
+
+.treasury-btn:hover {
+  background: #FFA500;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+}
+
+.quick-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.stat-box {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.stat-label {
+  display: block;
+  color: #666;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-value {
+  display: block;
+  color: var(--grass-green);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.dashboard-footer {
+  position: absolute;
+  bottom: 2rem;
+  right: 2rem;
+  z-index: 100;
+}
+
+.btn-logout {
+  font-family: "Nunito",sans-serif;
+  font-weight: 900;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #ff54a9, #fd0389);
+  color: white;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(255, 84, 169, 0.2);
+}
+
+.btn-logout:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 84, 169, 0.3);
+}
+
+@media (max-width: 768px) {
+  .dashboard-title {
+    font-size: 2rem;
+  }
+
+  .dashboard-subtitle {
+    font-size: 1rem;
+  }
+
+  .apps-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .dashboard-footer {
+    position: static;
+    margin-top: 2rem;
+    text-align: center;
+  }
+
+  .app-card {
+    padding: 1.5rem;
+  }
+
+  .app-icon {
+    font-size: 2.5rem;
+  }
+}
