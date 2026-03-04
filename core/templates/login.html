@@ -1,7 +1,5 @@
 {% extends "base.html" %}
-
 {% block title %}Login - Margarida's Garden{% endblock %}
-
 {% block content %}
 <div class="login-container">
   <div class="login-card">
@@ -18,47 +16,55 @@
         </div>
       </div>
       <h1>Entrar no Jardim</h1>
+      <div class="flower-login">
+        <div class="flower-head pink">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
     </div>
-    <form id="login-form" method="post" action="#">
+    {% if error %}
+    <div class="error-msg">
+      <p>{{ error }}</p>
+    </div>
+    {% endif %}
+    <form id="login-form" method="post" action="">
+      {% csrf_token %}
       <div class="form-group">
         <label for="email">Email</label>
-        <input type="email" id="email" name="email" required placeholder="margarida@garden.local">
+        <input
+          type="email"
+          id="email"
+          name="email"
+          required
+          placeholder="margarida@garden.local"
+        />
       </div>
       <div class="form-group">
         <label for="password">Senha</label>
-        <input type="password" id="password" name="password" required placeholder="">
+        <input
+          type="password"
+          id="password"
+          name="password"
+          required
+          placeholder=""
+        />
       </div>
-      <div id="error-msg" class="error-msg hidden"></div>
       <button type="submit" class="btn-submit">Entrar</button>
     </form>
-    <p style="text-align: center; margin-top: 1rem;">
-      <a href="/" style="color: var(--grass-green);">Voltar à página inicial</a>
+    <p style="text-align: center; margin-top: 1rem">
+      <a href="/" style="color: var(--grass-green)">Voltar à página inicial</a>
+    </p>
+    <p style="text-align: center; margin-top: 1rem">
+      <a href="/cadastro/" style="color: var(--grass-green)"
+        >Não tem uma conta? Cadastre-se</a
+      >
     </p>
   </div>
 </div>
-{% endblock %}
-
-{% comment %} 
-rebuild this page with django template tags 
-{% endcomment %}
-
-{% block scripts %}
-<script src="/static/js/auth.js"></script>
-<script>
-  document.getElementById('login-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = document.getElementById('email').value;
-    const password = document.getElementById('password').value;
-    const errorEl = document.getElementById('error-msg');
-
-    try {
-      errorEl.classList.add('hidden');
-      await login(email, password);
-      window.location.href = '/dashboard';
-    } catch (err) {
-      errorEl.textContent = err.message;
-      errorEl.classList.remove('hidden');
-    }
-  });
-</script>
 {% endblock %}

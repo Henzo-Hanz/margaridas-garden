@@ -1,8 +1,9 @@
 from django.urls import path
-from .views import index, login
+from .views import index, login, cadastro, dashboard
 
 urlpatterns = [
-    path('', index),
-    # esse path esta fazendo a validação em JS, fix that "POST /api/auth/login HTTP/1.1" 404 2511
-    path('login/', login),
+    path("", index),
+    path("login/", login),
+    path("cadastro/", cadastro),
+    path("dashboard/", dashboard),
 ]

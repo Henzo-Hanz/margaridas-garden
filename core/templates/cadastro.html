@@ -1,0 +1,83 @@
+{% extends "base.html" %} {% block title %}Cadastro - Margarida's Garden{%endblock %}
+{% block content %}
+<div class="login-container">
+  <div class="login-card">
+    <div class="login-title">
+      <div class="flower-login">
+        <div class="flower-head pink">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+      <h1>Cadastrar</h1>
+      <div class="flower-login">
+        <div class="flower-head pink">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+    </div>
+    {% if form.errors %}
+    <div class="error-msg">
+      {% for field, errors in form.errors.items %} {% for error in errors %}
+      <p>{{ error }}</p>
+      {% endfor %} {% endfor %}
+    </div>
+    {% endif %}
+    <form id="cadastro-form" method="post" action="">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="username">Nome de Usuário</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          required
+          placeholder="margarida"
+          value="{{ form.username.value|default_if_none:'' }}"
+        />
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          required
+          placeholder="margarida@garden.local"
+          value="{{ form.email.value|default_if_none:'' }}"
+        />
+      </div>
+      <div class="form-group">
+        <label for="password">Senha</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          required
+          placeholder=""
+        />
+      </div>
+      <button type="submit" class="btn-submit">Cadastrar</button>
+    </form>
+    <p style="text-align: center; margin-top: 1rem">
+      <a href="/" style="color: var(--grass-green)">Voltar à página inicial</a>
+    </p>
+    <p style="text-align: center; margin-top: 1rem">
+      <a href="/login/" style="color: var(--grass-green)"
+        >Já tem uma conta? Entrar</a
+      >
+    </p>
+  </div>
+</div>
+{% endblock %}
