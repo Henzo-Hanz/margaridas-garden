@@ -8,7 +8,9 @@
     <h1>🌷 Meu Jardim de Senhas</h1>
     <div>
       <button id="btn-add" class="btn-garden">+ Nova Senha</button>
+      <button class="btn-garden" onclick="window.location.href='/dashboard'">Voltar ao dashboard</button>
       <button type="button" class="logout-btn" onclick="clearToken(); window.location.href='/';" style="margin-left: 0.5rem;">Sair</button>
+      
     </div>
   </div>
 
@@ -52,9 +54,9 @@
 <script src="/static/js/auth.js"></script>
 <script src="/static/js/credentials.js"></script>
 <script>
-  if (!isAuthenticated()) {
+  {% comment %} if (!isAuthenticated()) {
     window.location.href = '/login';
-  }
+  } {% endcomment %}
 
   const listEl = document.getElementById('credentials-list');
   const emptyMsg = document.getElementById('empty-msg');

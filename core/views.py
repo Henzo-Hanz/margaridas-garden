@@ -48,3 +48,9 @@ def cadastro(request):
 
 def dashboard(request):
     return render(request, "dashboard.html")
+
+def treasury(request):
+    return render(request, "treasury.html")
+
+def garden(request):
+    return render(request, "garden.html")

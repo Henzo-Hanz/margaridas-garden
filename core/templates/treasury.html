@@ -5,6 +5,7 @@
 {% block extra_css %}
 <style>
   .treasury-container {
+    font-family: "Domine",serif;
     min-height: 100vh;
     background: linear-gradient(180deg, var(--sky-blue) 0%, var(--sky-light) 60%, #D8F0D0 90%, var(--grass-green) 100%);
     padding: 2rem 1rem;
@@ -31,6 +32,11 @@
     gap: 1rem;
     flex-wrap: wrap;
     justify-content: center;
+  }
+
+  button{
+    font-family: "Nunito",sans-serif;
+    font-weight: 600;
   }
 
   .nav-btn {
@@ -482,9 +488,9 @@
     <!-- Tabs Container -->
     <div class="tab-container">
       <div class="tab-buttons">
-        <button class="tab-btn active" onclick="switchTab('expenses')">📊 Despesas</button>
-        <button class="tab-btn" onclick="switchTab('incomes')">💰 Receitas</button>
-        <button class="tab-btn" onclick="switchTab('analytics')">📈 Análises</button>
+        <button class="tab-btn active" onclick="switchTab('expenses', event)">📊 Despesas</button>
+        <button class="tab-btn" onclick="switchTab('incomes', event)">💰 Receitas</button>
+        <button class="tab-btn" onclick="switchTab('analytics', event)">📈 Análises</button>
       </div>
 
       <!-- Expenses Tab -->
@@ -598,7 +604,7 @@
         </div>
 
         <div style="background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 2px 8px var(--shadow);">
-          <h3 style="color: var(--text-dark); margin-bottom: 1.5rem;">Despesas vs Receitas (<span id="monthly-period-label">últimos 12 meses</span>)</h3>
+          <h3 style="color: var(--text-dark); margin-bottom: 1.5rem;">Despesas vs Receitas (<span id="monthly-period-label">últimos 6 meses</span>)</h3>
           <div class="chart-container">
             <canvas id="monthlyChart"></canvas>
           </div>
@@ -613,16 +619,18 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 <script src="/static/js/auth.js"></script>
 <script>
-  // Verificar autenticação
+  /*{% comment %} // Verificar autenticação
   if (!isAuthenticated()) {
     window.location.href = '/login';
-  }
+  } {% endcomment %}*/
 
   let expenses = [];
   let incomes = [];
   let methodChart = null;
   let monthlyChart = null;
   let currentPeriod = '6m'; // Default period
+  let editingExpenseId = null;
+  let editingIncomeId = null;
 
   // Função para formatar moeda
   function formatCurrency(value) {
@@ -634,8 +642,9 @@
 
   // Função para formatar data
   function formatDate(dateString) {
+    // Parsear como UTC explicitamente para evitar shift de fuso horário
     const date = new Date(dateString);
-    return date.toLocaleDateString('pt-BR');
+    return date.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
   }
 
   // Função para obter data atual no formato YYYY-MM-DD
@@ -654,7 +663,7 @@
   }
 
   // Mudar abas
-  function switchTab(tabName) {
+  function switchTab(tabName, event) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
     document.getElementById(tabName + '-tab').classList.add('active');
@@ -720,6 +729,8 @@
     document.getElementById('expense-date').value = getTodayDate();
     document.getElementById('expense-method').value = 'card';
     document.getElementById('expense-notes').value = '';
+    editingExpenseId = null;
+    document.querySelector('#expenses-tab .btn-primary').textContent = 'Registrar Despesa';
   }
 
   async function saveExpense() {
@@ -735,16 +746,31 @@
     }
 
     try {
-      await apiRequest('/treasury/expenses', {
-        method: 'POST',
-        body: JSON.stringify({
-          name,
-          value,
-          date: new Date(date).toISOString(),
-          method,
-          notes: notes || null
-        })
-      });
+      if (editingExpenseId !== null) {
+        await apiRequest(`/treasury/expenses/${editingExpenseId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            name,
+            value,
+            date: new Date(date + 'T12:00:00').toISOString(),
+            method,
+            notes: notes || null
+          })
+        });
+        editingExpenseId = null;
+        document.querySelector('#expenses-tab .btn-primary').textContent = 'Registrar Despesa';
+      } else {
+        await apiRequest('/treasury/expenses', {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            value,
+            date: new Date(date + 'T12:00:00').toISOString(),
+            method,
+            notes: notes || null
+          })
+        });
+      }
       clearExpenseForm();
       await loadExpenses();
       await loadAnalytics();
@@ -814,6 +840,8 @@
     document.getElementById('income-value').value = '';
     document.getElementById('income-date').value = getTodayDate();
     document.getElementById('income-notes').value = '';
+    editingIncomeId = null;
+    document.querySelector('#incomes-tab .btn-primary').textContent = 'Registrar Receita';
   }
 
   async function saveIncome() {
@@ -828,15 +856,29 @@
     }
 
     try {
-      await apiRequest('/treasury/incomes', {
-        method: 'POST',
-        body: JSON.stringify({
-          name,
-          value,
-          date: new Date(date).toISOString(),
-          notes: notes || null
-        })
-      });
+      if (editingIncomeId !== null) {
+        await apiRequest(`/treasury/incomes/${editingIncomeId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            name,
+            value,
+            date: new Date(date + 'T12:00:00').toISOString(),
+            notes: notes || null
+          })
+        });
+        editingIncomeId = null;
+        document.querySelector('#incomes-tab .btn-primary').textContent = 'Registrar Receita';
+      } else {
+        await apiRequest('/treasury/incomes', {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            value,
+            date: new Date(date + 'T12:00:00').toISOString(),
+            notes: notes || null
+          })
+        });
+      }
       clearIncomeForm();
       await loadIncomes();
       await loadAnalytics();
@@ -880,6 +922,7 @@
     if (btn) {
       btn.style.background = '#E8F5E9';
       btn.style.borderColor = 'var(--grass-green)';
+      btn.style.color = 'var(--grass-green)';
     }
     
     // Update labels - HEADER CARDS
@@ -967,12 +1010,19 @@
             chart.data.datasets.forEach((dataset, datasetIndex) => {
               const meta = chart.getDatasetMeta(datasetIndex);
               
-              // Verificar se o dataset está oculto (clicado na legenda)
+              // Verificar se o dataset inteiro está oculto
               if (meta.hidden) {
-                return; // Pular este dataset
+                return;
               }
               
               meta.data.forEach((datapoint, index) => {
+                // Chart.js 3.x: getDataVisibility(index) é a API correta para
+                // checar se um item do doughnut foi ocultado pela legenda.
+                // datapoint.hidden NÃO é atualizado pelo click handler da legenda.
+                if (!chart.getDataVisibility(index)) {
+                  return;
+                }
+
                 const { x, y } = datapoint.tooltipPosition();
                 const value = dataset.data[index];
                 const label = formatCurrency(value);
@@ -1083,7 +1133,7 @@
       }
       const data = await res.json();
       if (data && Object.keys(data).length > 0) {
-        const months = Object.keys(data).sort().slice(-12);
+        const months = Object.keys(data).sort();
         const expenses = months.map(m => data[m].expenses);
         const incomes = months.map(m => data[m].incomes);
 
@@ -1165,11 +1215,13 @@
   function editExpense(id) {
     const exp = expenses.find(e => e.id === id);
     if (exp) {
+      editingExpenseId = id;
       document.getElementById('expense-name').value = exp.name;
       document.getElementById('expense-value').value = exp.value;
       document.getElementById('expense-date').value = exp.date.split('T')[0];
       document.getElementById('expense-method').value = exp.method;
       document.getElementById('expense-notes').value = exp.notes || '';
+      document.querySelector('#expenses-tab .btn-primary').textContent = 'Atualizar Despesa';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
@@ -1177,10 +1229,12 @@
   function editIncome(id) {
     const inc = incomes.find(i => i.id === id);
     if (inc) {
+      editingIncomeId = id;
       document.getElementById('income-name').value = inc.name;
       document.getElementById('income-value').value = inc.value;
       document.getElementById('income-date').value = inc.date.split('T')[0];
       document.getElementById('income-notes').value = inc.notes || '';
+      document.querySelector('#incomes-tab .btn-primary').textContent = 'Atualizar Receita';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
