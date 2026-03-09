@@ -1,11 +1,17 @@
 {% extends "base.html" %}
 
+
 {% block title %}Painel - Margarida's Garden & Treasury{% endblock %}
 
 {% block content %}
 <div class="dashboard-container">
   <div class="dashboard-content">
+    {% comment %} lembrar de tirar essa verificação de login {% endcomment %}
+     {% if user.is_authenticated %}
     <h1 class="dashboard-title">Bem-vindo(a), {{ user.username }}! 🌸</h1>
+    {% else %}
+    <h1 class="dashboard-title">Bem-vindo(a), {{ user.is_authenticated }} {{user.get_username}}! 🌸</h1>
+    {% endif %}
     <p class="dashboard-subtitle">Escolha um dos nossos serviços</p>
     
     <div class="apps-grid">
@@ -61,21 +67,7 @@
 {% endblock %}
 
 {% block scripts %}
-{% comment %} <script src="/static/js/auth.js"></script> {% endcomment %}
-<script>
-  {% comment %} // Verificar autenticação
-  if (!isAuthenticated()) {
-    window.location.href = '/login';
-  } {% endcomment %}
-
-  function navigateTo(path) {
-    window.location.href = path;
-  }
-
-  function logout() {
-    //
-    window.location.href = '/';
-  }
+<script src="/static/js/redirect.js"></script>
 {% comment %} 
   // Carregar dados financeiros se quiser mostrar (opcional)
   async function loadStats() {
@@ -93,6 +85,6 @@
   }
 
   // Remover a chamada a loadStats por enquanto (pode ser adicionada após implementar melhor)
-  // loadStats(); {% endcomment %}
-</script>
+  // loadStats(); 
+{% endcomment %}
 {% endblock %}

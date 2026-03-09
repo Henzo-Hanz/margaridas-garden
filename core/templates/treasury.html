@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 
+{% comment %} treasury ainda deve disponibiliza um pdf/jpg com o gráfico da opção de mês (1,3,6,12)
+além de retornar o nome do usuário em cima e data da exportação, talvez uma watermark.
+{% endcomment %}
+
 {% block title %}Margarida's Treasury - Gerenciador de Finanças{% endblock %}
 
 {% block extra_css %}
@@ -459,7 +463,7 @@
 <div class="treasury-container">
   <div class="treasury-top-nav">
     <button class="btn-back" onclick="window.location.href='/dashboard'">← Voltar</button>
-    <h1 style="margin: 0; color: var(--text-dark); font-weight: 600;">💎 Margarida's Treasury</h1>
+    <h1 style="margin: 0; color: var(--text-dark); font-weight: 600;">💎 Margarida's Treasury </h1>
     <button class="btn-back" onclick="logout()">Sair</button>
   </div>
 
@@ -617,12 +621,9 @@
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
-<script src="/static/js/auth.js"></script>
+<script src="/static/js/redirect.js"></script>
 <script>
-  /*{% comment %} // Verificar autenticação
-  if (!isAuthenticated()) {
-    window.location.href = '/login';
-  } {% endcomment %}*/
+
 
   let expenses = [];
   let incomes = [];
@@ -1207,10 +1208,6 @@
     return labels[method] || method;
   }
 
-  function logout() {
-    clearToken();
-    window.location.href = '/';
-  }
 
   function editExpense(id) {
     const exp = expenses.find(e => e.id === id);
