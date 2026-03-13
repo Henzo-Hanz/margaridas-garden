@@ -37,6 +37,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # resumidamente, permite o uso dos dados retornados pelas APIs de autenticação
+    # 'social_django.context_processors.backends',
+    # 'social_django.context_processors.login_redirect',
     'core',
 ]
 
@@ -62,6 +65,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # 'social_django.context_processors.backends',
+                # 'social_django.context_processors.login_redirect',
             ],
         },
     },
@@ -118,8 +123,25 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-
+# ler python-social-auth readocumentetion.io ou algo assim
 # não esquecer de implementar a autenticação com redes sociais 
 # auth google 
 # auth facebook
 # auth x
+
+# AUTHENTICATION_BACKENDS = [
+#    social_core.backends.google.GoogleOAuth2,
+#    social_core.backends.facebook.FacebookOAuth2,
+#    social_core.backends.twitter.TwitterOAuth,
+#    'django.contrib.auth.backends.ModelBackend',
+# ]
+
+# LOGIN_URL = '/login/'
+# LOGIN_REDIRECT_URL = '/dashboard/'
+# LOGOUT_URL = '/logout/'
+# LOGOUT_REDIRECT_URL = '/index/'
+
+# # Social Auth
+# SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = 'your-google-client-id'
+# SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = 'your-google-client-secret'
+
