@@ -1,6 +1,10 @@
 {% extends "base.html" %} {% comment %} treasury ainda deve disponibiliza um
 pdf/jpg com o gráfico da opção de mês (1,3,6,12) além de retornar o nome do
 usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
+
+{% comment %} 
+adicionar smooth animation of load page  
+{% endcomment %}
 {% block title %}Margarida's Treasury - Gerenciador de Finanças{% endblock %} 
 {% block extra_css %}
 <style>
@@ -242,6 +246,13 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
     background: var(--grass-dark);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(95, 221, 77, 0.3);
+  }
+
+  #download-chart {
+    text-align: center;
+    margin-left:45%;
+    margin-top: 1em;
+    margin-bottom: 1em;
   }
 
   .btn-secondary {
@@ -555,6 +566,12 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
             </div>
             <div class="form-group">
               <label for="expense-method">Método</label>
+              {% comment %}
+              fix this, esse selec não tem exatamente sentido quanto a opção
+              "cartão" se a opção "débito" e "crédito" já existem, criando dados redundantes no calculo da api,
+              cuidado no momento do refactor, pois modificar o value pode fazer a api retornar algo inesperado
+              ao refatorar este elemento, o faça também na api. 
+              {% endcomment %}
               <select id="expense-method">
                 <option value="card">Cartão</option>
                 <option value="cash">Dinheiro</option>
@@ -769,7 +786,26 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
           </h3>
           <div class="chart-container">
             <canvas id="monthlyChart"></canvas>
+            <button class="btn-primary" id="download-chart" onclick="downloadChart()">
+              Baixar Gráfico
+            </button>
+            {% comment %} 
+            futuramente implementar um botão para compartilhar o gráfico em redes sociais
+            {% endcomment %}
           </div>
+          {% comment %}
+          
+          implementar novo gráfico aqui:
+          "seu patrimônio pelo tempo:"
+          será um gráfico de linha que mostrará a evolução do patrimônio ao longo do tempo
+          com duas linhas: receita e saldo, para mostrar o controle de gastos e receitas e passar a 
+          "noção de gastos feitos" em relação ao que recebe, podendo usar esse calculo para realiar uma projeção de período 
+          e onde pode resultar se os valores se mantiverem 
+
+          <div class="chart-container">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+          {% endcomment %}
         </div>
       </div>
     </div>
@@ -779,10 +815,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 <script src="/static/js/auth.js"></script>
 <script src="/static/js/redirect.js"></script>
-{% comment %} 
-implementar o resumo do mês no chart, uma terceira barra por mês
-- analisar nova plotagem de despesas vs receitas 
-{% endcomment %}
+
 <script>
   let expenses = [];
   let incomes = [];
@@ -792,6 +825,7 @@ implementar o resumo do mês no chart, uma terceira barra por mês
   let currentPeriod = "12m"; // Default period
   let editingExpenseId = null;
   let editingIncomeId = null;
+  let balance_colors = "";
 
   // Função para formatar moeda
   function formatCurrency(value) {
@@ -822,7 +856,7 @@ implementar o resumo do mês no chart, uma terceira barra por mês
     await loadIncomes();
     setPeriod("12m"); // Define período padrão e carrega análises
   }
-
+  
   // Mudar abas
   function switchTab(tabName, event) {
     document
@@ -1115,6 +1149,7 @@ implementar o resumo do mês no chart, uma terceira barra por mês
       el.textContent = `(${label})`; // Com parênteses
     });
     document.getElementById("monthly-period-label").textContent = label;
+    
 
     loadAnalytics();
   }
@@ -1173,6 +1208,16 @@ implementar o resumo do mês no chart, uma terceira barra por mês
 
     await loadMethodChart();
     await loadMonthlyChart();
+  }
+async function colorBalance(balance) {
+  await loadMethodChart();
+  if (balance < 0) {
+    return "#ff0000";
+  }
+  else if(balance > 0){
+    return "#00ff00";
+  }
+  
   }
 
   async function loadMethodChart() {
@@ -1303,7 +1348,7 @@ implementar o resumo do mês no chart, uma terceira barra por mês
             maintainAspectRatio: false,
             plugins: {
               legend: {
-                position: "bottom",
+                position: "left",
                 labels: {
                   font: {
                     size: 16,
@@ -1332,7 +1377,9 @@ implementar o resumo do mês no chart, uma terceira barra por mês
       console.error("Erro ao carregar gráfico de métodos:", err);
     }
   }
-
+function downloadChart() {
+  return monthlyChart.toBase64Image();
+}
   async function loadMonthlyChart() {
     try {
       const res = await apiRequest(
@@ -1379,12 +1426,17 @@ implementar o resumo do mês no chart, uma terceira barra por mês
                 borderColor: "#FFD700",
                 borderWidth: 1,
               },
-              // se negativo fica vermelho, se positivo fica verde, ainda quebrado
+              // fixed, espera a promise de colorBalance e ela define a cor baseada no valor, avaliando possivel 
+              //implementação nativa do Chart.js, lendo docs...
               {
                 label: "Saldo",
                 data: balance,
-                backgroundColor: (balance >= 0) ? "#d60202ff": "#00ff00",
-                borderColor: (balance >= 0) ? "#d60202ff": "#00ff00",
+                backgroundColor: await Promise.all(
+                  balance.map(v => colorBalance(v)) 
+                ),
+                borderColor: await Promise.all(
+                  balance.map(v => colorBalance(v)) 
+                ),
                 borderWidth: 1,
               },
             ],

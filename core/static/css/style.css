@@ -389,7 +389,7 @@ body {
   font-family: "Nunito", sans-serif;
   display: inline-block;
   padding: 0.75rem 1.5rem;
-  background: var(--flower-rose);
+  background: var(--grass-green);
   color: white;
   text-decoration: none;
   border-radius: 2rem;
@@ -401,10 +401,18 @@ body {
 }
 
 .btn-garden:hover {
-  background: var(--flower-pink);
+  background: var(--grass-dark);
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(75, 166, 57, 0.4);
   z-index:999;
+}
+
+#voltar-dashboard{
+  background: var(--flower-rose);
+}
+
+#voltar-dashboard:hover{
+  background: var(--flower-pink);
 }
 
 /* Login Page */
