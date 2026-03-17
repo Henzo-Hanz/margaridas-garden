@@ -20,8 +20,16 @@ class UserForm(forms.ModelForm):
         if len(password) < 8:
             raise forms.ValidationError("Senha deve ter pelo menos 8 caracteres")
         return password
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.set_password(self.cleaned_data["password"])
+        if commit:
+            user.save()
+        return user
 
 
 class LoginForm(forms.Form):
     email = forms.EmailField()
     password = forms.CharField(widget=forms.PasswordInput)
+
+    

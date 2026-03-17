@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Login - Margarida's Garden{% endblock %}
 {% block content %}
+
 <div class="login-container">
   <div class="login-card">
     <div class="login-title">
@@ -57,6 +58,17 @@
       </div>
       <button type="submit" class="btn-submit">Entrar</button>
     </form>
+    {% comment %} 
+     fix this bullshit
+      
+    <div class="social-login-card" id="social_auth">
+        <button class="social-login-btn" id="google-login">
+           <img src="#"{% comment %}"{% static 'img/google.png' %}"alt="Google">
+          Login com Google
+        </button>
+        
+    </div> 
+    {% endcomment %}
     <p style="text-align: center; margin-top: 1rem">
       <a href="/" style="color: var(--grass-green)">Voltar à página inicial</a>
     </p>

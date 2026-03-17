@@ -767,6 +767,19 @@ adicionar smooth animation of load page
             Despesas por Método de Pagamento
           </h3>
           <div class="chart-container">
+            {% comment %}
+            implementar um botão para abrir o gráfico em outra aba,baixar e modal para visualizar o gráfico em tela cheia
+            <canvas id="methodChart" onclick="openChartModal('methodChart')"></canvas>
+
+            eu usaria um estilo diferente pra isso, um laranja e redondo ou algo assim, pedir opiniões de estilo depois
+
+            <button class="btn-primary" id="" onclick="openChartInNewTab()">
+              ver em outra aba
+            </button>
+            <button class="btn-primary" id="download-chart" onclick="downloadChart()">
+              Baixar Gráfico
+            </button>
+            {% endcomment %}
             <canvas id="methodChart"></canvas>
           </div>
         </div>
@@ -786,6 +799,10 @@ adicionar smooth animation of load page
           </h3>
           <div class="chart-container">
             <canvas id="monthlyChart"></canvas>
+            {% comment %} posição quebrada , fix later {% endcomment %}
+            <button class="btn-primary" id="" onclick="openChartInNewTab()">
+              ver em outra aba
+            </button>
             <button class="btn-primary" id="download-chart" onclick="downloadChart()">
               Baixar Gráfico
             </button>
@@ -1378,7 +1395,9 @@ async function colorBalance(balance) {
     }
   }
 function downloadChart() {
-  return monthlyChart.toBase64Image();
+  let img = monthlyChart.toBase64Image('jpeg',2);
+  window.location.href="api/treasury/analytics/download/"+img;
+
 }
   async function loadMonthlyChart() {
     try {

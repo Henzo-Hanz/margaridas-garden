@@ -10,7 +10,8 @@ from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from datetime import datetime, timedelta
 from django.utils import timezone
 import json
-
+import base64
+import os 
 
 # ==================== PAGE VIEWS ====================
 
@@ -31,7 +32,7 @@ def login(request):
             password = form.cleaned_data["password"]
             try:
                 user = User.objects.get(email=email)
-                if user.password == password:
+                if user.check_password(password):
                     auth_login(request, user)
                     return redirect("/dashboard")
                 else:
@@ -44,6 +45,7 @@ def login(request):
 
 
 def cadastro(request):
+    
     if request.method == "POST":
         form = UserForm(request.POST)
         if form.is_valid():
@@ -641,6 +643,17 @@ def api_analytics_monthly(request):
     sorted_monthly = dict(sorted(monthly.items()))
     return JsonResponse(sorted_monthly)
 
+def api_analytics_download(request):
+    base64_img = request.GET.get("img")
+    img_data = base64.b64decode(base64_img)
+    with open("imagem.png", "wb") as f:
+        f.write(img_data)
+    imagem=os.path.join("media", "imagens", "imagem.png")
+    yield imagem
+    os.remove(imagem)
+    return render(request, "treasury.html", {"imagem": imagem})
+    
+    
 
 # mudar para templateviews, menos verboso, mais funcional.
 
