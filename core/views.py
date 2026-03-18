@@ -5,7 +5,7 @@ from .models import User, Expense, Income, Credential
 from .security import encrypt_password, decrypt_password
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from datetime import datetime, timedelta
 from django.utils import timezone
@@ -644,14 +644,28 @@ def api_analytics_monthly(request):
     return JsonResponse(sorted_monthly)
 
 def api_analytics_download(request):
-    base64_img = request.GET.get("img")
-    img_data = base64.b64decode(base64_img)
-    with open("imagem.png", "wb") as f:
-        f.write(img_data)
-    imagem=os.path.join("media", "imagens", "imagem.png")
-    yield imagem
-    os.remove(imagem)
-    return render(request, "treasury.html", {"imagem": imagem})
+    # returning erro on terminal: 
+    # binascii.Error: Invalid base64-encoded string: number of data characters (36701) cannot be 1 more than a multiple of 4
+    
+    base64_img = request.GET.get("base64_img")
+    base64_img = base64.b64decode(base64_img)
+    date = timezone.now()
+    date = datetime.fromisoformat(date.replace("Z", "+00:00"))
+
+    # Cria o arquivo temporário
+    file_path = os.path.join("media", "imagens", "imagem.png")
+    with open(file_path, "wb") as f:
+        f.write(base64_img)
+
+    # Lê o arquivo e retorna como download
+    with open(file_path, "rb") as f:
+
+        response = HttpResponse(f.read(), content_type="image/png")
+        response['Content-Disposition'] = f'attachment; filename="grafico_{date.strftime("%Y-%m-%d_%H-%M-%S")}.png"'
+
+    # Remove o arquivo temporário
+    os.remove(file_path)
+    return response
     
     
 

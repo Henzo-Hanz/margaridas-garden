@@ -54,6 +54,4 @@ async function apiRequest(path, options = {}) {
   };
 }
 
-// function clearToken() {
-//   logout();
-// }
+

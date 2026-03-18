@@ -543,14 +543,6 @@ adicionar smooth animation of load page
           </h3>
           <div class="form-grid">
             <div class="form-group">
-              <label for="expense-name">Descrição</label>
-              <input
-                type="text"
-                id="expense-name"
-                placeholder="Ex: Supermercado"
-              />
-            </div>
-            <div class="form-group">
               <label for="expense-value">Valor</label>
               <input
                 type="number"
@@ -558,6 +550,14 @@ adicionar smooth animation of load page
                 placeholder="0,00"
                 step="0.01"
                 min="0"
+              />
+            </div>
+            <div class="form-group">
+              <label for="expense-name">Descrição</label>
+              <input
+                type="text"
+                id="expense-name"
+                placeholder="Ex: Supermercado"
               />
             </div>
             <div class="form-group">
@@ -616,10 +616,6 @@ adicionar smooth animation of load page
           </h3>
           <div class="form-grid">
             <div class="form-group">
-              <label for="income-name">Descrição</label>
-              <input type="text" id="income-name" placeholder="Ex: Salário" />
-            </div>
-            <div class="form-group">
               <label for="income-value">Valor</label>
               <input
                 type="number"
@@ -628,6 +624,10 @@ adicionar smooth animation of load page
                 step="0.01"
                 min="0"
               />
+            </div>
+             <div class="form-group">
+              <label for="income-name">Descrição</label>
+              <input type="text" id="income-name" placeholder="Ex: Salário" />
             </div>
             <div class="form-group">
               <label for="income-date">Data</label>
@@ -770,9 +770,9 @@ adicionar smooth animation of load page
             {% comment %}
             implementar um botão para abrir o gráfico em outra aba,baixar e modal para visualizar o gráfico em tela cheia
             <canvas id="methodChart" onclick="openChartModal('methodChart')"></canvas>
-
+            
             eu usaria um estilo diferente pra isso, um laranja e redondo ou algo assim, pedir opiniões de estilo depois
-
+            
             <button class="btn-primary" id="" onclick="openChartInNewTab()">
               ver em outra aba
             </button>
@@ -1394,9 +1394,27 @@ async function colorBalance(balance) {
       console.error("Erro ao carregar gráfico de métodos:", err);
     }
   }
-function downloadChart() {
-  let img = monthlyChart.toBase64Image('jpeg',2);
-  window.location.href="api/treasury/analytics/download/"+img;
+async function downloadChart() {
+  //returning erro on terminal: 
+  //binascii.Error: Invalid base64-encoded string: number of data characters (36701) cannot be 1 more than a multiple of 4
+  let img=monthlyChart.toBase64Image('jpeg',2);
+  img=img.trim(",");
+  try{
+    const res=await apiRequest(`/treasury/analytics/download?base64_img=${img}`);
+    if(!res.ok){
+      const err=await res.json().catch(()=>({}));
+      throw new Error(err.detail || "Erro ao baixar gráfico");
+    }
+    const data=await res.json();
+    console.log(data);  
+  }catch(err){
+    console.error (err);
+  }
+  //let img = monthlyChart.toBase64Image('jpeg',2);
+  //img_trimmed=img.trim(",")
+  //console.log(img_trimmed);
+  //let img_url="api/treasury/analytics/download/"+img_trimmed;
+  //window.location.href=img_url;
 
 }
   async function loadMonthlyChart() {
