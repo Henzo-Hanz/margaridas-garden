@@ -61,17 +61,21 @@
     
       
     <div class="social-login-card" id="social_auth">
+        {% comment %}<a href="{% url 'social:begin' 'google-oauth2' %}"> {% endcomment %}
+          <button class="social-login-btn" id="google-login">
+            <img src="https://logos-world.net/wp-content/uploads/2020/09/Google-Symbol-700x394.png"alt="Google">
+          </button>
+        {% comment %} </a> {% endcomment %}
         <button class="social-login-btn" id="google-login">
-          <img src="https://logos-world.net/wp-content/uploads/2020/09/Google-Symbol-700x394.png"{% comment %}"{% static 'img/google.png' %}" {%endcomment%}alt="Google">
+          <img src="https://tse4.mm.bing.net/th/id/OIP.NGIDdVP6vw9ue_D-mrEVFQHaHa?rs=1&pid=ImgDetMain&o=7&rm=3"alt="Github">
         </button>
+        {% comment %} <a href="{% url 'social:begin' 'facebook' %}"> {% endcomment %}
+          <button class="social-login-btn" id="google-login">
+            <img src="https://static.vecteezy.com/system/resources/previews/018/930/698/non_2x/facebook-logo-facebook-icon-transparent-free-png.png"alt="Facebook">
+          </button>
+        {% comment %} </a> {% endcomment %}
         <button class="social-login-btn" id="google-login">
-          <img src="https://tse4.mm.bing.net/th/id/OIP.NGIDdVP6vw9ue_D-mrEVFQHaHa?rs=1&pid=ImgDetMain&o=7&rm=3"{% comment %}"{% static 'img/google.png' %}" {%endcomment%}alt="Google">
-        </button>
-        <button class="social-login-btn" id="google-login">
-          <img src="https://static.vecteezy.com/system/resources/previews/018/930/698/non_2x/facebook-logo-facebook-icon-transparent-free-png.png"{% comment %}"{% static 'img/google.png' %}" {%endcomment%}alt="Google">
-        </button>
-        <button class="social-login-btn" id="google-login">
-          <img src="https://freelogopng.com/images/all_img/1691730767discord-logo-transparent.png"{% comment %}"{% static 'img/google.png' %}" {%endcomment%}alt="Google">
+          <img src="https://freelogopng.com/images/all_img/1691730767discord-logo-transparent.png"alt="discord">
         </button>
         
     </div> 

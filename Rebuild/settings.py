@@ -38,6 +38,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     # resumidamente, permite o uso dos dados retornados pelas APIs de autenticação
+    # this sucks, muitos erros, precisa-se de uma leitura melhor das docs para implemnetar corretamente
+    # 'social_django',
     # 'social_django.context_processors.backends',
     # 'social_django.context_processors.login_redirect',
     'core',
@@ -51,6 +53,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # social auth
+    # 'social_django.middleware.SocialAuthExceptionMiddleware',
 ]
 
 ROOT_URLCONF = 'Rebuild.urls'
@@ -65,6 +69,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # social auth
                 # 'social_django.context_processors.backends',
                 # 'social_django.context_processors.login_redirect',
             ],
@@ -130,9 +135,8 @@ STATIC_URL = 'static/'
 # auth x
 
 # AUTHENTICATION_BACKENDS = [
-#    social_core.backends.google.GoogleOAuth2,
-#    social_core.backends.facebook.FacebookOAuth2,
-#    social_core.backends.twitter.TwitterOAuth,
+#    'social_core.backends.google.GoogleOAuth2',
+#    'social_core.backends.facebook.FacebookOAuth2',
 #    'django.contrib.auth.backends.ModelBackend',
 # ]
 
@@ -142,6 +146,30 @@ STATIC_URL = 'static/'
 # LOGOUT_REDIRECT_URL = '/index/'
 
 # # Social Auth
+
+# google auth
 # SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = 'your-google-client-id'
 # SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = 'your-google-client-secret'
 
+# facebook auth
+# SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY = ""
+# SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET = ""
+
+# # configurações do facebook
+
+# SOCIAL_AUTH_FACEBOOK_OAUTH2_SCOPE = ['email', 'public_profile','user_link']
+# SOCIAL_AUTH_RAISE_EXCEPTIONS = False
+# SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGIN_ERROR_URL = '/login/'
+# SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGIN_REDIRECT_URL = '/dashboard/'
+# SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGOUT_URL = '/logout/'
+# SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGOUT_REDIRECT_URL = '/index/'
+
+# SOCIAL_AUTH_FACEBOOK_OAUTH2_PROFILE_EXTRA_PARAMS = {
+#     'fields': 'id,name,email,picture.type(large),link'
+# } 
+# SOCIAL_AUTH_FACEBOOK_OAUTH2_EXTRA_DATA = {
+#     ('user_link', 'profile_url'),
+#     ('picture', 'picture'),
+#     ('name', 'name'),
+#     ('email', 'email')
+# }
