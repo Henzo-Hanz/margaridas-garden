@@ -11,7 +11,8 @@ from datetime import datetime, timedelta
 from django.utils import timezone
 import json
 import base64
-import os 
+
+
 
 # ==================== PAGE VIEWS ====================
 
@@ -643,31 +644,84 @@ def api_analytics_monthly(request):
     sorted_monthly = dict(sorted(monthly.items()))
     return JsonResponse(sorted_monthly)
 
+@csrf_exempt
+@_login_required_api
 def api_analytics_download(request):
-    # returning erro on terminal: 
-    # binascii.Error: Invalid base64-encoded string: number of data characters (36701) cannot be 1 more than a multiple of 4
-    
-    base64_img = request.GET.get("base64_img")
-    base64_img = base64.b64decode(base64_img)
-    date = timezone.now()
-    date = datetime.fromisoformat(date.replace("Z", "+00:00"))
+    """POST /api/treasury/analytics/download - Recebe base64 da imagem e retorna como download."""
+    if request.method != "POST":
+        return JsonResponse({"detail": "Método não permitido"}, status=405)
 
-    # Cria o arquivo temporário
-    file_path = os.path.join("media", "imagens", "imagem.png")
-    with open(file_path, "wb") as f:
-        f.write(base64_img)
+    data = _parse_json_body(request)
+    if not data or not data.get("image"):
+        return JsonResponse({"detail": "Campo 'image' com base64 é obrigatório"}, status=400)
 
-    # Lê o arquivo e retorna como download
-    with open(file_path, "rb") as f:
+    base64_img = data["image"]
 
-        response = HttpResponse(f.read(), content_type="image/png")
-        response['Content-Disposition'] = f'attachment; filename="grafico_{date.strftime("%Y-%m-%d_%H-%M-%S")}.png"'
+    # Remove o prefixo data URI (ex: "data:image/jpeg;base64,") se presente
+    if "," in base64_img:
+        base64_img = base64_img.split(",", 1)[1]
 
-    # Remove o arquivo temporário
-    os.remove(file_path)
+    # Adiciona padding caso esteja faltando
+    missing_padding = len(base64_img) % 4
+    if missing_padding:
+        base64_img += "=" * (4 - missing_padding)
+
+    try:
+        image_bytes = base64.b64decode(base64_img)
+    except Exception:
+        return JsonResponse({"detail": "Base64 inválido"}, status=400)
+
+    now = timezone.now()
+    filename = f'grafico_{now.strftime("%Y-%m-%d_%H-%M-%S")}.png'
+
+    response = HttpResponse(image_bytes, content_type="image/png")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
     
     
+def api_analytics_patrimony(request):
+    """GET /api/treasury/analytics/patrimony?period= - Análise mensal."""
+    period = request.GET.get("period", "12m")
+    period_months = _get_period_months(period)
+    now = timezone.now()
+    period_ago = now - timedelta(days=30 * period_months)
+
+    expenses = Expense.objects.filter(user=request.user, date__gte=period_ago)
+    incomes = Income.objects.filter(user=request.user, date__gte=period_ago)
+
+    # Inicializar últimos N meses
+    monthly = {}
+    for i in range(period_months):
+        date = now - timedelta(days=30 * i)
+        month_key = date.strftime("%Y-%m")
+        if month_key not in monthly:
+            monthly[month_key] = {"expenses": 0, "incomes": 0, "balance": 0}
+
+    # Agregar despesas
+    for expense in expenses:
+        month_key = expense.date.strftime("%Y-%m")
+        if month_key in monthly:
+            monthly[month_key]["expenses"] += expense.value
+
+    # Agregar receitas
+    for income in incomes:
+        month_key = income.date.strftime("%Y-%m")
+        if month_key in monthly:
+            monthly[month_key]["incomes"] += income.value
+
+    # Calcular balance
+    for month in monthly:
+        monthly[month]["balance"] = (
+            monthly[month]["incomes"] - monthly[month]["expenses"]
+        )
+
+    # Ordenar dados
+    sorted_monthly = dict(sorted(monthly.items()))
+    return JsonResponse(sorted_monthly)
+    
+def api_analytics_graph(request):
+    """GET /api/treasury/analytics/graph - Renderiza o gráfico em uma nova aba."""
+    return render(request, "grafico.html")
 
 # mudar para templateviews, menos verboso, mais funcional.
 

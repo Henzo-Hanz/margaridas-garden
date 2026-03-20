@@ -14,6 +14,7 @@ from .views import (
     api_analytics_by_method,
     api_analytics_monthly,
     api_analytics_download,
+    api_analytics_graph,
     # LoginView,
     # LogoutView,
     
@@ -41,9 +42,9 @@ urlpatterns = [
     path("api/treasury/analytics/summary", api_analytics_summary),
     path("api/treasury/analytics/by-method", api_analytics_by_method),
     path("api/treasury/analytics/monthly", api_analytics_monthly),
-    # ainda quebrada, fix this you shit head
     path("api/treasury/analytics/download",api_analytics_download),
-    
+    # passar income e expense id para o grafico, abre apenas o base, e o fundo 
+    path("api/treasury/analytics/graph",api_analytics_graph, name="api_analytics_graph"),
     # Social Auth
     # path("social/", LoginView.as_view(), name="social_login"),
     # path("social/logout/", LogoutView.as_view(), name="social_logout"),

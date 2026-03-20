@@ -1,10 +1,7 @@
 {% extends "base.html" %} {% comment %} treasury ainda deve disponibiliza um
 pdf/jpg com o gráfico da opção de mês (1,3,6,12) além de retornar o nome do
-usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
-
-{% comment %} 
-adicionar smooth animation of load page  
-{% endcomment %}
+usuário em cima e data da exportação, talvez uma watermark. {% endcomment %} 
+{%comment %} adicionar smooth animation of load page {% endcomment %} 
 {% block title %}Margarida's Treasury - Gerenciador de Finanças{% endblock %} 
 {% block extra_css %}
 <style>
@@ -214,8 +211,8 @@ adicionar smooth animation of load page
     min-height: 80px;
     scrollbar-width: none;
     {% comment %} implementar expansão de conteudo sem criar barra de rolagem {% endcomment %}
-    
-    
+
+
   }
   .form-group input:focus,
   .form-group select:focus,
@@ -250,9 +247,12 @@ adicionar smooth animation of load page
 
   #download-chart {
     text-align: center;
-    margin-left:45%;
-    margin-top: 1em;
-    margin-bottom: 1em;
+  }
+
+  #download-chart-method {
+    text-align: center;
+    background-color: #fd6b36;
+    color: white;
   }
 
   .btn-secondary {
@@ -489,482 +489,522 @@ adicionar smooth animation of load page
       💎 Margarida's Treasury
     </h1>
     <button class="btn-back" onclick="logout()">Sair</button>
-    {% comment %} undo if i fix the check_apps_ready() error {% endcomment %}
-    
-    {% comment %} <div class="user_profile">
+    {% comment %} undo if i fix the check_apps_ready() error {% endcomment %} {%comment %}
+    <div class="user_profile">
       <div class="profile_photo">
-        {%for info in backends.associated%}
-        {%if info.provider == 'facebook' %}
-          <img src="{{info.extra_data.picture.url}}" alt="">
+        {%for info in backends.associated%} {%if info.provider == 'facebook' %}
+        <img src="{{info.extra_data.picture.url}}" alt="" />
         {%else%}
-          <img src="{{user.picture}}" alt="">
-        {%endif%}
-        {%endfor%}
-      </div> {% endcomment %}
-      {% comment %} 
+        <img src="{{user.picture}}" alt="" />
+        {%endif%} {%endfor%}
+      </div>
+      {% endcomment %} {% comment %} fazer um modal para mostrar as informações
+      do usuário quando o mouse passar por cima da foto ou clicar nela
 
-      fazer um modal para mostrar as informações do usuário quando o mouse passar por cima da foto ou clicar nela
-      
       <div class="profile_info">
-        {%for info in backends.associated%}
-        {%if info.provider == 'facebook' %}
-          <p>{{info.extra_data.name}}</p>
+        {%for info in backends.associated%} {%if info.provider == 'facebook' %}
+        <p>{{info.extra_data.name}}</p>
         {%else%}
-          <p>{{user.first_name}} {{user.last_name}}</p>
-        {%endif%}
-        {%endfor%}
-      </div> 
-      
+        <p>{{user.first_name}} {{user.last_name}}</p>
+        {%endif%} {%endfor%}
+      </div>
+
       {% endcomment %}
-
-  </div>
-
-  <div class="treasury-header">
-    <h1>💎 Seu Tesouro Financeiro</h1>
-    <p style="color: #666; font-size: 1.05rem">
-      Gerencie suas despesas e receitas com facilidade
-    </p>
-  </div>
-
-  <div class="treasury-main">
-    <!-- Summary Section -->
-    <div class="summary-cards">
-      <div class="summary-card">
-        <h3>
-          Despesas <span id="header-period-label">(últimos 6 meses)</span>
-        </h3>
-        <div class="value" id="expenses-total">R$ 0,00</div>
-      </div>
-      <div class="summary-card incomes">
-        <h3>
-          Receitas <span id="header-period-label-2">(últimos 6 meses)</span>
-        </h3>
-        <div class="value" id="incomes-total">R$ 0,00</div>
-      </div>
-      <div class="summary-card balance">
-        <h3>
-          Balanço <span id="header-period-label-3">(últimos 6 meses)</span>
-        </h3>
-        <div class="value" id="balance-total">R$ 0,00</div>
-      </div>
     </div>
 
-    <!-- Tabs Container -->
-    <div class="tab-container">
-      <div class="tab-buttons">
-        <button class="tab-btn active" onclick="switchTab('expenses', event)">
-          📊 Despesas
-        </button>
-        <button class="tab-btn" onclick="switchTab('incomes', event)">
-          💰 Receitas
-        </button>
-        <button class="tab-btn" onclick="switchTab('analytics', event)">
-          📈 Análises
-        </button>
+    <div class="treasury-header">
+      <h1>💎 Seu Tesouro Financeiro</h1>
+      <p style="color: #666; font-size: 1.05rem">
+        Gerencie suas despesas e receitas com facilidade
+      </p>
+    </div>
+
+    <div class="treasury-main">
+      <!-- Summary Section -->
+      <div class="summary-cards">
+        <div class="summary-card">
+          <h3>
+            Despesas <span id="header-period-label">(últimos 6 meses)</span>
+          </h3>
+          <div class="value" id="expenses-total">R$ 0,00</div>
+        </div>
+        <div class="summary-card incomes">
+          <h3>
+            Receitas <span id="header-period-label-2">(últimos 6 meses)</span>
+          </h3>
+          <div class="value" id="incomes-total">R$ 0,00</div>
+        </div>
+        <div class="summary-card balance">
+          <h3>
+            Balanço <span id="header-period-label-3">(últimos 6 meses)</span>
+          </h3>
+          <div class="value" id="balance-total">R$ 0,00</div>
+        </div>
       </div>
 
-      <!-- Expenses Tab -->
-      <div id="expenses-tab" class="tab-content active">
-        <div class="form-container">
-          <h3 style="margin-bottom: 1.5rem; color: var(--text-dark)">
-            Registrar Nova Despesa
+      <!-- Tabs Container -->
+      <div class="tab-container">
+        <div class="tab-buttons">
+          <button class="tab-btn active" onclick="switchTab('expenses', event)">
+            📊 Despesas
+          </button>
+          <button class="tab-btn" onclick="switchTab('incomes', event)">
+            💰 Receitas
+          </button>
+          <button class="tab-btn" onclick="switchTab('analytics', event)">
+            📈 Análises
+          </button>
+        </div>
+
+        <!-- Expenses Tab -->
+        <div id="expenses-tab" class="tab-content active">
+          <div class="form-container">
+            <h3 style="margin-bottom: 1.5rem; color: var(--text-dark)">
+              Registrar Nova Despesa
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="expense-value">Valor</label>
+                <input
+                  type="number"
+                  id="expense-value"
+                  placeholder="0,00"
+                  step="0.01"
+                  min="0"
+                />
+              </div>
+              <div class="form-group">
+                <label for="expense-name">Descrição</label>
+                <input
+                  type="text"
+                  id="expense-name"
+                  placeholder="Ex: Supermercado"
+                />
+              </div>
+              <div class="form-group">
+                <label for="expense-date">Data</label>
+                <input type="date" id="expense-date" />
+              </div>
+              <div class="form-group">
+                <label for="expense-method">Método</label>
+                {% comment %} fix this, esse selec não tem exatamente sentido
+                quanto a opção "cartão" se a opção "débito" e "crédito" já
+                existem, criando dados redundantes no calculo da api, cuidado no
+                momento do refactor, pois modificar o value pode fazer a api
+                retornar algo inesperado ao refatorar este elemento, o faça
+                também na api. {% endcomment %}
+                <select id="expense-method">
+                  <option value="card">Cartão</option>
+                  <option value="cash">Dinheiro</option>
+                  <option value="transfer">Transferência</option>
+                  <option value="debit">Débito</option>
+                  <option value="pix">Pix</option>
+                  <option value="bill">Boleto</option>
+                </select>
+              </div>
+              {% comment %} texto de dentro tem que espandir a textarea,não pode
+              criar barra de rolagem {% endcomment %}
+              <div class="form-group" style="grid-column: 1 / -1">
+                <label for="expense-notes">Notas (opcional)</label>
+                <textarea
+                  id="expense-notes"
+                  placeholder="Adicione notas..."
+                ></textarea>
+              </div>
+            </div>
+            <div class="form-buttons">
+              <button class="btn-secondary" onclick="clearExpenseForm()">
+                Limpar
+              </button>
+              <button class="btn-primary" onclick="saveExpense()">
+                Registrar Despesa
+              </button>
+            </div>
+          </div>
+
+          <h3 style="margin: 2rem 0 1rem; color: var(--text-dark)">
+            Suas Despesas
           </h3>
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="expense-value">Valor</label>
-              <input
-                type="number"
-                id="expense-value"
-                placeholder="0,00"
-                step="0.01"
-                min="0"
-              />
+          {% comment %} esta div ao ter 3 ou mais itens, deve criar uma rolagem
+          vertical, e o tamanho deve ser fixo {% endcomment %}
+          <div id="expenses-list" class="items-list"></div>
+        </div>
+
+        <!-- Incomes Tab -->
+        <div id="incomes-tab" class="tab-content">
+          <div class="form-container">
+            <h3 style="margin-bottom: 1.5rem; color: var(--text-dark)">
+              Registrar Nova Receita
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="income-value">Valor</label>
+                <input
+                  type="number"
+                  id="income-value"
+                  placeholder="0,00"
+                  step="0.01"
+                  min="0"
+                />
+              </div>
+              <div class="form-group">
+                <label for="income-name">Descrição</label>
+                <input type="text" id="income-name" placeholder="Ex: Salário" />
+              </div>
+              <div class="form-group">
+                <label for="income-date">Data</label>
+                <input type="date" id="income-date" />
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1">
+                <label for="income-notes">Notas (opcional)</label>
+                <textarea
+                  id="income-notes"
+                  placeholder="Adicione notas..."
+                ></textarea>
+              </div>
             </div>
-            <div class="form-group">
-              <label for="expense-name">Descrição</label>
-              <input
-                type="text"
-                id="expense-name"
-                placeholder="Ex: Supermercado"
-              />
+            <div class="form-buttons">
+              <button class="btn-secondary" onclick="clearIncomeForm()">
+                Limpar
+              </button>
+              <button class="btn-primary" onclick="saveIncome()">
+                Registrar Receita
+              </button>
             </div>
-            <div class="form-group">
-              <label for="expense-date">Data</label>
-              <input type="date" id="expense-date" />
+          </div>
+
+          <h3 style="margin: 2rem 0 1rem; color: var(--text-dark)">
+            Suas Receitas
+          </h3>
+          {% comment %} esta div ao ter 3 ou mais itens, deve criar uma rolagem
+          vertical, e o tamanho deve ser fixo {% endcomment %}
+          <div id="incomes-list" class="items-list"></div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics-tab" class="tab-content">
+          <!-- Period Selector -->
+          <div
+            style="
+              background: white;
+              padding: 1.5rem;
+              border-radius: 12px;
+              margin-bottom: 2rem;
+              box-shadow: 0 2px 8px var(--shadow);
+            "
+          >
+            <h3 style="color: var(--text-dark); margin-bottom: 1rem">
+              Período de Análise
+            </h3>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap">
+              <button
+                class="tab-btn"
+                onclick="setPeriod('1m')"
+                id="btn-1m"
+                style="
+                  background: #f0f0f0;
+                  color: var(--text-dark);
+                  border: 2px solid #ddd;
+                  padding: 0.5rem 1rem;
+                "
+              >
+                Mês atual
+              </button>
+              <button
+                class="tab-btn"
+                onclick="setPeriod('3m')"
+                id="btn-3m"
+                style="
+                  background: #f0f0f0;
+                  color: var(--text-dark);
+                  border: 2px solid #ddd;
+                  padding: 0.5rem 1rem;
+                "
+              >
+                Últimos 3 meses
+              </button>
+              <button
+                class="tab-btn"
+                onclick="setPeriod('6m')"
+                id="btn-6m"
+                style="
+                  background: #f0f0f0;
+                  color: var(--text-dark);
+                  border: 2px solid #ddd;
+                  padding: 0.5rem 1rem;
+                  border-color: var(--grass-green) !important;
+                  background: #e8f5e9 !important;
+                "
+              >
+                Últimos 6 meses
+              </button>
+              <button
+                class="tab-btn"
+                onclick="setPeriod('12m')"
+                id="btn-12m"
+                style="
+                  background: #f0f0f0;
+                  color: var(--text-dark);
+                  border: 2px solid #ddd;
+                  padding: 0.5rem 1rem;
+                "
+              >
+                Últimos 12 meses
+              </button>
             </div>
-            <div class="form-group">
-              <label for="expense-method">Método</label>
-              {% comment %}
-              fix this, esse selec não tem exatamente sentido quanto a opção
-              "cartão" se a opção "débito" e "crédito" já existem, criando dados redundantes no calculo da api,
-              cuidado no momento do refactor, pois modificar o value pode fazer a api retornar algo inesperado
-              ao refatorar este elemento, o faça também na api. 
+          </div>
+
+          <div
+            style="
+              display: grid;
+              grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+              gap: 2rem;
+              margin-bottom: 2rem;
+            "
+          >
+            <div class="summary-card">
+              <h3>Despesas <span id="period-label">(últimos 6 meses)</span></h3>
+              <div class="value" id="analytics-expenses-total">R$ 0,00</div>
+            </div>
+            <div class="summary-card">
+              <h3>
+                Receitas <span id="period-label-2">(últimos 6 meses)</span>
+              </h3>
+              <div class="value incomes" id="analytics-incomes-total">
+                R$ 0,00
+              </div>
+            </div>
+            <div class="summary-card balance">
+              <h3>Saldo <span id="period-label-3">(últimos 6 meses)</span></h3>
+              <div class="value" id="analytics-balance-total">R$ 0,00</div>
+            </div>
+          </div>
+
+          <div
+            style="
+              background: white;
+              padding: 4rem;
+              border-radius: 12px;
+              margin-bottom: 2rem;
+              box-shadow: 0 2px 8px var(--shadow);
+            "
+          >
+            <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
+              Despesas por Método de Pagamento
+            </h3>
+            <div class="chart-container">
+              {% comment %} implementar um botão para abrir o gráfico em outra
+              aba,baixar e modal para visualizar o gráfico em tela cheia
+              <canvas
+                id="methodChart"
+                onclick="openChartModal('methodChart')"
+              ></canvas>
+
+              eu usaria um estilo diferente pra isso, um laranja e redondo ou
+              algo assim, pedir opiniões de estilo depois
+
+              <button class="btn-primary" id="" onclick="openChartInNewTab()">
+                ver em outra aba
+              </button>
+              <button
+                class="btn-primary"
+                id="download-chart"
+                onclick="downloadChart()"
+              >
+                Baixar Gráfico
+              </button>
               {% endcomment %}
-              <select id="expense-method">
-                <option value="card">Cartão</option>
-                <option value="cash">Dinheiro</option>
-                <option value="transfer">Transferência</option>
-                <option value="debit">Débito</option>
-                <option value="pix">Pix</option>
-                <option value="bill">Boleto</option>
-              </select>
-            </div>
-            {% comment %} 
-            texto de dentro tem que espandir a textarea,não pode criar barra de rolagem
-            {% endcomment %}
-            <div class="form-group" style="grid-column: 1 / -1">
-              <label for="expense-notes">Notas (opcional)</label>
-              <textarea
-                id="expense-notes"
-                placeholder="Adicione notas..."
-              ></textarea>
+              <canvas id="methodChart"></canvas>
+              <div style="display: flex; justify-content: center; flex-direction: row;gap:3em; padding-top:2.5em;  ">
+                <a href="{% url 'api_analytics_graph' %}">
+                  <button class="btn-primary" id="download-chart-method" onclick="openChartInNewTab()"  >
+                    ver em outra aba
+                  </button>
+                </a>
+                <button
+                  class="btn-primary"
+                  id="download-chart-method"
+                  onclick="downloadChart()"
+                >
+                  Baixar Gráfico
+                </button>
+              </div>
             </div>
           </div>
-          <div class="form-buttons">
-            <button class="btn-secondary" onclick="clearExpenseForm()">
-              Limpar
-            </button>
-            <button class="btn-primary" onclick="saveExpense()">
-              Registrar Despesa
-            </button>
-          </div>
-        </div>
 
-        <h3 style="margin: 2rem 0 1rem; color: var(--text-dark)">
-          Suas Despesas
-        </h3>
-        {% comment %} esta div ao ter 3 ou mais itens, deve criar uma rolagem vertical, e o tamanho deve ser fixo {% endcomment %}
-        <div id="expenses-list" class="items-list"></div>
-      </div>
-
-      <!-- Incomes Tab -->
-      <div id="incomes-tab" class="tab-content">
-        <div class="form-container">
-          <h3 style="margin-bottom: 1.5rem; color: var(--text-dark)">
-            Registrar Nova Receita
-          </h3>
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="income-value">Valor</label>
-              <input
-                type="number"
-                id="income-value"
-                placeholder="0,00"
-                step="0.01"
-                min="0"
-              />
-            </div>
-            <div class="form-group">
-              <label for="income-name">Descrição</label>
-              <input type="text" id="income-name" placeholder="Ex: Salário" />
-            </div>
-            <div class="form-group">
-              <label for="income-date">Data</label>
-              <input type="date" id="income-date" />
-            </div>
-            <div class="form-group" style="grid-column: 1 / -1">
-              <label for="income-notes">Notas (opcional)</label>
-              <textarea
-                id="income-notes"
-                placeholder="Adicione notas..."
-              ></textarea>
+          <div
+            style="
+              background: white;
+              padding: 2rem;
+              border-radius: 12px;
+              margin-bottom: 2rem;
+              box-shadow: 0 2px 8px var(--shadow);
+              
+            "
+          >
+            <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
+              Despesas vs Receitas (<span id="monthly-period-label"
+                >últimos 6 meses</span
+              >)
+            </h3>
+            <div class="chart-container">
+              <canvas id="monthlyChart"></canvas>
+              {% comment %} posição quebrada , fix later {% endcomment %}
+              <div style="display: flex; justify-content: center; flex-direction: row;gap: 5em; padding-top:1em;  ">
+                <a href="{% url 'api_analytics_graph' %}">
+                  <button class="btn-primary" id="download-chart" onclick="openChartInNewTab()"  >
+                    ver em outra aba
+                  </button>
+                </a>
+                <button
+                  class="btn-primary"
+                  id="download-chart"
+                  onclick="downloadChart()"
+                >
+                  Baixar Gráfico
+                </button>
+              </div>
+              {% comment %} futuramente implementar um botão para compartilhar o
+              gráfico em redes sociais {% endcomment %}
             </div>
           </div>
-          <div class="form-buttons">
-            <button class="btn-secondary" onclick="clearIncomeForm()">
-              Limpar
-            </button>
-            <button class="btn-primary" onclick="saveIncome()">
-              Registrar Receita
-            </button>
-          </div>
-        </div>
+          <div
+            style="
+              background: white;
+              padding: 2rem;
+              border-radius: 12px;
+              margin-bottom: 2rem;
+              box-shadow: 0 2px 8px var(--shadow);
 
-        <h3 style="margin: 2rem 0 1rem; color: var(--text-dark)">
-          Suas Receitas
-        </h3>
-        {% comment %} esta div ao ter 3 ou mais itens, deve criar uma rolagem vertical, e o tamanho deve ser fixo {% endcomment %}
-        <div id="incomes-list" class="items-list"></div>
-      </div>
-
-      <!-- Analytics Tab -->
-      <div id="analytics-tab" class="tab-content">
-        <!-- Period Selector -->
-        <div
-          style="
-            background: white;
-            padding: 1.5rem;
-            border-radius: 12px;
-            margin-bottom: 2rem;
-            box-shadow: 0 2px 8px var(--shadow);
-          "
-        >
-          <h3 style="color: var(--text-dark); margin-bottom: 1rem">
-            Período de Análise
-          </h3>
-          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap">
-            <button
-              class="tab-btn"
-              onclick="setPeriod('1m')"
-              id="btn-1m"
-              style="
-                background: #f0f0f0;
-                color: var(--text-dark);
-                border: 2px solid #ddd;
-                padding: 0.5rem 1rem;
-              "
-            >
-              Mês atual
-            </button>
-            <button
-              class="tab-btn"
-              onclick="setPeriod('3m')"
-              id="btn-3m"
-              style="
-                background: #f0f0f0;
-                color: var(--text-dark);
-                border: 2px solid #ddd;
-                padding: 0.5rem 1rem;
-              "
-            >
-              Últimos 3 meses
-            </button>
-            <button
-              class="tab-btn"
-              onclick="setPeriod('6m')"
-              id="btn-6m"
-              style="
-                background: #f0f0f0;
-                color: var(--text-dark);
-                border: 2px solid #ddd;
-                padding: 0.5rem 1rem;
-                border-color: var(--grass-green) !important;
-                background: #e8f5e9 !important;
-              "
-            >
-              Últimos 6 meses
-            </button>
-            <button
-              class="tab-btn"
-              onclick="setPeriod('12m')"
-              id="btn-12m"
-              style="
-                background: #f0f0f0;
-                color: var(--text-dark);
-                border: 2px solid #ddd;
-                padding: 0.5rem 1rem;
-              "
-            >
-              Últimos 12 meses
-            </button>
-          </div>
-        </div>
-
-        <div
-          style="
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 2rem;
-            margin-bottom: 2rem;
-          "
-        >
-          <div class="summary-card">
-            <h3>Despesas <span id="period-label">(últimos 6 meses)</span></h3>
-            <div class="value" id="analytics-expenses-total">R$ 0,00</div>
-          </div>
-          <div class="summary-card">
-            <h3>Receitas <span id="period-label-2">(últimos 6 meses)</span></h3>
-            <div class="value incomes" id="analytics-incomes-total">
-              R$ 0,00
+            "
+          >
+            <div class="chart-container">
+              {% comment %} implementar novo gráfico aqui: "seu patrimônio pelo
+              tempo:" será um gráfico de linha que mostrará a evolução do
+              patrimônio ao longo do tempo com duas linhas: receita e saldo,
+              para mostrar o controle de gastos e receitas e passar a "noção de
+              gastos feitos" em relação ao que recebe, podendo usar esse calculo
+              para realiar uma projeção de período e onde pode resultar se os
+              valores se mantiverem {% endcomment %}
+              <canvas id="patrimonyChart"></canvas>
+              <div style="display: flex; justify-content: center; flex-direction: row;gap: 5em; padding-top:1em; ">
+                <a href="{% url 'api_analytics_graph' %}">
+                  <button class="btn-primary" id="download-chart" onclick="openChartInNewTab()"  >
+                    ver em outra aba
+                  </button>
+                </a>
+                <button
+                  class="btn-primary"
+                  id="download-chart"
+                  onclick="downloadChart()"
+                >
+                  Baixar Gráfico
+                </button>
+              </div>
             </div>
-          </div>
-          <div class="summary-card balance">
-            <h3>Saldo <span id="period-label-3">(últimos 6 meses)</span></h3>
-            <div class="value" id="analytics-balance-total">R$ 0,00</div>
-          </div>
-        </div>
-
-        <div
-          style="
-            background: white;
-            padding: 2rem;
-            border-radius: 12px;
-            margin-bottom: 2rem;
-            box-shadow: 0 2px 8px var(--shadow);
-          "
-        >
-          <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
-            Despesas por Método de Pagamento
-          </h3>
-          <div class="chart-container">
-            {% comment %}
-            implementar um botão para abrir o gráfico em outra aba,baixar e modal para visualizar o gráfico em tela cheia
-            <canvas id="methodChart" onclick="openChartModal('methodChart')"></canvas>
-            
-            eu usaria um estilo diferente pra isso, um laranja e redondo ou algo assim, pedir opiniões de estilo depois
-            
-            <button class="btn-primary" id="" onclick="openChartInNewTab()">
-              ver em outra aba
-            </button>
-            <button class="btn-primary" id="download-chart" onclick="downloadChart()">
-              Baixar Gráfico
-            </button>
-            {% endcomment %}
-            <canvas id="methodChart"></canvas>
-          </div>
-        </div>
-
-        <div
-          style="
-            background: white;
-            padding: 2rem;
-            border-radius: 12px;
-            margin-bottom: 2rem;
-            box-shadow: 0 2px 8px var(--shadow);
-          "
-        >
-          <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
-            Despesas vs Receitas (<span id="monthly-period-label"
-              >últimos 6 meses</span
-            >)
-          </h3>
-          <div class="chart-container">
-            <canvas id="monthlyChart"></canvas>
-            {% comment %} posição quebrada , fix later {% endcomment %}
-            <button class="btn-primary" id="" onclick="openChartInNewTab()">
-              ver em outra aba
-            </button>
-            <button class="btn-primary" id="download-chart" onclick="downloadChart()">
-              Baixar Gráfico
-            </button>
-            {% comment %} 
-            futuramente implementar um botão para compartilhar o gráfico em redes sociais
-            {% endcomment %}
-          </div>
-        </div>
-        <div
-          style="
-            background: white;
-            padding: 1.5rem;
-            border-radius: 12px;
-            margin-bottom: 2rem;
-            box-shadow: 0 2px 8px var(--shadow);
-          "
-        >
-        <div class="chart-container">
-            {% comment %}
-              implementar novo gráfico aqui:
-              "seu patrimônio pelo tempo:"
-              será um gráfico de linha que mostrará a evolução do patrimônio ao longo do tempo
-              com duas linhas: receita e saldo, para mostrar o controle de gastos e receitas e passar a 
-              "noção de gastos feitos" em relação ao que recebe, podendo usar esse calculo para realiar uma projeção de período 
-              e onde pode resultar se os valores se mantiverem 
-              {% endcomment %}
-            <canvas id="patrimonyChart"></canvas>
           </div>
         </div>
       </div>
     </div>
   </div>
-</div>
-{% endblock %} {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
-<script src="/static/js/auth.js"></script>
-<script src="/static/js/redirect.js"></script>
+  {% endblock %} {% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <script src="/static/js/auth.js"></script>
+  <script src="/static/js/redirect.js"></script>
 
-<script>
-  let expenses = [];
-  let incomes = [];
-  let balance = [];
-  let methodChart = null;
-  let monthlyChart = null;
-  let patrimonyChart = null;
-  let currentPeriod = "12m"; // Default period
-  let editingExpenseId = null;
-  let editingIncomeId = null;
-  let balance_colors = "";
+  <script>
+    let expenses = [];
+    let incomes = [];
+    let balance = [];
+    let methodChart = null;
+    let monthlyChart = null;
+    let patrimonyChart = null;
+    let currentPeriod = "12m"; // Default period
+    let editingExpenseId = null;
+    let editingIncomeId = null;
+    let balance_colors = "";
 
-  // Função para formatar moeda
-  function formatCurrency(value) {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }).format(value);
-  }
-
-  // Função para formatar data
-  function formatDate(dateString) {
-    // Parsear como UTC explicitamente para evitar shift de fuso horário
-    const date = new Date(dateString);
-    return date.toLocaleDateString("pt-BR", { timeZone: "UTC" });
-  }
-
-  // Função para obter data atual no formato YYYY-MM-DD
-  function getTodayDate() {
-    const today = new Date();
-    return today.toISOString().split("T")[0];
-  }
-
-  // Carregar dados ao iniciar
-  async function init() {
-    document.getElementById("expense-date").value = getTodayDate();
-    document.getElementById("income-date").value = getTodayDate();
-    await loadExpenses();
-    await loadIncomes();
-    await loadPatrimonyChart();
-    setPeriod("12m"); // Define período padrão e carrega análises
-  }
-  
-  // Mudar abas
-  function switchTab(tabName, event) {
-    document
-      .querySelectorAll(".tab-content")
-      .forEach((el) => el.classList.remove("active"));
-    document
-      .querySelectorAll(".tab-btn")
-      .forEach((el) => el.classList.remove("active"));
-    document.getElementById(tabName + "-tab").classList.add("active");
-    event.target.classList.add("active");
-
-    if (tabName === "analytics") {
-      setTimeout(() => {
-        if (methodChart) methodChart.resize();
-        if (monthlyChart) monthlyChart.resize();
-      }, 100);
+    // Função para formatar moeda
+    function formatCurrency(value) {
+      return new Intl.NumberFormat("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+      }).format(value);
     }
-  }
 
-  // Despesas
-  async function loadExpenses() {
-    try {
-      const res = await apiRequest("/treasury/expenses");
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Erro ao carregar despesas");
+    // Função para formatar data
+    function formatDate(dateString) {
+      // Parsear como UTC explicitamente para evitar shift de fuso horário
+      const date = new Date(dateString);
+      return date.toLocaleDateString("pt-BR", { timeZone: "UTC" });
+    }
+
+    // Função para obter data atual no formato YYYY-MM-DD
+    function getTodayDate() {
+      const today = new Date();
+      return today.toISOString().split("T")[0];
+    }
+
+    // Carregar dados ao iniciar
+    async function init() {
+      document.getElementById("expense-date").value = getTodayDate();
+      document.getElementById("income-date").value = getTodayDate();
+      await loadExpenses();
+      await loadIncomes();
+      await loadPatrimonyChart();
+      setPeriod("12m"); // Define período padrão e carrega análises
+    }
+
+    // Mudar abas
+    function switchTab(tabName, event) {
+      document
+        .querySelectorAll(".tab-content")
+        .forEach((el) => el.classList.remove("active"));
+      document
+        .querySelectorAll(".tab-btn")
+        .forEach((el) => el.classList.remove("active"));
+      document.getElementById(tabName + "-tab").classList.add("active");
+      event.target.classList.add("active");
+
+      if (tabName === "analytics") {
+        setTimeout(() => {
+          if (methodChart) methodChart.resize();
+          if (monthlyChart) monthlyChart.resize();
+        }, 100);
       }
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        expenses = data;
-      } else if (data && data.data) {
-        expenses = data.data;
+    }
+
+    // Despesas
+    async function loadExpenses() {
+      try {
+        const res = await apiRequest("/treasury/expenses");
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar despesas");
+        }
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          expenses = data;
+        } else if (data && data.data) {
+          expenses = data.data;
+        }
+        renderExpenses();
+      } catch (err) {
+        console.error("Erro ao carregar despesas:", err);
       }
-      renderExpenses();
-    } catch (err) {
-      console.error("Erro ao carregar despesas:", err);
-    }
-  }
-
-  function renderExpenses() {
-    const list = document.getElementById("expenses-list");
-    if (expenses.length === 0) {
-      list.innerHTML =
-        '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Nenhuma despesa registrada</p></div>';
-      return;
     }
 
-    list.innerHTML = expenses
-      .map(
-        (exp) => `
+    function renderExpenses() {
+      const list = document.getElementById("expenses-list");
+      if (expenses.length === 0) {
+        list.innerHTML =
+          '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Nenhuma despesa registrada</p></div>';
+        return;
+      }
+
+      list.innerHTML = expenses
+        .map(
+          (exp) => `
       <div class="item-card">
         <div class="item-info">
           <h4>${exp.name}</h4>
@@ -981,110 +1021,110 @@ adicionar smooth animation of load page
         </div>
       </div>
     `,
-      )
-      .join("");
-  }
-
-  function clearExpenseForm() {
-    document.getElementById("expense-name").value = "";
-    document.getElementById("expense-value").value = "";
-    document.getElementById("expense-date").value = getTodayDate();
-    document.getElementById("expense-method").value = "card";
-    document.getElementById("expense-notes").value = "";
-    editingExpenseId = null;
-    document.querySelector("#expenses-tab .btn-primary").textContent =
-      "Registrar Despesa";
-  }
-
-  async function saveExpense() {
-    const name = document.getElementById("expense-name").value.trim();
-    const value = parseFloat(document.getElementById("expense-value").value);
-    const date = document.getElementById("expense-date").value;
-    const method = document.getElementById("expense-method").value;
-    const notes = document.getElementById("expense-notes").value.trim();
-
-    if (!name || !value || !date || value <= 0) {
-      alert("Preencha todos os campos obrigatórios");
-      return;
+        )
+        .join("");
     }
 
-    try {
-      if (editingExpenseId !== null) {
-        await apiRequest(`/treasury/expenses/${editingExpenseId}`, {
-          method: "PUT",
-          body: JSON.stringify({
-            name,
-            value,
-            date: new Date(date + "T12:00:00").toISOString(),
-            method,
-            notes: notes || null,
-          }),
-        });
-        editingExpenseId = null;
-        document.querySelector("#expenses-tab .btn-primary").textContent =
-          "Registrar Despesa";
-      } else {
-        await apiRequest("/treasury/expenses", {
-          method: "POST",
-          body: JSON.stringify({
-            name,
-            value,
-            date: new Date(date + "T12:00:00").toISOString(),
-            method,
-            notes: notes || null,
-          }),
-        });
+    function clearExpenseForm() {
+      document.getElementById("expense-name").value = "";
+      document.getElementById("expense-value").value = "";
+      document.getElementById("expense-date").value = getTodayDate();
+      document.getElementById("expense-method").value = "card";
+      document.getElementById("expense-notes").value = "";
+      editingExpenseId = null;
+      document.querySelector("#expenses-tab .btn-primary").textContent =
+        "Registrar Despesa";
+    }
+
+    async function saveExpense() {
+      const name = document.getElementById("expense-name").value.trim();
+      const value = parseFloat(document.getElementById("expense-value").value);
+      const date = document.getElementById("expense-date").value;
+      const method = document.getElementById("expense-method").value;
+      const notes = document.getElementById("expense-notes").value.trim();
+
+      if (!name || !value || !date || value <= 0) {
+        alert("Preencha todos os campos obrigatórios");
+        return;
       }
-      clearExpenseForm();
-      await loadExpenses();
-      await loadAnalytics();
-    } catch (err) {
-      alert("Erro ao salvar despesa: " + err.message);
-    }
-  }
 
-  async function deleteExpense(id) {
-    if (!confirm("Tem certeza que deseja deletar esta despesa?")) return;
-    try {
-      await apiRequest(`/treasury/expenses/${id}`, { method: "DELETE" });
-      await loadExpenses();
-      await loadAnalytics();
-    } catch (err) {
-      alert("Erro ao deletar despesa: " + err.message);
-    }
-  }
-
-  // Receitas
-  async function loadIncomes() {
-    try {
-      const res = await apiRequest("/treasury/incomes");
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Erro ao carregar receitas");
+      try {
+        if (editingExpenseId !== null) {
+          await apiRequest(`/treasury/expenses/${editingExpenseId}`, {
+            method: "PUT",
+            body: JSON.stringify({
+              name,
+              value,
+              date: new Date(date + "T12:00:00").toISOString(),
+              method,
+              notes: notes || null,
+            }),
+          });
+          editingExpenseId = null;
+          document.querySelector("#expenses-tab .btn-primary").textContent =
+            "Registrar Despesa";
+        } else {
+          await apiRequest("/treasury/expenses", {
+            method: "POST",
+            body: JSON.stringify({
+              name,
+              value,
+              date: new Date(date + "T12:00:00").toISOString(),
+              method,
+              notes: notes || null,
+            }),
+          });
+        }
+        clearExpenseForm();
+        await loadExpenses();
+        await loadAnalytics();
+      } catch (err) {
+        alert("Erro ao salvar despesa: " + err.message);
       }
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        incomes = data;
-      } else if (data && data.data) {
-        incomes = data.data;
+    }
+
+    async function deleteExpense(id) {
+      if (!confirm("Tem certeza que deseja deletar esta despesa?")) return;
+      try {
+        await apiRequest(`/treasury/expenses/${id}`, { method: "DELETE" });
+        await loadExpenses();
+        await loadAnalytics();
+      } catch (err) {
+        alert("Erro ao deletar despesa: " + err.message);
       }
-      renderIncomes();
-    } catch (err) {
-      console.error("Erro ao carregar receitas:", err);
-    }
-  }
-
-  function renderIncomes() {
-    const list = document.getElementById("incomes-list");
-    if (incomes.length === 0) {
-      list.innerHTML =
-        '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Nenhuma receita registrada</p></div>';
-      return;
     }
 
-    list.innerHTML = incomes
-      .map(
-        (inc) => `
+    // Receitas
+    async function loadIncomes() {
+      try {
+        const res = await apiRequest("/treasury/incomes");
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar receitas");
+        }
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          incomes = data;
+        } else if (data && data.data) {
+          incomes = data.data;
+        }
+        renderIncomes();
+      } catch (err) {
+        console.error("Erro ao carregar receitas:", err);
+      }
+    }
+
+    function renderIncomes() {
+      const list = document.getElementById("incomes-list");
+      if (incomes.length === 0) {
+        list.innerHTML =
+          '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Nenhuma receita registrada</p></div>';
+        return;
+      }
+
+      list.innerHTML = incomes
+        .map(
+          (inc) => `
       <div class="item-card" style="border-left-color: var(--flower-yellow);">
         <div class="item-info">
           <h4>${inc.name}</h4>
@@ -1100,602 +1140,632 @@ adicionar smooth animation of load page
         </div>
       </div>
     `,
-      )
-      .join("");
-  }
-
-  function clearIncomeForm() {
-    document.getElementById("income-name").value = "";
-    document.getElementById("income-value").value = "";
-    document.getElementById("income-date").value = getTodayDate();
-    document.getElementById("income-notes").value = "";
-    editingIncomeId = null;
-    document.querySelector("#incomes-tab .btn-primary").textContent =
-      "Registrar Receita";
-  }
-
-  async function saveIncome() {
-    const name = document.getElementById("income-name").value.trim();
-    const value = parseFloat(document.getElementById("income-value").value);
-    const date = document.getElementById("income-date").value;
-    const notes = document.getElementById("income-notes").value.trim();
-
-    if (!name || !value || !date || value <= 0) {
-      alert("Preencha todos os campos obrigatórios");
-      return;
+        )
+        .join("");
     }
 
-    try {
-      if (editingIncomeId !== null) {
-        await apiRequest(`/treasury/incomes/${editingIncomeId}`, {
-          method: "PUT",
-          body: JSON.stringify({
-            name,
-            value,
-            date: new Date(date + "T12:00:00").toISOString(),
-            notes: notes || null,
-          }),
-        });
-        editingIncomeId = null;
-        document.querySelector("#incomes-tab .btn-primary").textContent =
-          "Registrar Receita";
-      } else {
-        await apiRequest("/treasury/incomes", {
-          method: "POST",
-          body: JSON.stringify({
-            name,
-            value,
-            date: new Date(date + "T12:00:00").toISOString(),
-            notes: notes || null,
-          }),
-        });
+    function clearIncomeForm() {
+      document.getElementById("income-name").value = "";
+      document.getElementById("income-value").value = "";
+      document.getElementById("income-date").value = getTodayDate();
+      document.getElementById("income-notes").value = "";
+      editingIncomeId = null;
+      document.querySelector("#incomes-tab .btn-primary").textContent =
+        "Registrar Receita";
+    }
+
+    async function saveIncome() {
+      const name = document.getElementById("income-name").value.trim();
+      const value = parseFloat(document.getElementById("income-value").value);
+      const date = document.getElementById("income-date").value;
+      const notes = document.getElementById("income-notes").value.trim();
+
+      if (!name || !value || !date || value <= 0) {
+        alert("Preencha todos os campos obrigatórios");
+        return;
       }
-      clearIncomeForm();
-      await loadIncomes();
-      await loadAnalytics();
-    } catch (err) {
-      alert("Erro ao salvar receita: " + err.message);
-    }
-  }
 
-  async function deleteIncome(id) {
-    if (!confirm("Tem certeza que deseja deletar esta receita?")) return;
-    try {
-      await apiRequest(`/treasury/incomes/${id}`, { method: "DELETE" });
-      await loadIncomes();
-      await loadAnalytics();
-    } catch (err) {
-      alert("Erro ao deletar receita: " + err.message);
-    }
-  }
-
-  // Análises
-  function setPeriod(period) {
-    currentPeriod = period;
-
-    // Update button styles
-    document.querySelectorAll("#analytics-tab .tab-btn").forEach((btn) => {
-      btn.style.background = "#f0f0f0";
-      btn.style.color = "var(--text-dark)";
-      btn.style.borderColor = "#ddd";
-    });
-
-    const periodLabels = {
-      "1m": "este mês",
-      "3m": "últimos 3 meses",
-      "6m": "últimos 6 meses",
-      "12m": "últimos 12 meses",
-    };
-
-    // Highlight current button
-    const btnId = `btn-${period}`;
-    const btn = document.getElementById(btnId);
-    if (btn) {
-      btn.style.background = "#E8F5E9";
-      btn.style.borderColor = "var(--grass-green)";
-      btn.style.color = "var(--grass-green)";
-    }
-
-    // Update labels - HEADER CARDS
-    const label = periodLabels[period] || "últimos 6 meses";
-    document.querySelectorAll('[id^="header-period-label"]').forEach((el) => {
-      el.textContent = `(${label})`;
-    });
-
-    // Update labels - ANALYTICS CARDS
-    document.querySelectorAll('[id^="period-label"]').forEach((el) => {
-      el.textContent = `(${label})`; // Com parênteses
-    });
-    document.getElementById("monthly-period-label").textContent = label;
-    
-
-    loadAnalytics();
-  }
-
-  async function loadAnalytics() {
-    try {
-      const res = await apiRequest(
-        `/treasury/analytics/summary?period=${currentPeriod}`,
-      );
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Erro ao carregar resumo");
-      }
-      const summary = await res.json();
-      if (summary) {
-        // Atualizar cards no topo
-        document.getElementById("expenses-total").textContent = formatCurrency(
-          summary.expenses_total,
-        );
-        document.getElementById("incomes-total").textContent = formatCurrency(
-          summary.incomes_total,
-        );
-        document.getElementById("balance-total").textContent = formatCurrency(
-          summary.balance,
-        );
-
-        // Atualizar cards na aba Analytics
-        document.getElementById("analytics-expenses-total").textContent =
-          formatCurrency(summary.expenses_total);
-        document.getElementById("analytics-incomes-total").textContent =
-          formatCurrency(summary.incomes_total);
-        document.getElementById("analytics-balance-total").textContent =
-          formatCurrency(summary.balance);
-
-        // Change balance color based on positive/negative - HEADER
-        const balanceEl = document.getElementById("balance-total");
-        if (summary.balance < 0) {
-          balanceEl.style.color = "#ff6b6b";
-        } else {
-          balanceEl.style.color = "var(--flower-pink)";
-        }
-
-        // Change balance color based on positive/negative - ANALYTICS
-        const analyticsBalanceEl = document.getElementById(
-          "analytics-balance-total",
-        );
-        if (summary.balance < 0) {
-          analyticsBalanceEl.style.color = "#ff6b6b";
-        } else {
-          analyticsBalanceEl.style.color = "var(--flower-pink)";
-        }
-      }
-    } catch (err) {
-      console.error("Erro ao carregar resumo:", err);
-    }
-
-    await loadMethodChart();
-    await loadMonthlyChart();
-    
-    
-  }
-async function colorBalance(balance) {
-  if (balance < 0) {
-    return "#ff0000";
-  }
-  else if(balance > 0){
-    return "#00ff00";
-  }
-  
-  }
-  async function loadPatrimonyChart(){
-    // patrimony deve ser por padrão nos 12 meses, pois calcula a projeção anual de patrimônio
-
-    //endpoint da api deve ser criada corretamente, por enquanto, será plotado sob o dataset de monthlyChart 
-    //com o obejetivo de ver visualmente sua posição e escolhas de design para uma melhor ux/ui
-
-    // NADA QUE EU TENTO FAZER FUNCIONA, VAI SE FERRAR
-    try {
-      const res = await apiRequest(
-        `/treasury/analytics/monthly?period=${currentPeriod}`,
-      );
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Erro ao carregar gráfico mensal");
-      }
-      const data = await res.json();
-      if (data && Object.keys(data).length > 0) {
-        const months = Object.keys(data).sort();
-        const expenses = months.map((m) => data[m].expenses);
-        const incomes = months.map((m) => data[m].incomes);
-        const balance = months.map((m) => data[m].balance);
-
-        const ctx = document.getElementById("patrimonyChart");
-        if (patrimonyChart) {
-          patrimonyChart.destroy();
-        }
-
-        patrimonyChart = new Chart(ctx, {
-          type: "line",
-          data: {
-            labels: months.map((m) => {
-              const [year, month] = m.split("-");
-              return new Date(year, parseInt(month) - 1).toLocaleDateString(
-                "pt-BR",
-                { month: "short", year: "2-digit" },
-              );
+      try {
+        if (editingIncomeId !== null) {
+          await apiRequest(`/treasury/incomes/${editingIncomeId}`, {
+            method: "PUT",
+            body: JSON.stringify({
+              name,
+              value,
+              date: new Date(date + "T12:00:00").toISOString(),
+              notes: notes || null,
             }),
-            datasets: [
-              {
-                label: "Despesas",
-                data: expenses,
-                backgroundColor: "#ff54a9",
-                borderColor: "#ff54a9",
-                borderWidth: 1,
-                tension: 0.4,
-                fill: false,
-              },
-              {
-                label: "Receitas",
-                data: incomes,
-                backgroundColor: "#FFD700",
-                borderColor: "#FFD700",
-                borderWidth: 1,
-                tension: 0.4,
-                fill: false,
-              },
-              //needs a bugfix, the line is not showing the color of the balance,only the points are colored
-              //and when u click on the legend to hide the line, it don't come back after clicking on it again
-              //the line should be colored based on the balance, if the balance is positive, the line should be green, if the balance is negative, the line should be red
-              {
-                label: "Saldo",
-                data: balance,
-                //backgroundColor: await Promise.all(
-                  //balance.map(v => colorBalance(v)) 
-                //),
-                //borderColor: await Promise.all(
-                  //balance.map(v => colorBalance(v)) 
-                //),
-                backgroundColor: "#00ff00",
-                borderColor: "#00ff00",
-                borderWidth: 1,
-                tension: 0.4,
-                fill: false,
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                display: true,
-                labels: {
-                  font: { size: 12 },
+          });
+          editingIncomeId = null;
+          document.querySelector("#incomes-tab .btn-primary").textContent =
+            "Registrar Receita";
+        } else {
+          await apiRequest("/treasury/incomes", {
+            method: "POST",
+            body: JSON.stringify({
+              name,
+              value,
+              date: new Date(date + "T12:00:00").toISOString(),
+              notes: notes || null,
+            }),
+          });
+        }
+        clearIncomeForm();
+        await loadIncomes();
+        await loadAnalytics();
+      } catch (err) {
+        alert("Erro ao salvar receita: " + err.message);
+      }
+    }
+
+    async function deleteIncome(id) {
+      if (!confirm("Tem certeza que deseja deletar esta receita?")) return;
+      try {
+        await apiRequest(`/treasury/incomes/${id}`, { method: "DELETE" });
+        await loadIncomes();
+        await loadAnalytics();
+      } catch (err) {
+        alert("Erro ao deletar receita: " + err.message);
+      }
+    }
+
+    // Análises
+    function setPeriod(period) {
+      currentPeriod = period;
+
+      // Update button styles
+      document.querySelectorAll("#analytics-tab .tab-btn").forEach((btn) => {
+        btn.style.background = "#f0f0f0";
+        btn.style.color = "var(--text-dark)";
+        btn.style.borderColor = "#ddd";
+      });
+
+      const periodLabels = {
+        "1m": "este mês",
+        "3m": "últimos 3 meses",
+        "6m": "últimos 6 meses",
+        "12m": "últimos 12 meses",
+      };
+
+      // Highlight current button
+      const btnId = `btn-${period}`;
+      const btn = document.getElementById(btnId);
+      if (btn) {
+        btn.style.background = "#E8F5E9";
+        btn.style.borderColor = "var(--grass-green)";
+        btn.style.color = "var(--grass-green)";
+      }
+
+      // Update labels - HEADER CARDS
+      const label = periodLabels[period] || "últimos 6 meses";
+      document.querySelectorAll('[id^="header-period-label"]').forEach((el) => {
+        el.textContent = `(${label})`;
+      });
+
+      // Update labels - ANALYTICS CARDS
+      document.querySelectorAll('[id^="period-label"]').forEach((el) => {
+        el.textContent = `(${label})`; // Com parênteses
+      });
+      document.getElementById("monthly-period-label").textContent = label;
+
+      loadAnalytics();
+    }
+
+    async function loadAnalytics() {
+      try {
+        const res = await apiRequest(
+          `/treasury/analytics/summary?period=${currentPeriod}`,
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar resumo");
+        }
+        const summary = await res.json();
+        if (summary) {
+          // Atualizar cards no topo
+          document.getElementById("expenses-total").textContent =
+            formatCurrency(summary.expenses_total);
+          document.getElementById("incomes-total").textContent = formatCurrency(
+            summary.incomes_total,
+          );
+          document.getElementById("balance-total").textContent = formatCurrency(
+            summary.balance,
+          );
+
+          // Atualizar cards na aba Analytics
+          document.getElementById("analytics-expenses-total").textContent =
+            formatCurrency(summary.expenses_total);
+          document.getElementById("analytics-incomes-total").textContent =
+            formatCurrency(summary.incomes_total);
+          document.getElementById("analytics-balance-total").textContent =
+            formatCurrency(summary.balance);
+
+          // Change balance color based on positive/negative - HEADER
+          const balanceEl = document.getElementById("balance-total");
+          if (summary.balance < 0) {
+            balanceEl.style.color = "#ff6b6b";
+          } else {
+            balanceEl.style.color = "var(--flower-pink)";
+          }
+
+          // Change balance color based on positive/negative - ANALYTICS
+          const analyticsBalanceEl = document.getElementById(
+            "analytics-balance-total",
+          );
+          if (summary.balance < 0) {
+            analyticsBalanceEl.style.color = "#ff6b6b";
+          } else {
+            analyticsBalanceEl.style.color = "var(--flower-pink)";
+          }
+        }
+      } catch (err) {
+        console.error("Erro ao carregar resumo:", err);
+      }
+
+      await loadMethodChart();
+      await loadMonthlyChart();
+    }
+    async function colorBalance(balance) {
+      if (balance < 0) {
+        return "#ff0000";
+      } else if (balance > 0) {
+        return "#00ff00";
+      }
+    }
+    async function loadPatrimonyChart() {
+      // patrimony deve ser por padrão nos 12 meses, pois calcula a projeção anual de patrimônio
+
+      //endpoint da api deve ser criada corretamente, por enquanto, será plotado sob o dataset de monthlyChart
+      //com o obejetivo de ver visualmente sua posição e escolhas de design para uma melhor ux/ui
+
+      // NADA QUE EU TENTO FAZER FUNCIONA, VAI SE FERRAR
+      try {
+        const res = await apiRequest(
+          `/treasury/analytics/monthly?period=${currentPeriod}`,
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar gráfico mensal");
+        }
+        const data = await res.json();
+        if (data && Object.keys(data).length > 0) {
+          const months = Object.keys(data).sort();
+          const expenses = months.map((m) => data[m].expenses);
+          const incomes = months.map((m) => data[m].incomes);
+          const balance = months.map((m) => data[m].balance);
+
+          const ctx = document.getElementById("patrimonyChart");
+          if (patrimonyChart) {
+            patrimonyChart.destroy();
+          }
+
+          patrimonyChart = new Chart(ctx, {
+            type: "line",
+            data: {
+              labels: months.map((m) => {
+                const [year, month] = m.split("-");
+                return new Date(year, parseInt(month) - 1).toLocaleDateString(
+                  "pt-BR",
+                  { month: "short", year: "2-digit" },
+                );
+              }),
+              datasets: [
+                {
+                  label: "Despesas",
+                  data: expenses,
+                  backgroundColor: "#ff54a9",
+                  borderColor: "#ff54a9",
+                  borderWidth: 1,
+                  tension: 0.4,
+                  fill: false,
+                },
+                {
+                  label: "Receitas",
+                  data: incomes,
+                  backgroundColor: "#FFD700",
+                  borderColor: "#FFD700",
+                  borderWidth: 1,
+                  tension: 0.4,
+                  fill: false,
+                },
+                //needs a bugfix, the line is not showing the color of the balance,only the points are colored
+                //and when u click on the legend to hide the line, it don't come back after clicking on it again
+                //the line should be colored based on the balance, if the balance is positive, the line should be green, if the balance is negative, the line should be red
+                {
+                  label: "Saldo",
+                  data: balance,
+                  //backgroundColor: await Promise.all(
+                  //balance.map(v => colorBalance(v))
+                  //),
+                  //borderColor: await Promise.all(
+                  //balance.map(v => colorBalance(v))
+                  //),
+                  backgroundColor: "#00ff00",
+                  borderColor: "#00ff00",
+                  borderWidth: 1,
+                  tension: 0.4,
+                  fill: false,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  display: true,
+                  labels: {
+                    font: { size: 12 },
+                  },
                 },
               },
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  callback: function (value) {
-                    return "R$ " + value.toLocaleString("pt-BR");
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    callback: function (value) {
+                      return "R$ " + value.toLocaleString("pt-BR");
+                    },
                   },
                 },
               },
             },
-          },
-        });
-      }
-    } catch (err) {
-      console.error("Erro ao carregar gráfico mensal:", err);
-    }
-  }
-  
-
-  async function loadMethodChart() {
-    try {
-      const res = await apiRequest(
-        `/treasury/analytics/by-method?period=${currentPeriod}`,
-      );
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Erro ao carregar gráfico");
-      }
-      const data = await res.json();
-      if (data && Object.keys(data).length > 0) {
-        const labels = Object.keys(data).map(getMethodLabel);
-        const values = Object.values(data);
-
-        const ctx = document.getElementById("methodChart");
-        if (methodChart) {
-          methodChart.destroy();
+          });
         }
+      } catch (err) {
+        console.error("Erro ao carregar gráfico mensal:", err);
+      }
+    }
 
-        // Plugin para exibir valores nas fatias
-        const dataLabelsPlugin = {
-          id: "dataLabels",
-          afterDatasetsDraw(chart) {
-            const canvasContext = chart.ctx;
-            const positions = []; // Array para rastrear posições dos textos
+    async function loadMethodChart() {
+      try {
+        const res = await apiRequest(
+          `/treasury/analytics/by-method?period=${currentPeriod}`,
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar gráfico");
+        }
+        const data = await res.json();
+        if (data && Object.keys(data).length > 0) {
+          const labels = Object.keys(data).map(getMethodLabel);
+          const values = Object.values(data);
 
-            chart.data.datasets.forEach((dataset, datasetIndex) => {
-              const meta = chart.getDatasetMeta(datasetIndex);
+          const ctx = document.getElementById("methodChart");
+          if (methodChart) {
+            methodChart.destroy();
+          }
 
-              // Verificar se o dataset inteiro está oculto
-              if (meta.hidden) {
-                return;
-              }
+          // Plugin para exibir valores nas fatias
+          const dataLabelsPlugin = {
+            id: "dataLabels",
+            afterDatasetsDraw(chart) {
+              const canvasContext = chart.ctx;
+              const positions = []; // Array para rastrear posições dos textos
 
-              meta.data.forEach((datapoint, index) => {
-                // Chart.js 3.x: getDataVisibility(index) é a API correta para
-                // checar se um item do doughnut foi ocultado pela legenda.
-                // datapoint.hidden NÃO é atualizado pelo click handler da legenda.
-                if (!chart.getDataVisibility(index)) {
+              chart.data.datasets.forEach((dataset, datasetIndex) => {
+                const meta = chart.getDatasetMeta(datasetIndex);
+
+                // Verificar se o dataset inteiro está oculto
+                if (meta.hidden) {
                   return;
                 }
 
-                const { x, y } = datapoint.tooltipPosition();
-                const value = dataset.data[index];
-                const label = formatCurrency(value);
-
-                // Medir tamanho do texto para detecção de colisão
-                canvasContext.font = "bold 11px Arial";
-                const metrics = canvasContext.measureText(label);
-                const textWidth = metrics.width;
-                const textHeight = 14; // Aproximado para 11px
-
-                // Verificar colisão com textos anteriores
-                let finalY = y;
-                let collisionDetected = false;
-
-                for (let pos of positions) {
-                  const distance = Math.abs(finalY - pos.y);
-                  if (
-                    distance < textHeight + 5 &&
-                    Math.abs(x - pos.x) < textWidth + 10
-                  ) {
-                    collisionDetected = true;
-                    // Mover para cima ou para baixo
-                    finalY =
-                      pos.y < y
-                        ? pos.y - (textHeight + 5)
-                        : pos.y + (textHeight + 5);
-                    break;
+                meta.data.forEach((datapoint, index) => {
+                  // Chart.js 3.x: getDataVisibility(index) é a API correta para
+                  // checar se um item do doughnut foi ocultado pela legenda.
+                  // datapoint.hidden NÃO é atualizado pelo click handler da legenda.
+                  if (!chart.getDataVisibility(index)) {
+                    return;
                   }
-                }
 
-                // Registrar posição do texto
-                positions.push({
-                  x,
-                  y: finalY,
-                  width: textWidth,
-                  height: textHeight,
-                });
+                  const { x, y } = datapoint.tooltipPosition();
+                  const value = dataset.data[index];
+                  const label = formatCurrency(value);
 
-                // Desenhar com contorno preto para melhor visibilidade
-                canvasContext.fillStyle = "black";
-                canvasContext.font = "bold 11px Arial";
-                canvasContext.textAlign = "center";
-                canvasContext.textBaseline = "middle";
+                  // Medir tamanho do texto para detecção de colisão
+                  canvasContext.font = "bold 11px Arial";
+                  const metrics = canvasContext.measureText(label);
+                  const textWidth = metrics.width;
+                  const textHeight = 14; // Aproximado para 11px
 
-                // Desenhar contorno (shadow effect)
-                for (let i = -2; i <= 2; i++) {
-                  for (let j = -2; j <= 2; j++) {
-                    if (i !== 0 || j !== 0) {
-                      canvasContext.fillText(label, x + i, finalY + j);
+                  // Verificar colisão com textos anteriores
+                  let finalY = y;
+                  let collisionDetected = false;
+
+                  for (let pos of positions) {
+                    const distance = Math.abs(finalY - pos.y);
+                    if (
+                      distance < textHeight + 5 &&
+                      Math.abs(x - pos.x) < textWidth + 10
+                    ) {
+                      collisionDetected = true;
+                      // Mover para cima ou para baixo
+                      finalY =
+                        pos.y < y
+                          ? pos.y - (textHeight + 5)
+                          : pos.y + (textHeight + 5);
+                      break;
                     }
                   }
-                }
 
-                // Desenhar texto branco por cima
-                canvasContext.fillStyle = "white";
-                canvasContext.fillText(label, x, finalY);
+                  // Registrar posição do texto
+                  positions.push({
+                    x,
+                    y: finalY,
+                    width: textWidth,
+                    height: textHeight,
+                  });
+
+                  // Desenhar com contorno preto para melhor visibilidade
+                  canvasContext.fillStyle = "black";
+                  canvasContext.font = "bold 11px Arial";
+                  canvasContext.textAlign = "center";
+                  canvasContext.textBaseline = "middle";
+
+                  // Desenhar contorno (shadow effect)
+                  for (let i = -2; i <= 2; i++) {
+                    for (let j = -2; j <= 2; j++) {
+                      if (i !== 0 || j !== 0) {
+                        canvasContext.fillText(label, x + i, finalY + j);
+                      }
+                    }
+                  }
+
+                  // Desenhar texto branco por cima
+                  canvasContext.fillStyle = "white";
+                  canvasContext.fillText(label, x, finalY);
+                });
               });
-            });
-          },
-        };
+            },
+          };
 
-        methodChart = new Chart(ctx, {
-          type: "doughnut",
-          data: {
-            labels: labels,
-            datasets: [
-              {
-                data: values,
-                backgroundColor: [
-                  "#ff54a9",
-                  "#FFD700",
-                  "#9966CC",
-                  "#fd6b36",
-                  "#5FDD4D",
-                  "#fd0389",
-                ],
-                borderColor: "#fff",
-                borderWidth: 2,
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                position: "left",
-                labels: {
-                  font: {
-                    size: 16,
-                    weight: "bold",
-                  },
-                  padding: 20,
-                  usePointStyle: true,
-                  pointStyle: "circle",
+          methodChart = new Chart(ctx, {
+            type: "doughnut",
+            data: {
+              labels: labels,
+              datasets: [
+                {
+                  data: values,
+                  backgroundColor: [
+                    "#ff54a9",
+                    "#FFD700",
+                    "#9966CC",
+                    "#fd6b36",
+                    "#5FDD4D",
+                    "#fd0389",
+                  ],
+                  borderColor: "#fff",
+                  borderWidth: 2,
                 },
-              },
-              tooltip: {
-                callbacks: {
-                  label: function (context) {
-                    return (
-                      context.label + ": " + formatCurrency(context.parsed)
-                    );
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  position: "left",
+                  labels: {
+                    font: {
+                      size: 16,
+                      weight: "bold",
+                    },
+                    padding: 20,
+                    usePointStyle: true,
+                    pointStyle: "circle",
+                  },
+                },
+                tooltip: {
+                  callbacks: {
+                    label: function (context) {
+                      return (
+                        context.label + ": " + formatCurrency(context.parsed)
+                      );
+                    },
                   },
                 },
               },
             },
-          },
-          plugins: [dataLabelsPlugin],
-        });
-      }
-    } catch (err) {
-      console.error("Erro ao carregar gráfico de métodos:", err);
-    }
-  }
-async function downloadChart() {
-  //returning erro on terminal: 
-  //binascii.Error: Invalid base64-encoded string: number of data characters (36701) cannot be 1 more than a multiple of 4
-  let img=monthlyChart.toBase64Image('jpeg',2);
-  img=img.trim(",");
-  try{
-    const res=await apiRequest(`/treasury/analytics/download?base64_img=${img}`);
-    if(!res.ok){
-      const err=await res.json().catch(()=>({}));
-      throw new Error(err.detail || "Erro ao baixar gráfico");
-    }
-    const data=await res.json();
-    console.log(data);  
-  }catch(err){
-    console.error (err);
-  }
-  //let img = monthlyChart.toBase64Image('jpeg',2);
-  //img_trimmed=img.trim(",")
-  //console.log(img_trimmed);
-  //let img_url="api/treasury/analytics/download/"+img_trimmed;
-  //window.location.href=img_url;
-
-}
-  async function loadMonthlyChart() {
-    try {
-      const res = await apiRequest(
-        `/treasury/analytics/monthly?period=${currentPeriod}`,
-      );
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Erro ao carregar gráfico mensal");
-      }
-      const data = await res.json();
-      if (data && Object.keys(data).length > 0) {
-        const months = Object.keys(data).sort();
-        const expenses = months.map((m) => data[m].expenses);
-        const incomes = months.map((m) => data[m].incomes);
-        const balance = months.map((m) => data[m].balance);
-
-        const ctx = document.getElementById("monthlyChart");
-        if (monthlyChart) {
-          monthlyChart.destroy();
+            plugins: [dataLabelsPlugin],
+          });
         }
+      } catch (err) {
+        console.error("Erro ao carregar gráfico de métodos:", err);
+      }
+    }
+    async function downloadChart() {
+      // Exporta o gráfico como data URL
+      const chartDataUrl = monthlyChart.toBase64Image();
 
-        monthlyChart = new Chart(ctx, {
-          type: "bar",
-          data: {
-            labels: months.map((m) => {
-              const [year, month] = m.split("-");
-              return new Date(year, parseInt(month) - 1).toLocaleDateString(
-                "pt-BR",
-                { month: "short", year: "2-digit" },
-              );
-            }),
-            datasets: [
-              {
-                label: "Despesas",
-                data: expenses,
-                backgroundColor: "#ff54a9",
-                borderColor: "#ff54a9",
-                borderWidth: 1,
-              },
-              {
-                label: "Receitas",
-                data: incomes,
-                backgroundColor: "#FFD700",
-                borderColor: "#FFD700",
-                borderWidth: 1,
-              },
-              // fixed, espera a promise de colorBalance e ela define a cor baseada no valor, avaliando possivel 
-              //implementação nativa do Chart.js, lendo docs...
-              {
-                label: "Saldo",
-                data: balance,
-                backgroundColor: await Promise.all(
-                  balance.map(v => colorBalance(v)) 
-                ),
-                borderColor: await Promise.all(
-                  balance.map(v => colorBalance(v)) 
-                ),
-                borderWidth: 1,
-              },
-            ],
+      // Cria uma Image a partir do data URL do chart
+      const chartImg = new Image();
+      chartImg.src = chartDataUrl;
+      await new Promise(resolve => { chartImg.onload = resolve; });
+
+      // Cria canvas offscreen com fundo branco
+      const offscreen = document.createElement('canvas');
+      offscreen.width = chartImg.width;
+      offscreen.height = chartImg.height;
+      const ctx = offscreen.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+      ctx.drawImage(chartImg, 0, 0);
+
+      // Converte para base64 com fundo branco
+      const img = offscreen.toDataURL('image/png');
+
+      try {
+        const res = await fetch("/api/treasury/analytics/download", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCsrfToken(),
           },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                display: true,
-                labels: {
-                  font: { size: 12 },
+          credentials: "same-origin",
+          body: JSON.stringify({ image: img }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao baixar gráfico");
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const disposition = res.headers.get("Content-Disposition");
+        let filename = "grafico.png";
+        if (disposition) {
+          const match = disposition.match(/filename="?([^"]+)"?/);
+          if (match) filename = match[1];
+        }
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error("Erro ao baixar gráfico:", err);
+        alert("Erro ao baixar gráfico: " + err.message);
+      }
+    }
+    async function loadMonthlyChart() {
+      try {
+        const res = await apiRequest(
+          `/treasury/analytics/monthly?period=${currentPeriod}`,
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar gráfico mensal");
+        }
+        const data = await res.json();
+        if (data && Object.keys(data).length > 0) {
+          const months = Object.keys(data).sort();
+          const expenses = months.map((m) => data[m].expenses);
+          const incomes = months.map((m) => data[m].incomes);
+          const balance = months.map((m) => data[m].balance);
+
+          const ctx = document.getElementById("monthlyChart");
+
+          if (monthlyChart) {
+            monthlyChart.destroy();
+          }
+
+          monthlyChart = new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels: months.map((m) => {
+                const [year, month] = m.split("-");
+                return new Date(year, parseInt(month) - 1).toLocaleDateString(
+                  "pt-BR",
+                  { month: "short", year: "2-digit" },
+                );
+              }),
+              datasets: [
+                {
+                  label: "Despesas",
+                  data: expenses,
+                  backgroundColor: "#ff54a9",
+                  borderColor: "#ff54a9",
+                  borderWidth: 1,
+                },
+                {
+                  label: "Receitas",
+                  data: incomes,
+                  backgroundColor: "#FFD700",
+                  borderColor: "#FFD700",
+                  borderWidth: 1,
+                },
+                // fixed, espera a promise de colorBalance e ela define a cor baseada no valor, avaliando possivel
+                //implementação nativa do Chart.js, lendo docs...
+                {
+                  label: "Saldo",
+                  data: balance,
+                  backgroundColor: await Promise.all(
+                    balance.map((v) => colorBalance(v)),
+                  ),
+                  borderColor: await Promise.all(
+                    balance.map((v) => colorBalance(v)),
+                  ),
+                  borderWidth: 1,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                customCanvasBackgroundColor: {
+                  color: "#f0f0f0",
+                },
+                legend: {
+                  display: true,
+                  labels: {
+                    font: { size: 12 },
+                  },
                 },
               },
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  callback: function (value) {
-                    return "R$ " + value.toLocaleString("pt-BR");
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    callback: function (value) {
+                      return "R$ " + value.toLocaleString("pt-BR");
+                    },
                   },
                 },
               },
             },
-          },
-        });
+          });
+        }
+      } catch (err) {
+        console.error("Erro ao carregar gráfico mensal:", err);
       }
-    } catch (err) {
-      console.error("Erro ao carregar gráfico mensal:", err);
     }
-  }
 
-  function getMethodLabel(method) {
-    const labels = {
-      card: "Cartão",
-      cash: "Dinheiro",
-      transfer: "Transferência",
-      debit: "Débito",
-      pix: "Pix",
-      bill: "Boleto",
-    };
-    return labels[method] || method;
-  }
-
-  function editExpense(id) {
-    const exp = expenses.find((e) => e.id === id);
-    if (exp) {
-      editingExpenseId = id;
-      document.getElementById("expense-name").value = exp.name;
-      document.getElementById("expense-value").value = exp.value;
-      document.getElementById("expense-date").value = exp.date.split("T")[0];
-      document.getElementById("expense-method").value = exp.method;
-      document.getElementById("expense-notes").value = exp.notes || "";
-      document.querySelector("#expenses-tab .btn-primary").textContent =
-        "Atualizar Despesa";
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    function getMethodLabel(method) {
+      const labels = {
+        card: "Cartão",
+        cash: "Dinheiro",
+        transfer: "Transferência",
+        debit: "Débito",
+        pix: "Pix",
+        bill: "Boleto",
+      };
+      return labels[method] || method;
     }
-  }
 
-  function editIncome(id) {
-    const inc = incomes.find((i) => i.id === id);
-    if (inc) {
-      editingIncomeId = id;
-      document.getElementById("income-name").value = inc.name;
-      document.getElementById("income-value").value = inc.value;
-      document.getElementById("income-date").value = inc.date.split("T")[0];
-      document.getElementById("income-notes").value = inc.notes || "";
-      document.querySelector("#incomes-tab .btn-primary").textContent =
-        "Atualizar Receita";
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    function editExpense(id) {
+      const exp = expenses.find((e) => e.id === id);
+      if (exp) {
+        editingExpenseId = id;
+        document.getElementById("expense-name").value = exp.name;
+        document.getElementById("expense-value").value = exp.value;
+        document.getElementById("expense-date").value = exp.date.split("T")[0];
+        document.getElementById("expense-method").value = exp.method;
+        document.getElementById("expense-notes").value = exp.notes || "";
+        document.querySelector("#expenses-tab .btn-primary").textContent =
+          "Atualizar Despesa";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
-  }
 
-  // Inicializar
-  init();
-</script>
-{% endblock %}
+    function editIncome(id) {
+      const inc = incomes.find((i) => i.id === id);
+      if (inc) {
+        editingIncomeId = id;
+        document.getElementById("income-name").value = inc.name;
+        document.getElementById("income-value").value = inc.value;
+        document.getElementById("income-date").value = inc.date.split("T")[0];
+        document.getElementById("income-notes").value = inc.notes || "";
+        document.querySelector("#incomes-tab .btn-primary").textContent =
+          "Atualizar Receita";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    // Inicializar
+    init();
+  </script>
+  {% endblock %}
+</div>
