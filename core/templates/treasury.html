@@ -420,6 +420,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
     color: var(--text-dark);
   }
 
+
   /* Top Navigation */
   .treasury-top-nav {
     display: flex;
@@ -477,6 +478,25 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
     .treasury-header h1 {
       font-size: 1.8rem;
     }
+  }
+  
+    .Close-button{
+    background: red;
+    border: none;
+    padding: 0.50rem 1rem;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #ffffff;
+    margin-right: 10em;
+    margin-bottom: 30em;
+  }
+  .chart-bubble{
+  background: white;
+  padding: 4rem;
+  border-radius: 12px;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 8px var(--shadow);
   }
 </style>
 {% endblock %} {% block content %}
@@ -781,46 +801,26 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
           </div>
 
           <div
-            style="
-              background: white;
-              padding: 4rem;
-              border-radius: 12px;
-              margin-bottom: 2rem;
-              box-shadow: 0 2px 8px var(--shadow);
-            "
+            class="chart-bubble"
           >
             <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
               Despesas por Método de Pagamento
             </h3>
-            <div class="chart-container">
-              {% comment %} implementar um botão para abrir o gráfico em outra
-              aba,baixar e modal para visualizar o gráfico em tela cheia
-              <canvas
-                id="methodChart"
-                onclick="openChartModal('methodChart')"
-              ></canvas>
-
-              eu usaria um estilo diferente pra isso, um laranja e redondo ou
-              algo assim, pedir opiniões de estilo depois
-
-              <button class="btn-primary" id="" onclick="openChartInNewTab()">
-                ver em outra aba
-              </button>
-              <button
-                class="btn-primary"
-                id="download-chart"
-                onclick="downloadChart()"
-              >
-                Baixar Gráfico
-              </button>
-              {% endcomment %}
-              <canvas id="methodChart"></canvas>
+            <div class="chart-container" >
+              <div id="methodChartModal" class="modal-overlay hidden" onclick="if(event.target === this) openChartModal('methodChartModal')" style="cursor: pointer;">
+                
+                <canvas id="methodChart-modal" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"></canvas>
+                <button class="Close-button" onclick="closeModal('methodChartModal', event)" style="cursor: pointer;" >
+                X
+                </button>
+              </div> 
+              <canvas id="methodChart" ></canvas>
+              </div>
               <div style="display: flex; justify-content: center; flex-direction: row;gap:3em; padding-top:2.5em;  ">
-                <a href="{% url 'api_analytics_graph' %}">
-                  <button class="btn-primary" id="download-chart-method" onclick="openChartInNewTab()"  >
-                    ver em outra aba
+                
+                  <button class="btn-primary" id="download-chart-method" onclick="openChartModal('methodChart')" style="cursor: pointer;">
+                    ver mais de perto
                   </button>
-                </a>
                 <button
                   class="btn-primary"
                   id="download-chart-method"
@@ -833,14 +833,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
           </div>
 
           <div
-            style="
-              background: white;
-              padding: 2rem;
-              border-radius: 12px;
-              margin-bottom: 2rem;
-              box-shadow: 0 2px 8px var(--shadow);
-              
-            "
+            class="chart-bubble"
           >
             <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
               Despesas vs Receitas (<span id="monthly-period-label"
@@ -851,8 +844,8 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
               <canvas id="monthlyChart"></canvas>
               {% comment %} posição quebrada , fix later {% endcomment %}
               <div style="display: flex; justify-content: center; flex-direction: row;gap: 5em; padding-top:1em;  ">
-                <a href="{% url 'api_analytics_graph' %}">
-                  <button class="btn-primary" id="download-chart" onclick="openChartInNewTab()"  >
+                
+                  <button class="btn-primary" id="download-chart"   >
                     ver em outra aba
                   </button>
                 </a>
@@ -869,14 +862,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
             </div>
           </div>
           <div
-            style="
-              background: white;
-              padding: 2rem;
-              border-radius: 12px;
-              margin-bottom: 2rem;
-              box-shadow: 0 2px 8px var(--shadow);
-
-            "
+            class="chart-bubble"
           >
             <div class="chart-container">
               {% comment %} implementar novo gráfico aqui: "seu patrimônio pelo
@@ -888,7 +874,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
               valores se mantiverem {% endcomment %}
               <canvas id="patrimonyChart"></canvas>
               <div style="display: flex; justify-content: center; flex-direction: row;gap: 5em; padding-top:1em; ">
-                <a href="{% url 'api_analytics_graph' %}">
+              
                   <button class="btn-primary" id="download-chart" onclick="openChartInNewTab()"  >
                     ver em outra aba
                   </button>
@@ -913,6 +899,45 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
   <script src="/static/js/redirect.js"></script>
 
   <script>
+    // Guardar referência do container original do canvas
+    let chartOriginalContainer = null;
+    let chartOriginalElement = null;
+
+    function openChartModal(chartId) {
+      const modal = document.getElementById('methodChartModal');
+      const chart = document.getElementById(chartId);
+      
+      // Guardar o container original E seus atributos originais
+      if (!chartOriginalContainer) {
+        chartOriginalContainer = chart.parentElement;
+        chartOriginalElement = chart;
+      }
+      
+      modal.classList.remove('hidden');
+      modal.appendChild(chart);
+      
+      // Desabilitar scroll da página quando modal está aberto
+      document.body.classList.add('modal-open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(modalId, event){
+      if (event) {
+        event.stopPropagation();
+      }
+      const modal = document.getElementById(modalId);
+      
+      // IMPORTANTE: Devolver o canvas para seu container original ANTES de esconder o modal
+      if (chartOriginalContainer && chartOriginalElement && modal.contains(chartOriginalElement)) {
+        chartOriginalContainer.appendChild(chartOriginalElement);
+      }
+      
+      modal.classList.add('hidden');
+      
+      // Reabilitar scroll da página
+      document.body.classList.remove('modal-open');
+      document.body.style.overflow = 'auto';
+    }
     let expenses = [];
     let incomes = [];
     let balance = [];

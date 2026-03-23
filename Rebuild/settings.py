@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     # resumidamente, permite o uso dos dados retornados pelas APIs de autenticação
     # this sucks, muitos erros, precisa-se de uma leitura melhor das docs para implemnetar corretamente
-    # 'social_django',
+    'social_django',
     # 'social_django.context_processors.backends',
     # 'social_django.context_processors.login_redirect',
     'core',
@@ -54,7 +54,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # social auth
-    # 'social_django.middleware.SocialAuthExceptionMiddleware',
+    'social_django.middleware.SocialAuthExceptionMiddleware',
 ]
 
 ROOT_URLCONF = 'Rebuild.urls'
@@ -70,8 +70,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 # social auth
-                # 'social_django.context_processors.backends',
-                # 'social_django.context_processors.login_redirect',
+                'social_django.context_processors.backends',
+                'social_django.context_processors.login_redirect',
             ],
         },
     },
@@ -134,16 +134,17 @@ STATIC_URL = 'static/'
 # auth facebook
 # auth x
 
-# AUTHENTICATION_BACKENDS = [
+AUTHENTICATION_BACKENDS = [
 #    'social_core.backends.google.GoogleOAuth2',
 #    'social_core.backends.facebook.FacebookOAuth2',
-#    'django.contrib.auth.backends.ModelBackend',
-# ]
+   'django.contrib.auth.backends.ModelBackend',
+   'social_core.backends.github.GithubOAuth2',
+]
 
-# LOGIN_URL = '/login/'
-# LOGIN_REDIRECT_URL = '/dashboard/'
-# LOGOUT_URL = '/logout/'
-# LOGOUT_REDIRECT_URL = '/index/'
+LOGIN_URL = '/login/'
+LOGIN_REDIRECT_URL = '/dashboard/'
+LOGOUT_URL = '/logout/'
+LOGOUT_REDIRECT_URL = '/index/'
 
 # # Social Auth
 
@@ -154,6 +155,17 @@ STATIC_URL = 'static/'
 # facebook auth
 # SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY = ""
 # SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET = ""
+
+# github auth
+
+SOCIAL_AUTH_GITHUB_KEY = 'Ov23liPmC264NSF5Loup'
+SOCIAL_AUTH_GITHUB_SECRET = '6b4e6c7a356d9fcac74f59f648a0790b235d3e36'
+
+SOCIAL_AUTH_GITHUB_SCOPE = [
+    'user:email',
+    'read:user',
+]
+
 
 # # configurações do facebook
 

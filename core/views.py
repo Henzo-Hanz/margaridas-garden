@@ -34,7 +34,7 @@ def login(request):
             try:
                 user = User.objects.get(email=email)
                 if user.check_password(password):
-                    auth_login(request, user)
+                    auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
                     return redirect("/dashboard")
                 else:
                     error = "Senha incorreta."
@@ -680,7 +680,7 @@ def api_analytics_download(request):
     
     
 def api_analytics_patrimony(request):
-    """GET /api/treasury/analytics/patrimony?period= - Análise mensal."""
+    """GET /api/treasury/analytics/patrimony?period= - Análise mensal com previsão futura."""
     period = request.GET.get("period", "12m")
     period_months = _get_period_months(period)
     now = timezone.now()
@@ -715,13 +715,57 @@ def api_analytics_patrimony(request):
             monthly[month]["incomes"] - monthly[month]["expenses"]
         )
 
-    # Ordenar dados
+    # Calcular médias e patrimônio acumulado
     sorted_monthly = dict(sorted(monthly.items()))
-    return JsonResponse(sorted_monthly)
     
-def api_analytics_graph(request):
-    """GET /api/treasury/analytics/graph - Renderiza o gráfico em uma nova aba."""
-    return render(request, "grafico.html")
+    total_expenses = sum(m["expenses"] for m in sorted_monthly.values())
+    total_incomes = sum(m["incomes"] for m in sorted_monthly.values())
+    
+    # Médias mensais
+    avg_monthly_expenses = total_expenses / period_months if period_months > 0 else 0
+    avg_monthly_incomes = total_incomes / period_months if period_months > 0 else 0
+    monthly_net_balance = avg_monthly_incomes - avg_monthly_expenses
+    
+    # Calcular patrimônio acumulado histórico
+    accumulated_balance = 0
+    for month_key in sorted_monthly:
+        accumulated_balance += sorted_monthly[month_key]["balance"]
+        sorted_monthly[month_key]["accumulated_balance"] = accumulated_balance
+    
+    # Projeção futura (próximos 6 meses)
+    projected_months = {}
+    projection_start = now + timedelta(days=30)
+    
+    for i in range(6):
+        future_date = projection_start + timedelta(days=30 * i)
+        month_key = future_date.strftime("%Y-%m")
+        
+        # Aplicar a média mensal líquida (net_balance) à projeção
+        projected_accumulated = accumulated_balance + (monthly_net_balance * (i + 1))
+        
+        projected_months[month_key] = {
+            "expenses": avg_monthly_expenses,
+            "incomes": avg_monthly_incomes,
+            "balance": monthly_net_balance,
+            "accumulated_balance": projected_accumulated,
+            "is_projection": True
+        }
+    
+    return JsonResponse({
+        "historical": sorted_monthly,
+        "projected": projected_months,
+        "statistics": {
+            "period": period,
+            "avg_monthly_expenses": round(avg_monthly_expenses, 2),
+            "avg_monthly_incomes": round(avg_monthly_incomes, 2),
+            "monthly_net_balance": round(monthly_net_balance, 2),
+            "current_accumulated_balance": accumulated_balance,
+            "will_be_positive": monthly_net_balance > 0,
+            "note": "Projeção baseada na média do período selecionado"
+        }
+    })
+    
+
 
 # mudar para templateviews, menos verboso, mais funcional.
 
