@@ -824,7 +824,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
                 <button
                   class="btn-primary"
                   id="download-chart-method"
-                  onclick="downloadChart()"
+                  onclick="downloadChart(methodChart)"
                 >
                   Baixar Gráfico
                 </button>
@@ -859,7 +859,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
                 <button
                   class="btn-primary"
                   id="download-chart"
-                  onclick="downloadChart()"
+                  onclick="downloadChart(monthlyChart)"
                 >
                   Baixar Gráfico
                 </button>
@@ -896,7 +896,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
                 <button
                   class="btn-primary"
                   id="download-chart"
-                  onclick="downloadChart()"
+                  onclick="downloadChart(patrimonyChart)"
                 >
                   Baixar Gráfico
                 </button>
@@ -1575,9 +1575,9 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
         console.error("Erro ao carregar gráfico de métodos:", err);
       }
     }
-    async function downloadChart() {
+    async function downloadChart(chart_to_download) {
       // Exporta o gráfico como data URL
-      const chartDataUrl = monthlyChart.toBase64Image();
+      const chartDataUrl = chart_to_download.toBase64Image();
 
       // Cria uma Image a partir do data URL do chart
       const chartImg = new Image();
