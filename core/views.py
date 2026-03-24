@@ -9,8 +9,10 @@ from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from datetime import datetime, timedelta
 from django.utils import timezone
-import json
-import base64
+import json,base64 # (undo if fix the github revoke) requests
+from social_django.models import UserSocialAuth
+
+
 
 
 
@@ -80,11 +82,31 @@ def garden(request):
 
 
 def logout(request):
+
+    '''revoke_github_token'''
+    # try:
+    #     if is_social_logged(request.user, "github"):
+    #         social = request.user.social_auth.get(provider='github')
+    #         token = social.extra_data['access_token']
+    #         requests.delete(
+    #             'https://api.github.com/applications/{client_id}/grant',
+    #             auth=(client_id, client_secret),
+    #             json={'access_token': token}
+    #         )
+    # except Exception as e:
+    #     print(e)
+    # finally:
     auth_logout(request)
     return redirect("/")
 
 
 # ==================== HELPER ====================
+
+def is_social_logged(user, provider):
+    '''
+    Verifica se o usuário está logado com uma conta social específica.
+    '''
+    return UserSocialAuth.objects.filter(user=user, provider=provider).exists()
 
 
 def _parse_json_body(request):

@@ -24,6 +24,4 @@ from django.contrib.auth import views as auth_views
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("",include("core.urls")),
-    # social auth
-    # path('accounts/', include('social_django.urls', namespace='social'))
 ]

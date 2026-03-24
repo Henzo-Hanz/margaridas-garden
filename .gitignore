@@ -1,3 +1,5 @@
 .venv
 .pyc
 old_api
+.gitignore
+__pycache__

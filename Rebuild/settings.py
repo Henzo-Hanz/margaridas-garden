@@ -40,8 +40,6 @@ INSTALLED_APPS = [
     # resumidamente, permite o uso dos dados retornados pelas APIs de autenticação
     # this sucks, muitos erros, precisa-se de uma leitura melhor das docs para implemnetar corretamente
     'social_django',
-    # 'social_django.context_processors.backends',
-    # 'social_django.context_processors.login_redirect',
     'core',
 ]
 
@@ -135,22 +133,26 @@ STATIC_URL = 'static/'
 # auth x
 
 AUTHENTICATION_BACKENDS = [
-#    'social_core.backends.google.GoogleOAuth2',
-#    'social_core.backends.facebook.FacebookOAuth2',
-   'django.contrib.auth.backends.ModelBackend',
+#  'social_core.backends.facebook.FacebookOAuth2',
+   'social_core.backends.google.GoogleOAuth2',
+   'social_core.backends.discord.DiscordOAuth2',
    'social_core.backends.github.GithubOAuth2',
+   'django.contrib.auth.backends.ModelBackend',
 ]
 
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_URL = '/logout/'
 LOGOUT_REDIRECT_URL = '/index/'
+SOCIAL_AUTH_LOGIN_ERROR_URL = '/login/'
+SOCIAL_AUTH_RAISE_EXCEPTIONS = False
+
 
 # # Social Auth
 
 # google auth
-# SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = 'your-google-client-id'
-# SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = 'your-google-client-secret'
+SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = '946026900939-5vqduj337npn1bjfk65bqe827644kjfa.apps.googleusercontent.com'
+SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = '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'
 
 # facebook auth
 # SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY = ""
@@ -165,6 +167,19 @@ SOCIAL_AUTH_GITHUB_SCOPE = [
     'user:email',
     'read:user',
 ]
+
+# Discord Auth
+
+SOCIAL_AUTH_DISCORD_KEY = '1485959335216545894'
+SOCIAL_AUTH_DISCORD_SECRET = '5EB-3G0HIkJNZ0B_MhNwElItmiOYQ5ni'
+
+
+SOCIAL_AUTH_DISCORD_OAUTH2_SCOPE = [
+    'identify',
+    'email',
+    'openid',
+]
+
 
 
 # # configurações do facebook

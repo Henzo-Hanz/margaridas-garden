@@ -5,7 +5,7 @@ from .models import User
 
 
 class UserAdmin(admin.ModelAdmin):
-    list_display = ("username", "email", "password")
+    list_display = ("username","id","social_auth", "email", "password")
 
 
 admin.site.register(User, UserAdmin)
