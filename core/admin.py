@@ -3,9 +3,9 @@ from django.contrib import admin
 # Register your models here.
 from .models import User
 
-
 class UserAdmin(admin.ModelAdmin):
-    list_display = ("username","id","social_auth", "email", "password")
+    list_display = ("id","username","password", "email")
 
 
 admin.site.register(User, UserAdmin)
+

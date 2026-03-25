@@ -133,7 +133,7 @@ STATIC_URL = 'static/'
 # auth x
 
 AUTHENTICATION_BACKENDS = [
-#  'social_core.backends.facebook.FacebookOAuth2',
+   'social_core.backends.facebook.FacebookOAuth2',
    'social_core.backends.google.GoogleOAuth2',
    'social_core.backends.discord.DiscordOAuth2',
    'social_core.backends.github.GithubOAuth2',
@@ -155,8 +155,8 @@ SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = '946026900939-5vqduj337npn1bjfk65bqe827644kjfa.a
 SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = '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'
 
 # facebook auth
-# SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY = ""
-# SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET = ""
+SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY = "0ad694ffc9db4271e7d321c802fe5ffd"
+SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET = "2fe2f565c664251ab908c517a1706b76"
 
 # github auth
 
@@ -182,21 +182,21 @@ SOCIAL_AUTH_DISCORD_OAUTH2_SCOPE = [
 
 
 
-# # configurações do facebook
+# configurações do facebook
 
-# SOCIAL_AUTH_FACEBOOK_OAUTH2_SCOPE = ['email', 'public_profile','user_link']
-# SOCIAL_AUTH_RAISE_EXCEPTIONS = False
-# SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGIN_ERROR_URL = '/login/'
-# SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGIN_REDIRECT_URL = '/dashboard/'
-# SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGOUT_URL = '/logout/'
-# SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGOUT_REDIRECT_URL = '/index/'
+SOCIAL_AUTH_FACEBOOK_OAUTH2_SCOPE = ['email', 'public_profile','user_link']
+SOCIAL_AUTH_RAISE_EXCEPTIONS = False
+SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGIN_ERROR_URL = '/login/'
+SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGIN_REDIRECT_URL = '/dashboard/'
+SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGOUT_URL = '/logout/'
+SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGOUT_REDIRECT_URL = '/index/'
 
-# SOCIAL_AUTH_FACEBOOK_OAUTH2_PROFILE_EXTRA_PARAMS = {
-#     'fields': 'id,name,email,picture.type(large),link'
-# } 
-# SOCIAL_AUTH_FACEBOOK_OAUTH2_EXTRA_DATA = {
-#     ('user_link', 'profile_url'),
-#     ('picture', 'picture'),
-#     ('name', 'name'),
-#     ('email', 'email')
-# }
+SOCIAL_AUTH_FACEBOOK_OAUTH2_PROFILE_EXTRA_PARAMS = {
+    'fields': 'id,name,email,picture.type(large),link'
+} 
+SOCIAL_AUTH_FACEBOOK_OAUTH2_EXTRA_DATA = {
+    ('user_link', 'profile_url'),
+    ('picture', 'picture'),
+    ('name', 'name'),
+    ('email', 'email')
+}

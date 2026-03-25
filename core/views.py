@@ -9,8 +9,11 @@ from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from datetime import datetime, timedelta
 from django.utils import timezone
-import json,base64 # (undo if fix the github revoke) requests
+import json
+import base64
+import requests
 from social_django.models import UserSocialAuth
+from django.conf import settings
 
 
 
@@ -84,20 +87,30 @@ def garden(request):
 def logout(request):
 
     '''revoke_github_token'''
-    # try:
-    #     if is_social_logged(request.user, "github"):
-    #         social = request.user.social_auth.get(provider='github')
-    #         token = social.extra_data['access_token']
-    #         requests.delete(
-    #             'https://api.github.com/applications/{client_id}/grant',
-    #             auth=(client_id, client_secret),
-    #             json={'access_token': token}
-    #         )
-    # except Exception as e:
-    #     print(e)
-    # finally:
-    auth_logout(request)
-    return redirect("/")
+    try:
+        if is_social_logged(request.user, "github"):
+            social = request.user.social_auth.get(provider="github")
+            token = social.extra_data.get("access_token")
+
+            if token:
+                response = requests.delete(
+                    f"https://api.github.com/applications/{settings.SOCIAL_AUTH_GITHUB_KEY}/grant",
+                    auth=(settings.SOCIAL_AUTH_GITHUB_KEY, settings.SOCIAL_AUTH_GITHUB_SECRET),
+                    json={"access_token": token},
+                )
+
+                # Se a revogação foi bem-sucedida, remove o token localmente
+                if response.status_code == 204:
+                    social.extra_data.pop("access_token", None)
+                    social.save()
+    except Exception as e:
+        # Logar o erro em vez de apenas imprimir
+        import logging
+        logging.error(f"Erro ao revogar token do GitHub: {e}")
+
+    finally:
+        auth_logout(request)
+        return redirect("/")
 
 
 # ==================== HELPER ====================

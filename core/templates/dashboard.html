@@ -7,8 +7,8 @@
 <div class="dashboard-container">
   <div class="dashboard-content">
     {% comment %} lembrar de tirar essa verificação de login {% endcomment %}
-     {% if user.is_authenticated %}
-    <h1 class="dashboard-title">Bem-vindo(a), {{ user.username }}! 🌸</h1>
+    {% if user.is_authenticated %}
+    <h1 class="dashboard-title">Bem-vindo(a), {{ user.username }}! </h1>
     {% else %}
     <h1 class="dashboard-title">Bem-vindo(a), {{ user.is_authenticated }} {{user.get_username}}! 🌸</h1>
     {% endif %}

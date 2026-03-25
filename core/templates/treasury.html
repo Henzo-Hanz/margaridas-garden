@@ -396,6 +396,30 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
     max-height: 90vh;
     overflow-y: auto;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    position: relative;
+  }
+
+  /* Modal Overlay para Gráficos */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 2000;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+  }
+
+  .modal-overlay.hidden {
+    display: none;
+  }
+
+  .modal-overlay:not(.hidden) {
+    display: flex;
   }
 
   .modal-header {
@@ -480,23 +504,67 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
     }
   }
   
-    .Close-button{
-    background: red;
+    .Close-button {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    background: rgba(255, 255, 255, 0.9);
     border: none;
-    padding: 0.50rem 1rem;
-    border-radius: 50%;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
     font-size: 1.5rem;
     cursor: pointer;
-    color: #ffffff;
-    margin-right: 10em;
-    margin-bottom: 30em;
+    color: #ff6b6b;
+    z-index: 2001;
+    transition: all 0.2s ease;
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  .chart-bubble{
-  background: white;
-  padding: 4rem;
-  border-radius: 12px;
-  margin-bottom: 2rem;
-  box-shadow: 0 2px 8px var(--shadow);
+
+  .Close-button:hover {
+    background: #ffffff;
+    transform: scale(1.05);
+  }
+  .chart-bubble {
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+    box-shadow: 0 2px 8px var(--shadow);
+    position: relative;
+  }
+
+  /* Garantir que chart-bubble só apareça em analytics-tab */
+  #expenses-tab .chart-bubble,
+  #incomes-tab .chart-bubble {
+    display: none;
+  }
+
+  #analytics-tab .chart-bubble {
+    display: block;
+  }
+
+  /* Canvas responsivo dentro de modais */
+  .modal-overlay canvas {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  /* Scroll nas listas de itens */
+  .items-list {
+    max-height: 500px;
+    overflow-y: auto;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+  }
+
+  /* Remover barra de scroll no Chrome/Safari */
+  .items-list::-webkit-scrollbar {
+    display: none;
   }
 </style>
 {% endblock %} {% block content %}
@@ -533,7 +601,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
     </div>
 
     <div class="treasury-header">
-      <h1>💎 Seu Tesouro Financeiro</h1>
+      <h1> Seu Tesouro Financeiro</h1>
       <p style="color: #666; font-size: 1.05rem">
         Gerencie suas despesas e receitas com facilidade
       </p>
@@ -806,29 +874,22 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
             <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
               Despesas por Método de Pagamento
             </h3>
-            <div class="chart-container" >
-              <div id="methodChartModal" class="modal-overlay hidden" onclick="if(event.target === this) openChartModal('methodChartModal')" style="cursor: pointer;">
-                
-                <canvas id="methodChart-modal" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"></canvas>
-                <button class="Close-button" onclick="closeModal('methodChartModal', event)" style="cursor: pointer;" >
+            <div class="chart-container">
+              <div id="methodChartModal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('methodChartModal', event)" style="cursor: pointer;">
+                <canvas id="methodChart-modal" style="position: relative; width: 90%; height: 90%; max-height: 80vh;"></canvas>
+                <button class="Close-button" onclick="closeModal('methodChartModal', event)" style="cursor: pointer;">
                 X
                 </button>
-              </div> 
-              <canvas id="methodChart" ></canvas>
               </div>
-              <div style="display: flex; justify-content: center; flex-direction: row;gap:3em; padding-top:2.5em;  ">
-                
-                  <button class="btn-primary" id="download-chart-method" onclick="openChartModal('methodChart')" style="cursor: pointer;">
-                    ver mais de perto
-                  </button>
-                <button
-                  class="btn-primary"
-                  id="download-chart-method"
-                  onclick="downloadChart(methodChart)"
-                >
-                  Baixar Gráfico
-                </button>
-              </div>
+              <canvas id="methodChart"></canvas>
+            </div>
+            <div style="display: flex; justify-content: center; flex-direction: row; gap: 2rem; padding-top: 1.5rem; flex-wrap: wrap;">
+              <button class="btn-primary" onclick="openChartModal('methodChart')">
+                ver mais de perto
+              </button>
+              <button class="btn-primary" onclick="downloadChart(methodChart)">
+                Baixar Gráfico
+              </button>
             </div>
           </div>
 
@@ -836,35 +897,37 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
             class="chart-bubble"
           >
             <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
-              Despesas vs Receitas (<span id="monthly-period-label"
-                >últimos 6 meses</span
-              >)
+              Despesas vs Receitas (<span id="monthly-period-label">últimos 6 meses</span>)
             </h3>
             <div class="chart-container">
-              <canvas id="monthlyChart"></canvas>
-              {% comment %} posição quebrada , fix later {% endcomment %}
-              <div style="display: flex; justify-content: center; flex-direction: row;gap: 5em; padding-top:1em;  ">
-                
-                  <button class="btn-primary" id="download-chart"   >
-                    ver em outra aba
-                  </button>
-                </a>
-                <button
-                  class="btn-primary"
-                  id="download-chart"
-                  onclick="downloadChart(monthlyChart)"
-                >
-                  Baixar Gráfico
+              <div id="monthlyChartModal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('monthlyChartModal', event)" style="cursor: pointer;">
+                <canvas id="monthlyChart-modal" style="position: relative; width: 90%; height: 90%; max-height: 80vh;"></canvas>
+                <button class="Close-button" onclick="closeModal('monthlyChartModal', event)" style="cursor: pointer;">
+                X
                 </button>
               </div>
-              {% comment %} futuramente implementar um botão para compartilhar o
-              gráfico em redes sociais {% endcomment %}
+              <canvas id="monthlyChart"></canvas>
+            </div>
+            <div style="display: flex; justify-content: center; flex-direction: row; gap: 2rem; padding-top: 1.5rem; flex-wrap: wrap;">
+              <button class="btn-primary" onclick="openChartModal('monthlyChart')">
+                ver mais de perto
+              </button>
+              <button class="btn-primary" onclick="downloadChart(monthlyChart)">
+                Baixar Gráfico
+              </button>
             </div>
           </div>
           <div
             class="chart-bubble"
           >
+            <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">Patrimônio ao Longo do Tempo</h3>
             <div class="chart-container">
+              <div id="patrimonyChartModal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('patrimonyChartModal', event)" style="cursor: pointer;">
+                <canvas id="patrimonyChart-modal" style="position: relative; width: 90%; height: 90%; max-height: 80vh;"></canvas>
+                <button class="Close-button" onclick="closeModal('patrimonyChartModal', event)" style="cursor: pointer;">
+                X
+                </button>
+              </div>
               {% comment %} implementar novo gráfico aqui: "seu patrimônio pelo
               tempo:" será um gráfico de linha que mostrará a evolução do
               patrimônio ao longo do tempo com duas linhas: receita e saldo,
@@ -873,17 +936,11 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
               para realiar uma projeção de período e onde pode resultar se os
               valores se mantiverem {% endcomment %}
               <canvas id="patrimonyChart"></canvas>
-              <div style="display: flex; justify-content: center; flex-direction: row;gap: 5em; padding-top:1em; ">
-              
-                  <button class="btn-primary" id="download-chart" onclick="openChartInNewTab()"  >
-                    ver em outra aba
-                  </button>
-                </a>
-                <button
-                  class="btn-primary"
-                  id="download-chart"
-                  onclick="downloadChart(patrimonyChart)"
-                >
+              <div style="display: flex; justify-content: center; flex-direction: row; gap: 2rem; padding-top: 1.5rem; flex-wrap: wrap;">
+                <button class="btn-primary" onclick="openChartModal('patrimonyChart')">
+                  ver mais de perto
+                </button>
+                <button class="btn-primary" onclick="downloadChart(patrimonyChart)">
                   Baixar Gráfico
                 </button>
               </div>
@@ -899,43 +956,76 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
   <script src="/static/js/redirect.js"></script>
 
   <script>
-    // Guardar referência do container original do canvas
-    let chartOriginalContainer = null;
-    let chartOriginalElement = null;
+    // Gerenciar state dos modais de gráficos
+    let chartModalState = {
+      methodChart: { modal: null, originalParent: null },
+      monthlyChart: { modal: null, originalParent: null },
+      patrimonyChart: { modal: null, originalParent: null }
+    };
 
     function openChartModal(chartId) {
-      const modal = document.getElementById('methodChartModal');
-      const chart = document.getElementById(chartId);
-      
-      // Guardar o container original E seus atributos originais
-      if (!chartOriginalContainer) {
-        chartOriginalContainer = chart.parentElement;
-        chartOriginalElement = chart;
+      const chartElement = document.getElementById(chartId);
+      if (!chartElement) return;
+
+      // Obter informações do modal correspondente
+      let modalId = '';
+      if (chartId === 'methodChart') modalId = 'methodChartModal';
+      else if (chartId === 'monthlyChart') modalId = 'monthlyChartModal';
+      else if (chartId === 'patrimonyChart') modalId = 'patrimonyChartModal';
+
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+
+      // Guardar container original se ainda não guardou
+      if (!chartModalState[chartId].originalParent) {
+        chartModalState[chartId].originalParent = chartElement.parentElement;
       }
-      
+
+      // Mover canvas para o modal
+      const targetContainer = modal.querySelector('canvas').parentElement;
+      if (targetContainer) {
+        targetContainer.appendChild(chartElement);
+      }
+
+      // Mostra o modal
       modal.classList.remove('hidden');
-      modal.appendChild(chart);
-      
-      // Desabilitar scroll da página quando modal está aberto
-      document.body.classList.add('modal-open');
+      modal.style.display = 'flex';
+
+      // Desabilitar scroll da página
       document.body.style.overflow = 'hidden';
     }
 
-    function closeModal(modalId, event){
+    function closeModal(modalId, event) {
       if (event) {
         event.stopPropagation();
       }
+
       const modal = document.getElementById(modalId);
-      
-      // IMPORTANTE: Devolver o canvas para seu container original ANTES de esconder o modal
-      if (chartOriginalContainer && chartOriginalElement && modal.contains(chartOriginalElement)) {
-        chartOriginalContainer.appendChild(chartOriginalElement);
+      if (!modal) return;
+
+      // Descobrir qual chart está neste modal
+      let chartId = '';
+      if (modalId === 'methodChartModal') chartId = 'methodChart';
+      else if (modalId === 'monthlyChartModal') chartId = 'monthlyChart';
+      else if (modalId === 'patrimonyChartModal') chartId = 'patrimonyChart';
+
+      // Devolver canvas para seu container original
+      if (chartId && chartModalState[chartId].originalParent) {
+        const chartElement = document.getElementById(chartId);
+        if (chartElement) {
+          const originalParent = chartModalState[chartId].originalParent;
+          const insertPoint = originalParent.querySelector('.chart-container');
+          if (insertPoint) {
+            insertPoint.appendChild(chartElement);
+          }
+        }
       }
-      
+
+      // Esconder modal
       modal.classList.add('hidden');
-      
-      // Reabilitar scroll da página
-      document.body.classList.remove('modal-open');
+      modal.style.display = 'none';
+
+      // Reabilitar scroll
       document.body.style.overflow = 'auto';
     }
     let expenses = [];
@@ -995,6 +1085,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
         setTimeout(() => {
           if (methodChart) methodChart.resize();
           if (monthlyChart) monthlyChart.resize();
+          if (patrimonyChart) patrimonyChart.resize();
         }, 100);
       }
     }
