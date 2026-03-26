@@ -355,7 +355,7 @@ def api_create_expense(request):
         name=name,
         value=float(value),
         date=date,
-        method=data.get("method", "card"),
+        method=data.get("method", "credit"),
         notes=data.get("notes", ""),
     )
     return JsonResponse(

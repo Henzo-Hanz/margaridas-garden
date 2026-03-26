@@ -811,6 +811,7 @@ button#discord-login {
   }
 
   .modal h2 {
+    text-align: center;
     font-family: "Domine",serif;
     margin-bottom: 1.5rem;
     color: var(--grass-dark);
@@ -1467,11 +1468,7 @@ button#discord-login {
     .modal {
       display: none;
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0, 0, 0, 0.5);
+      background: rgba(0, 0, 0, 0.7);
       z-index: 1000;
       justify-content: center;
       align-items: center;

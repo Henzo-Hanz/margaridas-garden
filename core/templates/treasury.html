@@ -8,6 +8,9 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
   .treasury-container {
     font-family: "Domine", serif;
     min-height: 100vh;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     background: linear-gradient(
       180deg,
       var(--sky-blue) 0%,
@@ -16,6 +19,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
       var(--grass-green) 100%
     );
     padding: 2rem 1rem;
+    box-sizing: border-box;
   }
 
   .treasury-header {
@@ -209,8 +213,8 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
 
   .form-group textarea {
     min-height: 80px;
+    max-height: 300px;
     scrollbar-width: none;
-    {% comment %} implementar expansão de conteudo sem criar barra de rolagem {% endcomment %}
 
 
   }
@@ -407,11 +411,13 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
+    background: rgba(255, 255, 255, 0.5);
     z-index: 2000;
     justify-content: center;
     align-items: center;
     overflow: auto;
+    padding: 2rem 1rem;
+    box-sizing: border-box;
   }
 
   .modal-overlay.hidden {
@@ -506,8 +512,8 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
   
     .Close-button {
     position: absolute;
-    top: 1.5rem;
-    right: 1.5rem;
+    top: 4em;
+    left: 1em;
     background: rgba(255, 255, 255, 0.9);
     border: none;
     padding: 0.5rem 0.75rem;
@@ -529,6 +535,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
     transform: scale(1.05);
   }
   .chart-bubble {
+    text-align: center;
     background: white;
     padding: 2rem;
     border-radius: 12px;
@@ -548,10 +555,25 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
   }
 
   /* Canvas responsivo dentro de modais */
-  .modal-overlay canvas {
+  .chart-modal-clone {
     max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
+    max-height: 70vh;
+    width: auto;
+    height: auto;
+    display: block !important;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 768px) {
+    .chart-modal-clone {
+      max-height: 50vh;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .chart-modal-clone {
+      max-height: 40vh;
+    }
   }
 
   /* Scroll nas listas de itens */
@@ -568,36 +590,17 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
   }
 </style>
 {% endblock %} {% block content %}
+
 <div class="treasury-container">
   <div class="treasury-top-nav">
     <button class="btn-back" onclick="window.location.href = '/dashboard'">
       ← Voltar
     </button>
-    <h1 style="margin: 0; color: var(--text-dark); font-weight: 600">
+    <h1 style="margin: 0 2em; color: var(--text-dark); font-weight: 600 ">
       💎 Margarida's Treasury
     </h1>
+    {% comment %} if possible, implement a user profile picture, and a slide-out menu options {% endcomment %}
     <button class="btn-back" onclick="logout()">Sair</button>
-    {% comment %} undo if i fix the check_apps_ready() error {% endcomment %} {%comment %}
-    <div class="user_profile">
-      <div class="profile_photo">
-        {%for info in backends.associated%} {%if info.provider == 'facebook' %}
-        <img src="{{info.extra_data.picture.url}}" alt="" />
-        {%else%}
-        <img src="{{user.picture}}" alt="" />
-        {%endif%} {%endfor%}
-      </div>
-      {% endcomment %} {% comment %} fazer um modal para mostrar as informações
-      do usuário quando o mouse passar por cima da foto ou clicar nela
-
-      <div class="profile_info">
-        {%for info in backends.associated%} {%if info.provider == 'facebook' %}
-        <p>{{info.extra_data.name}}</p>
-        {%else%}
-        <p>{{user.first_name}} {{user.last_name}}</p>
-        {%endif%} {%endfor%}
-      </div>
-
-      {% endcomment %}
     </div>
 
     <div class="treasury-header">
@@ -675,23 +678,17 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
               </div>
               <div class="form-group">
                 <label for="expense-method">Método</label>
-                {% comment %} fix this, esse selec não tem exatamente sentido
-                quanto a opção "cartão" se a opção "débito" e "crédito" já
-                existem, criando dados redundantes no calculo da api, cuidado no
-                momento do refactor, pois modificar o value pode fazer a api
-                retornar algo inesperado ao refatorar este elemento, o faça
-                também na api. {% endcomment %}
-                <select id="expense-method">
-                  <option value="card">Cartão</option>
+                {% comment %} arrumar uma maneira de garantir que ele não vá vazio {% endcomment %}
+                <select id="expense-method" required>
+                  <option value="credit">Crédito</option>
+                  <option value="debit">Débito</option>
                   <option value="cash">Dinheiro</option>
                   <option value="transfer">Transferência</option>
-                  <option value="debit">Débito</option>
                   <option value="pix">Pix</option>
                   <option value="bill">Boleto</option>
                 </select>
               </div>
-              {% comment %} texto de dentro tem que espandir a textarea,não pode
-              criar barra de rolagem {% endcomment %}
+              
               <div class="form-group" style="grid-column: 1 / -1">
                 <label for="expense-notes">Notas (opcional)</label>
                 <textarea
@@ -713,8 +710,6 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
           <h3 style="margin: 2rem 0 1rem; color: var(--text-dark)">
             Suas Despesas
           </h3>
-          {% comment %} esta div ao ter 3 ou mais itens, deve criar uma rolagem
-          vertical, e o tamanho deve ser fixo {% endcomment %}
           <div id="expenses-list" class="items-list"></div>
         </div>
 
@@ -764,8 +759,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
           <h3 style="margin: 2rem 0 1rem; color: var(--text-dark)">
             Suas Receitas
           </h3>
-          {% comment %} esta div ao ter 3 ou mais itens, deve criar uma rolagem
-          vertical, e o tamanho deve ser fixo {% endcomment %}
+
           <div id="incomes-list" class="items-list"></div>
         </div>
 
@@ -876,7 +870,8 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
             </h3>
             <div class="chart-container">
               <div id="methodChartModal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('methodChartModal', event)" style="cursor: pointer;">
-                <canvas id="methodChart-modal" style="position: relative; width: 90%; height: 90%; max-height: 80vh;"></canvas>
+                <canvas id="methodChart-modal" style="position: relative; width: 90%; height: 90%; max-height: 80vh;">
+                </canvas>
                 <button class="Close-button" onclick="closeModal('methodChartModal', event)" style="cursor: pointer;">
                 X
                 </button>
@@ -958,9 +953,9 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
   <script>
     // Gerenciar state dos modais de gráficos
     let chartModalState = {
-      methodChart: { modal: null, originalParent: null },
-      monthlyChart: { modal: null, originalParent: null },
-      patrimonyChart: { modal: null, originalParent: null }
+      methodChart: { clonedCanvas: null },
+      monthlyChart: { clonedCanvas: null },
+      patrimonyChart: { clonedCanvas: null }
     };
 
     function openChartModal(chartId) {
@@ -976,16 +971,54 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
       const modal = document.getElementById(modalId);
       if (!modal) return;
 
-      // Guardar container original se ainda não guardou
-      if (!chartModalState[chartId].originalParent) {
-        chartModalState[chartId].originalParent = chartElement.parentElement;
+      // O canvas original permanece SEMPRE em seu lugar, nunca é movido
+      
+      // Remover clone anterior se existir
+      if (chartModalState[chartId].clonedCanvas) {
+        chartModalState[chartId].clonedCanvas.remove();
       }
 
-      // Mover canvas para o modal
-      const targetContainer = modal.querySelector('canvas').parentElement;
-      if (targetContainer) {
-        targetContainer.appendChild(chartElement);
+      // Criar novo canvas para clonar no modal
+      const clonedCanvas = document.createElement('canvas');
+      const cloneId = `${chartId}-modal-clone`;
+      clonedCanvas.id = cloneId;
+      clonedCanvas.className = 'chart-modal-clone';
+      
+      // Copiar dimensões exatas do original
+      clonedCanvas.width = chartElement.width;
+      clonedCanvas.height = chartElement.height;
+      
+      // Copiar a renderização visual do canvas original para o clonado
+      const ctx = clonedCanvas.getContext('2d');
+      ctx.drawImage(chartElement, 0, 0);
+      
+      // Aplicar dimensões responsivas para o modal
+      const maxWidth = window.innerWidth - 40; // Subtrair padding
+      const maxHeight = window.innerHeight - 80; // Subtrair espaço topo/bottom
+      const aspectRatio = chartElement.width / chartElement.height;
+      
+      let finalWidth = Math.min(maxWidth, 1000);
+      let finalHeight = finalWidth / aspectRatio;
+      
+      if (finalHeight > maxHeight) {
+        finalHeight = maxHeight;
+        finalWidth = finalHeight * aspectRatio;
       }
+      
+      clonedCanvas.style.maxWidth = 'calc(100vw - 40px)';
+      clonedCanvas.style.maxHeight = '70vh';
+      clonedCanvas.style.width = finalWidth + 'px';
+      clonedCanvas.style.height = finalHeight + 'px';
+      clonedCanvas.style.display = 'block';
+      clonedCanvas.style.margin = '0 auto';
+      
+      // Limpar modal e adicionar canvas clonado
+      const modalContent = modal.querySelector('.modal-overlay-content') || modal;
+      modalContent.innerHTML = '';
+      modalContent.appendChild(clonedCanvas);
+      
+      // Guardar referência do canvas clonado
+      chartModalState[chartId].clonedCanvas = clonedCanvas;
 
       // Mostra o modal
       modal.classList.remove('hidden');
@@ -1009,16 +1042,10 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
       else if (modalId === 'monthlyChartModal') chartId = 'monthlyChart';
       else if (modalId === 'patrimonyChartModal') chartId = 'patrimonyChart';
 
-      // Devolver canvas para seu container original
-      if (chartId && chartModalState[chartId].originalParent) {
-        const chartElement = document.getElementById(chartId);
-        if (chartElement) {
-          const originalParent = chartModalState[chartId].originalParent;
-          const insertPoint = originalParent.querySelector('.chart-container');
-          if (insertPoint) {
-            insertPoint.appendChild(chartElement);
-          }
-        }
+      // Remover APENAS o canvas clonado (o original nunca foi tocado)
+      if (chartModalState[chartId].clonedCanvas) {
+        chartModalState[chartId].clonedCanvas.remove();
+        chartModalState[chartId].clonedCanvas = null;
       }
 
       // Esconder modal
@@ -1068,6 +1095,32 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
       await loadIncomes();
       await loadPatrimonyChart();
       setPeriod("12m"); // Define período padrão e carrega análises
+
+      // Listener para recalcular canvas ao redimensionar janela
+      window.addEventListener('resize', function() {
+        Object.keys(chartModalState).forEach(chartId => {
+          if (chartModalState[chartId].clonedCanvas) {
+            const clonedCanvas = chartModalState[chartId].clonedCanvas;
+            const originalCanvas = document.getElementById(chartId);
+            if (originalCanvas && clonedCanvas.parentElement) {
+              const maxWidth = window.innerWidth - 40;
+              const maxHeight = window.innerHeight - 80;
+              const aspectRatio = originalCanvas.width / originalCanvas.height;
+              
+              let finalWidth = Math.min(maxWidth, 1000);
+              let finalHeight = finalWidth / aspectRatio;
+              
+              if (finalHeight > maxHeight) {
+                finalHeight = maxHeight;
+                finalWidth = finalHeight * aspectRatio;
+              }
+              
+              clonedCanvas.style.width = finalWidth + 'px';
+              clonedCanvas.style.height = finalHeight + 'px';
+            }
+          }
+        });
+      });
     }
 
     // Mudar abas
@@ -1434,7 +1487,6 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
       //endpoint da api deve ser criada corretamente, por enquanto, será plotado sob o dataset de monthlyChart
       //com o obejetivo de ver visualmente sua posição e escolhas de design para uma melhor ux/ui
 
-      // NADA QUE EU TENTO FAZER FUNCIONA, VAI SE FERRAR
       try {
         const res = await apiRequest(
           `/treasury/analytics/monthly?period=${currentPeriod}`,
@@ -1842,10 +1894,10 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
 
     function getMethodLabel(method) {
       const labels = {
-        card: "Cartão",
+        credit: "Crédito",
+        debit: "Débito",
         cash: "Dinheiro",
         transfer: "Transferência",
-        debit: "Débito",
         pix: "Pix",
         bill: "Boleto",
       };
