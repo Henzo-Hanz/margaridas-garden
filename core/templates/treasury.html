@@ -1482,77 +1482,157 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
       }
     }
     async function loadPatrimonyChart() {
-      // patrimony deve ser por padrão nos 12 meses, pois calcula a projeção anual de patrimônio
-
-      //endpoint da api deve ser criada corretamente, por enquanto, será plotado sob o dataset de monthlyChart
-      //com o obejetivo de ver visualmente sua posição e escolhas de design para uma melhor ux/ui
+      // patrimony sempre mostra 12 meses a partir do mês atual
 
       try {
         const res = await apiRequest(
-          `/treasury/analytics/monthly?period=${currentPeriod}`,
+          `/treasury/analytics/patrimony`,
         );
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || "Erro ao carregar gráfico mensal");
+          throw new Error(err.detail || "Erro ao carregar gráfico de patrimônio");
         }
         const data = await res.json();
-        if (data && Object.keys(data).length > 0) {
-          const months = Object.keys(data).sort();
-          const expenses = months.map((m) => data[m].expenses);
-          const incomes = months.map((m) => data[m].incomes);
-          const balance = months.map((m) => data[m].balance);
+        const monthsData = data.months;
+
+        if (monthsData && Object.keys(monthsData).length > 0) {
+          const months = Object.keys(monthsData).sort();
+          const expenses = months.map((m) => monthsData[m].expenses);
+          const incomes = months.map((m) => monthsData[m].incomes);
+          const balance = months.map((m) => monthsData[m].balance);
+          const accumulated_balance = months.map((m) => monthsData[m].accumulated_balance);
+          const isProjection = months.map((m) => monthsData[m].is_projection);
+
+          // Gerar labels dos meses (ex: "mar. 26", "abr. 26")
+          const labels = months.map((m) => {
+            const [year, month] = m.split("-");
+            return new Date(year, parseInt(month) - 1).toLocaleDateString(
+              "pt-BR",
+              { month: "short", year: "2-digit" },
+            );
+          });
+
+          // Definir estilos de borda: tracejado para projeção
+          const solidBorder = [];
+          const dashedBorder = [];
+          isProjection.forEach((proj) => {
+            if (proj) {
+              dashedBorder.push(5, 5);
+            } else {
+              solidBorder.push(0);
+            }
+          });
 
           const ctx = document.getElementById("patrimonyChart");
           if (patrimonyChart) {
             patrimonyChart.destroy();
           }
 
+          // Separar dados reais e projetados para datasets distintos
+          const realExpenses = expenses.map((v, i) => isProjection[i] ? null : v);
+          const projExpenses = expenses.map((v, i) => isProjection[i] ? v : null);
+          const realIncomes = incomes.map((v, i) => isProjection[i] ? null : v);
+          const projIncomes = incomes.map((v, i) => isProjection[i] ? v : null);
+          const realBalance = balance.map((v, i) => isProjection[i] ? null : v);
+          const projBalance = balance.map((v, i) => isProjection[i] ? v : null);
+          const realAccum = accumulated_balance.map((v, i) => isProjection[i] ? null : v);
+          const projAccum = accumulated_balance.map((v, i) => isProjection[i] ? v : null);
+
+          // Conectar o último ponto real com o primeiro projetado
+          const lastRealIdx = isProjection.indexOf(true) - 1;
+          if (lastRealIdx >= 0 && lastRealIdx < months.length - 1) {
+            projExpenses[lastRealIdx] = realExpenses[lastRealIdx];
+            projIncomes[lastRealIdx] = realIncomes[lastRealIdx];
+            projBalance[lastRealIdx] = realBalance[lastRealIdx];
+            projAccum[lastRealIdx] = realAccum[lastRealIdx];
+          }
+
           patrimonyChart = new Chart(ctx, {
             type: "line",
             data: {
-              labels: months.map((m) => {
-                const [year, month] = m.split("-");
-                return new Date(year, parseInt(month) - 1).toLocaleDateString(
-                  "pt-BR",
-                  { month: "short", year: "2-digit" },
-                );
-              }),
+              labels: labels,
               datasets: [
                 {
                   label: "Despesas",
-                  data: expenses,
+                  data: realExpenses,
                   backgroundColor: "#ff54a9",
                   borderColor: "#ff54a9",
-                  borderWidth: 1,
+                  borderWidth: 2,
                   tension: 0.4,
                   fill: false,
+                  spanGaps: false,
+                },
+                {
+                  label: "Despesas (projeção)",
+                  data: projExpenses,
+                  backgroundColor: "#ff54a9",
+                  borderColor: "#ff54a9",
+                  borderWidth: 2,
+                  borderDash: [5, 5],
+                  tension: 0.4,
+                  fill: false,
+                  pointStyle: "triangle",
+                  spanGaps: false,
                 },
                 {
                   label: "Receitas",
-                  data: incomes,
+                  data: realIncomes,
                   backgroundColor: "#FFD700",
                   borderColor: "#FFD700",
-                  borderWidth: 1,
+                  borderWidth: 2,
                   tension: 0.4,
                   fill: false,
+                  spanGaps: false,
                 },
-                //needs a bugfix, the line is not showing the color of the balance,only the points are colored
-                //and when u click on the legend to hide the line, it don't come back after clicking on it again
-                //the line should be colored based on the balance, if the balance is positive, the line should be green, if the balance is negative, the line should be red
+                {
+                  label: "Receitas (projeção)",
+                  data: projIncomes,
+                  backgroundColor: "#FFD700",
+                  borderColor: "#FFD700",
+                  borderWidth: 2,
+                  borderDash: [5, 5],
+                  tension: 0.4,
+                  fill: false,
+                  pointStyle: "triangle",
+                  spanGaps: false,
+                },
                 {
                   label: "Saldo",
-                  data: balance,
-                  //backgroundColor: await Promise.all(
-                  //balance.map(v => colorBalance(v))
-                  //),
-                  //borderColor: await Promise.all(
-                  //balance.map(v => colorBalance(v))
-                  //),
-                  backgroundColor: "#00ff00",
-                  borderColor: "#00ff00",
-                  borderWidth: 1,
+                  data: realBalance,
+                  backgroundColor: await Promise.all(
+                    realBalance.map(v => v === null ? null : colorBalance(v))
+                  ),
+                  borderColor: await Promise.all(
+                    realBalance.map(v => v === null ? null : colorBalance(v))
+                  ),
+                  pointStyle: "circle",
+                  borderWidth: 2,
                   tension: 0.4,
                   fill: false,
+                  spanGaps: false,
+                },
+                {
+                  label: "Patrimônio acumulado",
+                  data: realAccum,
+                  backgroundColor: "#00d9ffff",
+                  borderColor: "#00c3ffff",
+                  pointStyle: "circle",
+                  borderWidth: 2,
+                  tension: 0.4,
+                  fill: false,
+                  spanGaps: false,
+                },
+                {
+                  label: "Patrimônio projetado",
+                  data: projAccum,
+                  backgroundColor: "#00d9ffff",
+                  borderColor: "#00c3ffff",
+                  pointStyle: "triangle",
+                  borderWidth: 2,
+                  borderDash: [5, 5],
+                  tension: 0.4,
+                  fill: false,
+                  spanGaps: false,
                 },
               ],
             },
@@ -1581,7 +1661,7 @@ usuário em cima e data da exportação, talvez uma watermark. {% endcomment %}
           });
         }
       } catch (err) {
-        console.error("Erro ao carregar gráfico mensal:", err);
+        console.error("Erro ao carregar gráfico de patrimônio:", err);
       }
     }
 

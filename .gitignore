@@ -3,3 +3,4 @@
 old_api
 .gitignore
 __pycache__
+db.sqlite3

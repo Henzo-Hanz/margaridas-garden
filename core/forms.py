@@ -2,6 +2,12 @@ from django import forms
 from .models import User
 
 
+# form para cadastro de usuário, que define os campos que serão usados no cadastro
+# e define regras para cada campo, como tamanho mínimo de senha e etc
+# para evitar erros em login.
+
+#somente é registrado no banco de dados, quando o backend django é chamado,
+# em login social ele armazena de maneira diferente.
 class UserForm(forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput)
 
@@ -27,7 +33,7 @@ class UserForm(forms.ModelForm):
             user.save()
         return user
 
-
+# define os campos a ser checados e esconde os caracteres da senha
 class LoginForm(forms.Form):
     email = forms.EmailField()
     password = forms.CharField(widget=forms.PasswordInput)

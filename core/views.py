@@ -1,18 +1,31 @@
-
+# serve para renderizar os htmls
 from django.shortcuts import render, redirect
+# importa os models forms para usar nas views
 from .forms import UserForm, LoginForm
+# importa os models para usar nas views
 from .models import User, Expense, Income, Credential
+# importa do arquivo security.py as funções para trabalhar com criptografia de credemciais 
 from .security import encrypt_password, decrypt_password
+# importa funções do django para trabalhar com autenticação do próprio django
 from django.contrib.auth import login as auth_login, logout as auth_logout
+# serve para obrigar o login e para proteger rotas
 from django.contrib.auth.decorators import login_required
+# importa os respectivos responses necessários para as views, para renderiar hhtps e warnings e enviar jsons para as apis consumirem
 from django.http import JsonResponse, HttpResponse
+# importa para trabalhar com o token padrão do django
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
+# importa para pegar a data atual e usar em treasury
 from datetime import datetime, timedelta
 from django.utils import timezone
+# usado para trabalhar (obviamente) com json
 import json
+# usado para trabalhar com base64
 import base64
+# usado para trabalhar com requests,atualmente, é unicamente usado para revogar o token do github, para não persistir o login, possibilitando a escolha de dados e users com mais facilidade
 import requests
+# importa para trabalhar com o social auth do django e o seu model de user
 from social_django.models import UserSocialAuth
+# importa para trabalhar com as configurações do django, para poder pegar as chaves de api e etc antes de uma env
 from django.conf import settings
 
 
@@ -21,14 +34,18 @@ from django.conf import settings
 
 # ==================== PAGE VIEWS ====================
 
-
+# apenas serve para passar as cores das flores para o index.html
 def index(request):
     context = {
         "flower_colors": ["pink", "purple", "rose", "yellow", "lavender", "peach"],
     }
     return render(request, "index.html", context)
 
+# serve para fazer o login, pega os dados do form e verifica se o usuário existe e se a senha está correta,
+# se estiver tudo certo, redireciona para o dashboard, se não, mostra um erro.
 
+# somente valida desta maneira se usar o beckend django, se usar o social auth, ele valida no OAuth2 do serviço selecionado
+# e não usa esse form, usa o form do social auth
 def login(request):
     error = None
     if request.method == "POST":
@@ -49,7 +66,9 @@ def login(request):
         form = LoginForm()
     return render(request, "login.html", {"error": error, "form": form})
 
-
+# serve para cadastrar um novo usuário, 
+# pega os dados do form e cria um novo usuário, se estiver tudo certo, 
+# redireciona para o login, se não, mostra um erro
 def cadastro(request):
     
     if request.method == "POST":
@@ -63,7 +82,9 @@ def cadastro(request):
         form = UserForm()
     return render(request, "cadastro.html", {"form": form})
 
-
+# rederiza a escolha dos serviços disponíveis para o usuário, rota protegida
+# pois, se feito o uso por um anonymous_user, ele deve ser redirecionado para o login, pois não 
+# terá como ter acesso à dados e a segurança de acesso à eles
 @login_required(login_url="/login/")
 def dashboard(request):
     return render(
@@ -71,19 +92,21 @@ def dashboard(request):
         "dashboard.html",
     )
 
-
+# página do tesouro, e serviço de gerenciamento de finanças, rota protegida
 @login_required(login_url="/login/")
 @ensure_csrf_cookie
 def treasury(request):
     return render(request, "treasury.html")
 
-
+# página do jardim, e serviço de gerenciamento de senhas, rota protegida
 @login_required(login_url="/login/")
 @ensure_csrf_cookie
 def garden(request):
     return render(request, "garden.html")
 
 
+# função de logout, que serve para deslogar o usuário,tem um case específico para o github, para revogar o token de acesso
+# e assim não persistir o login, possibilitando a escolha de dados e users com mais facilidade
 def logout(request):
 
     '''revoke_github_token'''
@@ -153,7 +176,7 @@ def _get_period_months(period):
 
 # ==================== CREDENTIALS API (Garden) ====================
 
-
+# api para listar as credenciais de cada usuário,não tem acesso a dados de outros usuários (e nem deve), rota protegida
 @csrf_exempt
 @_login_required_api
 def api_list_credentials(request):
@@ -176,6 +199,7 @@ def api_list_credentials(request):
     return JsonResponse(result, safe=False)
 
 
+# api para criar uma credencial e associa-la ao usuário logado, rota protegida
 @csrf_exempt
 @_login_required_api
 def api_create_credential(request):
@@ -211,6 +235,8 @@ def api_create_credential(request):
     )
 
 
+# api para obter uma credencial em texto plano, descriptografada,portanto
+# deve-se garantir que o usuário é o dono da credencial, rota protegida.
 @csrf_exempt
 @_login_required_api
 def api_get_credential(request, credential_id):
@@ -232,6 +258,7 @@ def api_get_credential(request, credential_id):
     )
 
 
+# api para atualizar uma credencial, rota protegida.
 @csrf_exempt
 @_login_required_api
 def api_update_credential(request, credential_id):
@@ -268,6 +295,7 @@ def api_update_credential(request, credential_id):
     )
 
 
+# api para deletar uma credencial, rota protegida.
 @csrf_exempt
 @_login_required_api
 def api_delete_credential(request, credential_id):
@@ -281,6 +309,7 @@ def api_delete_credential(request, credential_id):
     return JsonResponse({}, status=204)
 
 
+# router para /api/passwords e /api/passwords/<id>,é o que possibilita o CRUD completo das credenciais, rota protegida.
 @csrf_exempt
 @_login_required_api
 def api_credentials_router(request, credential_id=None):
@@ -714,115 +743,86 @@ def api_analytics_download(request):
     return response
     
     
+@csrf_exempt
+@_login_required_api
 def api_analytics_patrimony(request):
-    """GET /api/treasury/analytics/patrimony?period= - Análise mensal com previsão futura."""
-    period = request.GET.get("period", "12m")
-    period_months = _get_period_months(period)
+    """GET /api/treasury/analytics/patrimony - Sempre retorna 12 meses a partir do mês atual."""
+    from dateutil.relativedelta import relativedelta
+
     now = timezone.now()
-    period_ago = now - timedelta(days=30 * period_months)
+    current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
-    expenses = Expense.objects.filter(user=request.user, date__gte=period_ago)
-    incomes = Income.objects.filter(user=request.user, date__gte=period_ago)
+    # Buscar todos os dados do usuário (sem filtro de período)
+    all_expenses = Expense.objects.filter(user=request.user)
+    all_incomes = Income.objects.filter(user=request.user)
 
-    # Inicializar últimos N meses
-    monthly = {}
-    for i in range(period_months):
-        date = now - timedelta(days=30 * i)
-        month_key = date.strftime("%Y-%m")
-        if month_key not in monthly:
-            monthly[month_key] = {"expenses": 0, "incomes": 0, "balance": 0}
+    # Calcular médias mensais globais para projeção
+    # Usar últimos 6 meses de dados reais para média
+    six_months_ago = current_month_start - relativedelta(months=6)
+    recent_expenses = all_expenses.filter(date__gte=six_months_ago)
+    recent_incomes = all_incomes.filter(date__gte=six_months_ago)
 
-    # Agregar despesas
-    for expense in expenses:
-        month_key = expense.date.strftime("%Y-%m")
-        if month_key in monthly:
-            monthly[month_key]["expenses"] += expense.value
+    total_recent_expenses = sum(e.value for e in recent_expenses)
+    total_recent_incomes = sum(i.value for i in recent_incomes)
 
-    # Agregar receitas
-    for income in incomes:
-        month_key = income.date.strftime("%Y-%m")
-        if month_key in monthly:
-            monthly[month_key]["incomes"] += income.value
-
-    # Calcular balance
-    for month in monthly:
-        monthly[month]["balance"] = (
-            monthly[month]["incomes"] - monthly[month]["expenses"]
-        )
-
-    # Calcular médias e patrimônio acumulado
-    sorted_monthly = dict(sorted(monthly.items()))
-    
-    total_expenses = sum(m["expenses"] for m in sorted_monthly.values())
-    total_incomes = sum(m["incomes"] for m in sorted_monthly.values())
-    
-    # Médias mensais
-    avg_monthly_expenses = total_expenses / period_months if period_months > 0 else 0
-    avg_monthly_incomes = total_incomes / period_months if period_months > 0 else 0
+    avg_monthly_expenses = total_recent_expenses / 6
+    avg_monthly_incomes = total_recent_incomes / 6
     monthly_net_balance = avg_monthly_incomes - avg_monthly_expenses
-    
-    # Calcular patrimônio acumulado histórico
+
+    # Gerar 12 meses a partir do mês atual
+    months_data = {}
     accumulated_balance = 0
-    for month_key in sorted_monthly:
-        accumulated_balance += sorted_monthly[month_key]["balance"]
-        sorted_monthly[month_key]["accumulated_balance"] = accumulated_balance
-    
-    # Projeção futura (próximos 6 meses)
-    projected_months = {}
-    projection_start = now + timedelta(days=30)
-    
-    for i in range(6):
-        future_date = projection_start + timedelta(days=30 * i)
-        month_key = future_date.strftime("%Y-%m")
-        
-        # Aplicar a média mensal líquida (net_balance) à projeção
-        projected_accumulated = accumulated_balance + (monthly_net_balance * (i + 1))
-        
-        projected_months[month_key] = {
-            "expenses": avg_monthly_expenses,
-            "incomes": avg_monthly_incomes,
-            "balance": monthly_net_balance,
-            "accumulated_balance": projected_accumulated,
-            "is_projection": True
-        }
-    
+
+    for i in range(12):
+        target_date = current_month_start + relativedelta(months=i)
+        month_key = target_date.strftime("%Y-%m")
+
+        # Verificar se o mês é passado/atual (tem dados reais) ou futuro (projeção)
+        is_current_or_past = target_date <= now
+
+        if is_current_or_past:
+            # Dados reais
+            month_start = target_date
+            month_end = target_date + relativedelta(months=1)
+
+            month_expenses = sum(
+                e.value for e in all_expenses.filter(date__gte=month_start, date__lt=month_end)
+            )
+            month_incomes = sum(
+                i.value for i in all_incomes.filter(date__gte=month_start, date__lt=month_end)
+            )
+            month_balance = month_incomes - month_expenses
+            accumulated_balance += month_balance
+
+            months_data[month_key] = {
+                "expenses": month_expenses,
+                "incomes": month_incomes,
+                "balance": month_balance,
+                "accumulated_balance": accumulated_balance,
+                "is_projection": False,
+            }
+        else:
+            # Projeção futura baseada nas médias
+            accumulated_balance += monthly_net_balance
+
+            months_data[month_key] = {
+                "expenses": round(avg_monthly_expenses, 2),
+                "incomes": round(avg_monthly_incomes, 2),
+                "balance": round(monthly_net_balance, 2),
+                "accumulated_balance": round(accumulated_balance, 2),
+                "is_projection": True,
+            }
+
     return JsonResponse({
-        "historical": sorted_monthly,
-        "projected": projected_months,
+        "months": months_data,
         "statistics": {
-            "period": period,
             "avg_monthly_expenses": round(avg_monthly_expenses, 2),
             "avg_monthly_incomes": round(avg_monthly_incomes, 2),
             "monthly_net_balance": round(monthly_net_balance, 2),
-            "current_accumulated_balance": accumulated_balance,
+            "current_accumulated_balance": round(accumulated_balance, 2),
             "will_be_positive": monthly_net_balance > 0,
-            "note": "Projeção baseada na média do período selecionado"
+            "note": "Projeção baseada na média dos últimos 6 meses"
         }
     })
     
 
-
-# mudar para templateviews, menos verboso, mais funcional.
-
-# class LoginView(TemplateView):
-#     template_name = "core/login.html"
-
-#     def get(self, request, *args, **kwargs):
-#         if request.user.is_authenticated:
-#             return redirect("dashboard")
-#         return super().get(request, *args, **kwargs)
-
-#     def post(self, request, *args, **kwargs):
-#         form = LoginForm(request.POST)
-#         if form.is_valid():
-#             user = form.get_user()
-#             login(request, user)
-#             return redirect("dashboard")
-#         return self.render_to_response({"form": form})
-
-
-# class LogoutView(View):
-#     def get(self, request, *args, **kwargs):
-#         logout(request)
-#         return redirect("login")
-    

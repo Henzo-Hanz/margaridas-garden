@@ -38,7 +38,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     # resumidamente, permite o uso dos dados retornados pelas APIs de autenticação
-    # this sucks, muitos erros, precisa-se de uma leitura melhor das docs para implemnetar corretamente
     'social_django',
     'core',
 ]
@@ -107,6 +106,8 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# define o model de usuário como o model de usuário do core,
+# para que o django saiba qual model usar nas autenticações
 AUTH_USER_MODEL = 'core.User'
 
 # Internationalization
@@ -126,12 +127,8 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-# ler python-social-auth readocumentetion.io ou algo assim
-# não esquecer de implementar a autenticação com redes sociais 
-# auth google 
-# auth facebook
-# auth x
 
+# backend de autenticação, que habilita apenas os que estão devidamente configurados
 AUTHENTICATION_BACKENDS = [
    'social_core.backends.facebook.FacebookOAuth2',
    'social_core.backends.google.GoogleOAuth2',
@@ -140,6 +137,7 @@ AUTHENTICATION_BACKENDS = [
    'django.contrib.auth.backends.ModelBackend',
 ]
 
+# urls de redirecionamento após login, logout e etc
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_URL = '/logout/'
@@ -148,7 +146,8 @@ SOCIAL_AUTH_LOGIN_ERROR_URL = '/login/'
 SOCIAL_AUTH_RAISE_EXCEPTIONS = False
 
 
-# # Social Auth
+# Social Auth keys -> aqui você deve colocar as chaves que você vai pegar dentro de seus apps nas plataformas
+
 
 # google auth
 SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = '946026900939-5vqduj337npn1bjfk65bqe827644kjfa.apps.googleusercontent.com'
@@ -163,6 +162,7 @@ SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET = "2fe2f565c664251ab908c517a1706b76"
 SOCIAL_AUTH_GITHUB_KEY = 'Ov23liPmC264NSF5Loup'
 SOCIAL_AUTH_GITHUB_SECRET = '6b4e6c7a356d9fcac74f59f648a0790b235d3e36'
 
+# github scope -> define quais dados serão solicitados a api e o que ira ser usado pelo app
 SOCIAL_AUTH_GITHUB_SCOPE = [
     'user:email',
     'read:user',
@@ -173,7 +173,7 @@ SOCIAL_AUTH_GITHUB_SCOPE = [
 SOCIAL_AUTH_DISCORD_KEY = '1485959335216545894'
 SOCIAL_AUTH_DISCORD_SECRET = '5EB-3G0HIkJNZ0B_MhNwElItmiOYQ5ni'
 
-
+# discord scope -> define quais dados serão solicitados a api e o que ira ser usado pelo app
 SOCIAL_AUTH_DISCORD_OAUTH2_SCOPE = [
     'identify',
     'email',
@@ -183,7 +183,7 @@ SOCIAL_AUTH_DISCORD_OAUTH2_SCOPE = [
 
 
 # configurações do facebook
-
+# facebook scope -> define quais dados serão solicitados a api e o que ira ser usado pelo app
 SOCIAL_AUTH_FACEBOOK_OAUTH2_SCOPE = ['email', 'public_profile','user_link']
 SOCIAL_AUTH_RAISE_EXCEPTIONS = False
 SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGIN_ERROR_URL = '/login/'
@@ -194,6 +194,7 @@ SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGOUT_REDIRECT_URL = '/index/'
 SOCIAL_AUTH_FACEBOOK_OAUTH2_PROFILE_EXTRA_PARAMS = {
     'fields': 'id,name,email,picture.type(large),link'
 } 
+# facebook extra data -> define quais dados serão usados pelo app
 SOCIAL_AUTH_FACEBOOK_OAUTH2_EXTRA_DATA = {
     ('user_link', 'profile_url'),
     ('picture', 'picture'),
