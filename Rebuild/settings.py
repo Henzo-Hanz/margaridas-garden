@@ -11,6 +11,10 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+from dotenv import load_dotenv
+import os
+
+load_dotenv(dotenv_path=".venv/.env")   
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,7 +24,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-wvwl$(a%b=)o4rifvy%wg^o-4z=7xg$gkyfl3d)9i#03cyzvob'
+SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -147,20 +151,22 @@ SOCIAL_AUTH_RAISE_EXCEPTIONS = False
 
 
 # Social Auth keys -> aqui você deve colocar as chaves que você vai pegar dentro de seus apps nas plataformas
+# não sabe como gerar e/ou configurar? leia a documentação de python-social-auth em https://python-social-auth.readthedocs.io/en/latest/configuration/settings.html
 
 
 # google auth
-SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = '946026900939-5vqduj337npn1bjfk65bqe827644kjfa.apps.googleusercontent.com'
-SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = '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'
+
+SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = os.getenv('SOCIAL_AUTH_GOOGLE_OAUTH2_KEY')
+SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = os.getenv('SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET')
 
 # facebook auth
-SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY = "0ad694ffc9db4271e7d321c802fe5ffd"
-SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET = "2fe2f565c664251ab908c517a1706b76"
+SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY = os.getenv('SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY')
+SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET = os.getenv('SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET')
 
 # github auth
 
-SOCIAL_AUTH_GITHUB_KEY = 'Ov23liPmC264NSF5Loup'
-SOCIAL_AUTH_GITHUB_SECRET = '6b4e6c7a356d9fcac74f59f648a0790b235d3e36'
+SOCIAL_AUTH_GITHUB_KEY = os.getenv('SOCIAL_AUTH_GITHUB_KEY')
+SOCIAL_AUTH_GITHUB_SECRET = os.getenv('SOCIAL_AUTH_GITHUB_SECRET')
 
 # github scope -> define quais dados serão solicitados a api e o que ira ser usado pelo app
 SOCIAL_AUTH_GITHUB_SCOPE = [
@@ -170,8 +176,8 @@ SOCIAL_AUTH_GITHUB_SCOPE = [
 
 # Discord Auth
 
-SOCIAL_AUTH_DISCORD_KEY = '1485959335216545894'
-SOCIAL_AUTH_DISCORD_SECRET = '5EB-3G0HIkJNZ0B_MhNwElItmiOYQ5ni'
+SOCIAL_AUTH_DISCORD_KEY = os.getenv('SOCIAL_AUTH_DISCORD_KEY')
+SOCIAL_AUTH_DISCORD_SECRET = os.getenv('SOCIAL_AUTH_DISCORD_SECRET')
 
 # discord scope -> define quais dados serão solicitados a api e o que ira ser usado pelo app
 SOCIAL_AUTH_DISCORD_OAUTH2_SCOPE = [

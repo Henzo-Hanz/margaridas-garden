@@ -17,11 +17,9 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path, include
-from django.contrib.auth import views as auth_views
-
-# importa todas as urls de rebuild/core (a aplicação), ou seja, apenas importa urls de cada projeto
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # importa todas as urls de rebuild/core (a aplicação), ou seja, apenas importa urls de cada projeto
     path("",include("core.urls")),
 ]

@@ -41,6 +41,8 @@ urlpatterns = [
     path("api/treasury/analytics/monthly", api_analytics_monthly),
     path("api/treasury/analytics/download",api_analytics_download),
     path("api/treasury/analytics/patrimony", api_analytics_patrimony),
-    # # Social Auth URLs
+    # Social Auth URLs
+    # Sem isso a autenticação por redes sociais não funciona,não remova essa linha 
+    # a não ser que queira remover a funcionalidade de autenticação por redes sociais.
     path('social/', include('social_django.urls', namespace='social'))
 ]
