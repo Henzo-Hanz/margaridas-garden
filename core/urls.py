@@ -1,4 +1,5 @@
 from django.urls import path, include
+from django.contrib.auth import views as auth_views
 from .views import (
     index,
     login,
@@ -15,6 +16,7 @@ from .views import (
     api_analytics_monthly,
     api_analytics_download,
     api_analytics_patrimony,
+    
 )
 
 urlpatterns = [
@@ -44,5 +46,11 @@ urlpatterns = [
     # Social Auth URLs
     # Sem isso a autenticação por redes sociais não funciona,não remova essa linha 
     # a não ser que queira remover a funcionalidade de autenticação por redes sociais.
-    path('social/', include('social_django.urls', namespace='social'))
+    path('social/', include('social_django.urls', namespace='social')),
+
+    # forgot password urls from django-contrib-auth
+    path('password_reset/', auth_views.PasswordResetView.as_view(), name='password_reset'),
+    path('password_reset/done/', auth_views.PasswordResetDoneView.as_view(), name='password_reset_done'),
+    path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+    path('reset/done/', auth_views.PasswordResetCompleteView.as_view(), name='password_reset_complete'),
 ]

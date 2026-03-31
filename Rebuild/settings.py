@@ -131,6 +131,19 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# Para testes, imprime no console.  
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'  
+
+# Em produção, configure SMTP:
+
+# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# EMAIL_HOST = 'smtp.seuprovedor.com'
+# EMAIL_PORT = 587
+# EMAIL_USE_TLS = True
+# EMAIL_HOST_USER = 'seuemail'
+# EMAIL_HOST_PASSWORD = 'suasenha'
+
+
 
 # backend de autenticação, que habilita apenas os que estão devidamente configurados
 AUTHENTICATION_BACKENDS = [

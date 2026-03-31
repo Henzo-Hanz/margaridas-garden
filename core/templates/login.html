@@ -2,7 +2,10 @@
 {% block title %}Login - Margarida's Garden{% endblock %}
 {% block content %}
 
+
+
 <div class="login-container">
+<button class="btn-back" onclick="window.location.href = '/'" style="position: absolute; top: 5%; left: 5%;">← Voltar</button>
   <div class="login-card">
     <div class="login-title">
       <div class="flower-login">
@@ -56,6 +59,7 @@
           placeholder=""
         />
       </div>
+    
       <button type="submit" class="btn-submit">Entrar</button>
     </form>
     
@@ -85,7 +89,9 @@
     </div> 
     
     <p style="text-align: center; margin-top: 1rem">
-      <a href="/" style="color: var(--grass-green)">Voltar à página inicial</a>
+      <a href="{% url 'password_reset' %}" style="color: var(--grass-green)"
+        >Esqueci minha senha</a
+      >
     </p>
     <p style="text-align: center; margin-top: 1rem">
       <a href="/cadastro/" style="color: var(--grass-green)"

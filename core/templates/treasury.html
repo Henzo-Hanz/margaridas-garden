@@ -1,55 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Margarida's Treasury - Gerenciador de Finanças{% endblock %} 
 {% block content %}
-
-{% block extra_css %}
-{% comment %} undo this comment to use the style below if load static crashes or not loading corectly {% endcomment %}
- <style>
-  .chart-bubble {
-    text-align: center;
-    background: white;
-    padding: 4rem;
-    border-radius: 12px;
-    margin-bottom: 2rem;
-    box-shadow: 0 2px 8px var(--shadow);
-    position: relative;
-  }
-  .about-chart {
-  overflow: hidden;
-  opacity: 0;
-  max-height: 0;
-  transition: opacity 1s ease, padding 0.2s linear;
-}
-
-.about-chart.show {
-    text-align: justify;
-    background: white;
-    padding: 4rem;
-    border-radius: 12px;
-    margin-bottom: 2rem;
-    box-shadow: 0 2px 8px var(--shadow);
-    position: relative;
-    overflow: hidden;
-    opacity: 1;
-    max-height: 500px;
-}
-.info_chart {
-  background-color: #f0f0f0;
-  border: none;
-  padding: 0.5rem 1rem;
-  margin:0 2em 2em 2em;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  transition: background-color 0.2s ease;
-}
-
-.info_chart:hover {
-  background-color: #e0e0e0;
-}
-</style>
-
-{% endblock %}
 <div class="treasury-container">
   <div class="treasury-top-nav">
     <button class="btn-back" onclick="window.location.href = '/dashboard'">
@@ -318,7 +269,7 @@
               Despesas por Método de Pagamento
             </h3>
             <div class="about-chart" id="about-chart-method">
-                <p>Este gráfico mostra as despesas divididas por método de pagamento.
+                <p>Este gráfico mostra as despesas divididas por método de pagamento.<br><br>
                   Ele ajuda a entender como você gasta seu dinheiro e qual método de pagamento você mais utiliza.</p>
               </div>
               <button class="info_chart" onclick="toggleAboutChart('about-chart-method')">
@@ -352,7 +303,7 @@
             </h3>
             <div class="about-chart" id="about-chart-monthly">
                 <p>Este gráfico mostra as despesas e receitas ao longo do tempo,além de mostrar se você está gastando 
-                  mais ou menos do que recebeu naquele mês.
+                  mais ou menos do que recebeu naquele mês.<br><br>
                   Ele ajuda a entender como você gasta seu dinheiro e a planejar seus gastos futuros.</p>
               </div>
               <button class="info_chart" onclick="toggleAboutChart('about-chart-monthly')">
@@ -382,7 +333,7 @@
               <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">Projeção do seu patrimônio</h3>
               
               <div class="about-chart" id="about-chart-patrimony">
-                <p>Este gráfico mostra a projeção do seu patrimônio ao longo do tempo, considerando seus investimentos e despesas. 
+                <p>Este gráfico mostra a projeção do seu patrimônio ao longo do tempo, considerando seus investimentos e despesas. <br><br>
                   Ele ajuda a entender como seu patrimônio está crescendo e a planejar seus investimentos futuros e
                   estipular uma meta de patrimônio,lhe ajudando a ter uma visão de longo prazo e a
                   tomar decisões financeiras,como saber se ate p final de um ano você vai conseguir 
