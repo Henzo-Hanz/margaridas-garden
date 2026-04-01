@@ -15,11 +15,19 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
+
 from django.contrib import admin
 from django.urls import path, include
+# import secrets 
+# Safe_url=secrets.token_urlsafe(128) 
+# '''Gerar uma URL segura para o admin site, dificultando ataques de força bruta.
+# A URL é gerada aleatoriamente a cada execução do servidor, garantindo que não seja previsível. 
+# Isso ajuda a proteger contra tentativas de acesso não autorizado ao painel de administração.'''
+# subistitua "admin" por "path(f'{Safe_url}', admin.site.urls)"
+
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path("admin", admin.site.urls),
     # importa todas as urls de rebuild/core (a aplicação), ou seja, apenas importa urls de cada projeto
     path("",include("core.urls")),
 ]

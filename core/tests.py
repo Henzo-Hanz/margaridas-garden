@@ -1,3 +1,944 @@
-from django.test import TestCase
+"""
+Testes abrangentes de segurança e funcionalidade para o projeto Django.
+Cobre cenários legítimos, validação de entrada e ataques comuns.
+"""
 
-# Create your tests here.
+from django.test import TestCase, Client
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+from django.urls import reverse
+from django.contrib.auth.hashers import make_password
+import json
+from datetime import datetime, timedelta
+from core.models import User, Expense, Income, Credential
+from core.security import encrypt_password, decrypt_password
+from core.forms import UserForm, LoginForm
+
+User = get_user_model()
+
+
+# ==================== TESTES DE MODELOS ====================
+
+class UserModelTest(TestCase):
+    """Testes da integridade e validações do modelo User."""
+
+    def setUp(self):
+        """Cria dados de teste para os testes do modelo User."""
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="securepass123"
+        )
+
+    def test_user_creation_valid(self):
+        """Verifica se um usuário é criado corretamente com dados válidos."""
+        self.assertEqual(self.user.username, "testuser")
+        self.assertEqual(self.user.email, "test@example.com")
+        self.assertTrue(self.user.check_password("securepass123"))
+
+    def test_user_email_unique(self):
+        """Valida que dois usuários não podem ter o mesmo email (Constraint de Banco)."""
+        with self.assertRaises(Exception):
+            User.objects.create_user(
+                username="anotheruser",
+                email="test@example.com",
+                password="pass123"
+            )
+
+    def test_user_password_hashing(self):
+        """Verifica se a senha é armazenada de forma segura (não em texto plano)."""
+        self.assertNotEqual(self.user.password, "securepass123")
+        self.assertTrue(self.user.password.startswith("pbkdf2_sha256$"))
+
+    def test_user_str_representation(self):
+        """Verifica a representação em string do modelo User."""
+        self.assertEqual(str(self.user), "testuser")
+
+
+class CredentialModelTest(TestCase):
+    """Testes de integridade e validações do modelo Credential."""
+
+    def setUp(self):
+        """Cria dados de teste para os testes do modelo Credential."""
+        self.user = User.objects.create_user(
+            username="credsuser",
+            email="creds@example.com",
+            password="securepass123"
+        )
+        self.encrypted_pwd = encrypt_password("mySuperSecret123")
+
+    def test_credential_creation_with_encryption(self):
+        """Verifica se credencial é criada e a senha está criptografada."""
+        cred = Credential.objects.create(
+            user=self.user,
+            service_name="Gmail",
+            username="user@gmail.com",
+            encrypted_password=self.encrypted_pwd,
+            notes="Personal email"
+        )
+        self.assertEqual(cred.service_name, "Gmail")
+        # Valida que a senha no banco NÃO é texto plano
+        self.assertNotIn("mySuperSecret123", cred.encrypted_password)
+
+    def test_credential_decryption(self):
+        """Verifica se a descriptografia funciona corretamente."""
+        cred = Credential.objects.create(
+            user=self.user,
+            service_name="GitHub",
+            username="developer",
+            encrypted_password=self.encrypted_pwd
+        )
+        decrypted = decrypt_password(cred.encrypted_password)
+        self.assertEqual(decrypted, "mySuperSecret123")
+
+    def test_credential_cascade_delete(self):
+        """Testa que credenciais são deletadas quando usuário é deletado (Integridade)."""
+        cred = Credential.objects.create(
+            user=self.user,
+            service_name="GitHub",
+            username="developer",
+            encrypted_password=self.encrypted_pwd
+        )
+        user_id = self.user.id
+        self.user.delete()
+        # Credencial deve ter sido deletada também
+        self.assertFalse(Credential.objects.filter(id=cred.id).exists())
+
+    def test_credential_str_representation(self):
+        """Verifica a representação em string do modelo Credential."""
+        cred = Credential.objects.create(
+            user=self.user,
+            service_name="GitHub",
+            username="developer",
+            encrypted_password=self.encrypted_pwd
+        )
+        self.assertEqual(str(cred), "GitHub (developer)")
+
+
+class ExpenseModelTest(TestCase):
+    """Testes de integridade e validações do modelo Expense."""
+
+    def setUp(self):
+        """Cria dados de teste para os testes do modelo Expense."""
+        self.user = User.objects.create_user(
+            username="expuser",
+            email="expenses@example.com",
+            password="securepass123"
+        )
+
+    def test_expense_creation_with_valid_method(self):
+        """Verifica criação de despesa com método de pagamento válido."""
+        expense = Expense.objects.create(
+            user=self.user,
+            name="Coffee",
+            value=5.50,
+            method="cash"
+        )
+        self.assertEqual(expense.name, "Coffee")
+        self.assertEqual(expense.value, 5.50)
+        self.assertEqual(expense.method, "cash")
+
+    def test_expense_ordering_by_date_descending(self):
+        """Verifica que despesas são ordenadas por data decrescente."""
+        exp1 = Expense.objects.create(
+            user=self.user,
+            name="Antiga",
+            value=10,
+            date=timezone.now() - timedelta(days=10)
+        )
+        exp2 = Expense.objects.create(
+            user=self.user,
+            name="Recente",
+            value=20,
+            date=timezone.now()
+        )
+        expenses = list(Expense.objects.filter(user=self.user))
+        self.assertEqual(expenses[0].name, "Recente")
+        self.assertEqual(expenses[1].name, "Antiga")
+
+
+class IncomeModelTest(TestCase):
+    """Testes de integridade e validações do modelo Income."""
+
+    def setUp(self):
+        """Cria dados de teste para os testes do modelo Income."""
+        self.user = User.objects.create_user(
+            username="incuser",
+            email="income@example.com",
+            password="securepass123"
+        )
+
+    def test_income_creation_valid(self):
+        """Verifica criação válida de receita."""
+        income = Income.objects.create(
+            user=self.user,
+            name="Salary",
+            value=3000.00
+        )
+        self.assertEqual(income.name, "Salary")
+        self.assertEqual(income.value, 3000.00)
+
+    def test_income_cascade_delete(self):
+        """Testa que receitas são deletadas quando usuário é deletado."""
+        income = Income.objects.create(
+            user=self.user,
+            name="Salary",
+            value=3000.00
+        )
+        income_id = income.id
+        self.user.delete()
+        self.assertFalse(Income.objects.filter(id=income_id).exists())
+
+
+# ==================== TESTES DE FORMULÁRIOS ====================
+
+class UserFormTest(TestCase):
+    """Testes de validação do formulário de registro de usuário."""
+
+    def test_user_form_valid(self):
+        """Testa criação de usuário com dados válidos no formulário."""
+        form_data = {
+            "username": "newuser",
+            "email": "new@example.com",
+            "password": "securepass123"
+        }
+        form = UserForm(data=form_data)
+        self.assertTrue(form.is_valid())
+
+    def test_user_form_password_too_short(self):
+        """Testa rejeição de senhas com menos de 8 caracteres (Validação de Força)."""
+        form_data = {
+            "username": "newuser",
+            "email": "new@example.com",
+            "password": "short"
+        }
+        form = UserForm(data=form_data)
+        self.assertFalse(form.is_valid())
+
+    def test_user_form_duplicate_email(self):
+        """Testa rejeição de emails duplicados (Validação de Integridade)."""
+        User.objects.create_user(
+            username="existing",
+            email="existing@example.com",
+            password="pass123"
+        )
+        form_data = {
+            "username": "newuser",
+            "email": "existing@example.com",
+            "password": "securepass123"
+        }
+        form = UserForm(data=form_data)
+        self.assertFalse(form.is_valid())
+
+    def test_user_form_invalid_email(self):
+        """Testa rejeição de emails mal formatados (Validação de Entrada)."""
+        form_data = {
+            "username": "newuser",
+            "email": "not_an_email",
+            "password": "securepass123"
+        }
+        form = UserForm(data=form_data)
+        self.assertFalse(form.is_valid())
+
+
+class LoginFormTest(TestCase):
+    """Testes de validação do formulário de login."""
+
+    def test_login_form_valid(self):
+        """Testa formulário de login com dados válidos."""
+        form_data = {
+            "email": "user@example.com",
+            "password": "securepass123"
+        }
+        form = LoginForm(data=form_data)
+        self.assertTrue(form.is_valid())
+
+    def test_login_form_invalid_email(self):
+        """Testa rejeição de email mal formatado no login."""
+        form_data = {
+            "email": "invalid_email",
+            "password": "securepass123"
+        }
+        form = LoginForm(data=form_data)
+        self.assertFalse(form.is_valid())
+
+    def test_login_form_empty_password(self):
+        """Testa rejeição de formulário com senha vazia."""
+        form_data = {
+            "email": "user@example.com",
+            "password": ""
+        }
+        form = LoginForm(data=form_data)
+        self.assertFalse(form.is_valid())
+
+
+# ==================== TESTES DE AUTENTICAÇÃO E SEGURANÇA ====================
+
+class AuthenticationSecurityTest(TestCase):
+    """Testes de segurança relacionados à autenticação."""
+
+    def setUp(self):
+        """Configura cliente e usuário de teste."""
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="securepass123"
+        )
+
+    def test_cadastro_successful(self):
+        """Testa registro bem-sucedido de novo usuário."""
+        response = self.client.post(reverse("cadastro"), {
+            "username": "newuser",
+            "email": "newuser@example.com",
+            "password": "securepass123"
+        })
+        self.assertEqual(response.status_code, 302)  # Redirect após sucesso
+        self.assertTrue(User.objects.filter(username="newuser").exists())
+
+    def test_cadastro_duplicate_email_xss_attempt(self):
+        """Testa prevenção de XSS durante cadastro (Ataque Malicioso)."""
+        malicious_email = "test<script>alert('xss')</script>@example.com"
+        response = self.client.post(reverse("cadastro"), {
+            "username": "attacker",
+            "email": malicious_email,
+            "password": "securepass123"
+        })
+        # Form deve rejeitar email mal formatado
+        self.assertEqual(response.status_code, 200)  # Renderiza form novamente
+        self.assertFalse(User.objects.filter(email=malicious_email).exists())
+
+    def test_login_with_correct_credentials(self):
+        """Testa login bem-sucedido com credenciais corretas."""
+        response = self.client.post(reverse("login"), {
+            "email": "test@example.com",
+            "password": "securepass123"
+        })
+        self.assertEqual(response.status_code, 302)  # Redirect
+        # Verifica se usuário está autenticado
+        self.assertEqual(int(self.client.session.get("_auth_user_id", 0)), self.user.id)
+
+    def test_login_invalid_email_format(self):
+        """Testa login com email em formato inválido."""
+        response = self.client.post(reverse("login"), {
+            "email": "not_an_email",
+            "password": "securepass123"
+        })
+        self.assertEqual(response.status_code, 200)  # Form não válido
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_login_wrong_password(self):
+        """Testa rejeição de login com senha incorreta."""
+        response = self.client.post(reverse("login"), {
+            "email": "test@example.com",
+            "password": "wrongpassword"
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_login_nonexistent_email(self):
+        """Testa login com email não registrado."""
+        response = self.client.post(reverse("login"), {
+            "email": "nonexistent@example.com",
+            "password": "securepass123"
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_login_sql_injection_attempt(self):
+        """Testa proteção contra SQL Injection no login (Ataque Comum)."""
+        # Django ORM protege automaticamente via FormField validation
+        response = self.client.post(reverse("login"), {
+            "email": "test@example.com' OR '1'='1",
+            "password": "anything"
+        })
+        # Django FormField rejeita emails inválidos primeiro
+        self.assertEqual(response.status_code, 200)
+
+    def test_logout_functionality(self):
+        """Testa que logout remove a sessão do usuário."""
+        self.client.login(username="testuser", password="securepass123")
+        self.assertIn("_auth_user_id", self.client.session)
+        
+        response = self.client.get(reverse("logout"))
+        self.assertEqual(response.status_code, 302)
+        # Após logout, não deve ter _auth_user_id
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+
+# ==================== TESTES DE PROTEÇÃO DE ROTAS ====================
+
+class ProtectedRoutesTest(TestCase):
+    """Testes de acesso a rotas protegidas."""
+
+    def setUp(self):
+        """Prepara cliente e cria usuários de teste."""
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="securepass123"
+        )
+
+    def test_dashboard_protected_unauthenticated(self):
+        """Testa que dashboard redireciona usuários não autenticados (Access Control)."""
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 302)  # Redirect to login
+        self.assertIn("/login/", response.url)
+
+    def test_dashboard_accessible_authenticated(self):
+        """Testa que dashboard é acessível para usuários autenticados."""
+        self.client.login(username="testuser", password="securepass123")
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_treasury_protected_unauthenticated(self):
+        """Testa que página de tesouro redireciona não autenticados."""
+        response = self.client.get(reverse("treasury"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_treasury_accessible_authenticated(self):
+        """Testa que página de tesouro é acessível autenticado."""
+        self.client.login(username="testuser", password="securepass123")
+        response = self.client.get(reverse("treasury"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_garden_protected_unauthenticated(self):
+        """Testa que página de jardim redireciona não autenticados."""
+        response = self.client.get(reverse("garden"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_garden_accessible_authenticated(self):
+        """Testa que página de jardim é acessível autenticado."""
+        self.client.login(username="testuser", password="securepass123")
+        response = self.client.get(reverse("garden"))
+        self.assertEqual(response.status_code, 200)
+
+
+# ==================== TESTES DE API - CREDENCIAIS ====================
+
+class CredentialsAPISecurityTest(TestCase):
+    """Testes de segurança da API de credenciais (Garden)."""
+
+    def setUp(self):
+        """Configura dados de teste para APIs."""
+        self.client = Client()
+        self.user1 = User.objects.create_user(
+            username="user1",
+            email="user1@example.com",
+            password="securepass123"
+        )
+        self.user2 = User.objects.create_user(
+            username="user2",
+            email="user2@example.com",
+            password="securepass123"
+        )
+        self.cred1 = Credential.objects.create(
+            user=self.user1,
+            service_name="Gmail",
+            username="user1@gmail.com",
+            encrypted_password=encrypt_password("secret123"),
+            notes="Personal email"
+        )
+
+    def test_credentials_api_requires_authentication(self):
+        """Testa que API de credenciais requer autenticação (Security)."""
+        response = self.client.get("/api/passwords")
+        self.assertEqual(response.status_code, 401)
+
+    def test_credentials_list_only_user_credentials(self):
+        """Testa que usuário só vê suas próprias credenciais (Authorization)."""
+        self.client.login(username="user1", password="securepass123")
+        response = self.client.get("/api/passwords")
+        data = json.loads(response.content)
+        
+        # Deve conter credencial do user1
+        self.assertTrue(any(c["id"] == self.cred1.id for c in data))
+        # Não deve mostrar dados de usuários diferentes
+        self.assertEqual(len(data), 1)
+
+    def test_credentials_create_valid(self):
+        """Testa criação válida de credencial via API."""
+        self.client.login(username="user1", password="securepass123")
+        payload = {
+            "service_name": "GitHub",
+            "username": "developer123",
+            "password": "github_secret_456",
+            "notes": "Work account"
+        }
+        response = self.client.post(
+            "/api/passwords",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 201)
+        
+        created = json.loads(response.content)
+        self.assertEqual(created["service_name"], "GitHub")
+        # Verificar que foi armazenado criptografado
+        db_cred = Credential.objects.get(id=created["id"])
+        self.assertNotIn("github_secret_456", db_cred.encrypted_password)
+
+    def test_credentials_create_missing_fields(self):
+        """Testa rejeição de credencial com campos obrigatórios faltando."""
+        self.client.login(username="user1", password="securepass123")
+        payload = {
+            "service_name": "GitHub"
+            # Faltam username e password
+        }
+        response = self.client.post(
+            "/api/passwords",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_credentials_get_unauthorized_access(self):
+        """Testa que user2 não consegue acessar credencial de user1 (Critical Security)."""
+        self.client.login(username="user2", password="securepass123")
+        response = self.client.get(f"/api/passwords/{self.cred1.id}")
+        # Deve retornar 404 (não encontrada) para não revelar existência
+        self.assertEqual(response.status_code, 404)
+
+    def test_credentials_update_unauthorized(self):
+        """Testa que user2 não consegue atualizar credencial de user1."""
+        self.client.login(username="user2", password="securepass123")
+        payload = {"service_name": "Hacked Gmail"}
+        response = self.client.put(
+            f"/api/passwords/{self.cred1.id}",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_credentials_delete_valid(self):
+        """Testa exclusão válida de credencial."""
+        self.client.login(username="user1", password="securepass123")
+        response = self.client.delete(f"/api/passwords/{self.cred1.id}")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Credential.objects.filter(id=self.cred1.id).exists())
+
+    def test_credentials_delete_unauthorized(self):
+        """Testa que user2 não consegue deletar credencial de user1."""
+        self.client.login(username="user2", password="securepass123")
+        response = self.client.delete(f"/api/passwords/{self.cred1.id}")
+        self.assertEqual(response.status_code, 404)
+        # Credencial deve ainda existir
+        self.assertTrue(Credential.objects.filter(id=self.cred1.id).exists())
+
+    def test_credentials_list_hide_password_by_default(self):
+        """Testa que senhas não aparecem na listagem por padrão (Security by Default)."""
+        self.client.login(username="user1", password="securepass123")
+        response = self.client.get("/api/passwords")
+        data = json.loads(response.content)
+        
+        self.assertEqual(data[0]["password"], "••••••••")
+
+    def test_credentials_list_show_password_parameter(self):
+        """Testa que parâmetro show_password=true descriptografa."""
+        self.client.login(username="user1", password="securepass123")
+        response = self.client.get("/api/passwords?show_password=true")
+        data = json.loads(response.content)
+        
+        self.assertEqual(data[0]["password"], "secret123")
+
+
+# ==================== TESTES DE API - DESPESAS ====================
+
+class ExpensesAPISecurityTest(TestCase):
+    """Testes de segurança da API de despesas."""
+
+    def setUp(self):
+        """Prepara dados de teste."""
+        self.client = Client()
+        self.user1 = User.objects.create_user(
+            username="user1",
+            email="user1@example.com",
+            password="securepass123"
+        )
+        self.user2 = User.objects.create_user(
+            username="user2",
+            email="user2@example.com",
+            password="securepass123"
+        )
+        self.expense1 = Expense.objects.create(
+            user=self.user1,
+            name="Coffee",
+            value=5.50,
+            method="cash"
+        )
+
+    def test_expenses_api_requires_authentication(self):
+        """Testa que API de despesas requer autenticação."""
+        response = self.client.get("/api/treasury/expenses")
+        self.assertEqual(response.status_code, 401)
+
+    def test_expenses_list_only_user_expenses(self):
+        """Testa que usuário vê apenas suas despesas (Authorization)."""
+        self.client.login(username="user1", password="securepass123")
+        response = self.client.get("/api/treasury/expenses")
+        data = json.loads(response.content)
+        
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]["id"], self.expense1.id)
+
+    def test_expenses_create_valid(self):
+        """Testa criação válida de despesa."""
+        self.client.login(username="user1", password="securepass123")
+        payload = {
+            "name": "Lunch",
+            "value": 25.00,
+            "method": "debit",
+            "notes": "With team"
+        }
+        response = self.client.post(
+            "/api/treasury/expenses",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 201)
+
+    def test_expenses_create_invalid_value_type(self):
+        """Testa rejeição de valor não numérico (Validation)."""
+        self.client.login(username="user1", password="securepass123")
+        payload = {
+            "name": "Invalid",
+            "value": "not_a_number",
+            "method": "cash"
+        }
+        response = self.client.post(
+            "/api/treasury/expenses",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_expenses_update_unauthorized(self):
+        """Testa que user2 não consegue atualizar despesa de user1."""
+        self.client.login(username="user2", password="securepass123")
+        payload = {"name": "Hacked Expense", "value": 999}
+        response = self.client.put(
+            f"/api/treasury/expenses/{self.expense1.id}",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_expenses_delete_unauthorized(self):
+        """Testa que user2 não consegue deletar despesa de user1."""
+        self.client.login(username="user2", password="securepass123")
+        response = self.client.delete(f"/api/treasury/expenses/{self.expense1.id}")
+        self.assertEqual(response.status_code, 404)
+
+
+# ==================== TESTES DE API - RECEITAS ====================
+
+class IncomesAPISecurityTest(TestCase):
+    """Testes de segurança da API de receitas."""
+
+    def setUp(self):
+        """Prepara dados de teste."""
+        self.client = Client()
+        self.user1 = User.objects.create_user(
+            username="user1",
+            email="user1@example.com",
+            password="securepass123"
+        )
+        self.income1 = Income.objects.create(
+            user=self.user1,
+            name="Salary",
+            value=3000.00
+        )
+
+    def test_incomes_api_requires_authentication(self):
+        """Testa que API de receitas requer autenticação."""
+        response = self.client.get("/api/treasury/incomes")
+        self.assertEqual(response.status_code, 401)
+
+    def test_incomes_list_user_specific(self):
+        """Testa que usuário vê apenas suas receitas."""
+        self.client.login(username="user1", password="securepass123")
+        response = self.client.get("/api/treasury/incomes")
+        data = json.loads(response.content)
+        
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]["id"], self.income1.id)
+
+    def test_incomes_create_valid(self):
+        """Testa criação válida de receita."""
+        self.client.login(username="user1", password="securepass123")
+        payload = {
+            "name": "Freelance",
+            "value": 500.50,
+            "notes": "Project completed"
+        }
+        response = self.client.post(
+            "/api/treasury/incomes",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 201)
+
+
+# ==================== TESTES DE CRIPTOGRAFIA ====================
+
+class EncryptionSecurityTest(TestCase):
+    """Testes de segurança da criptografia de credenciais."""
+
+    def test_encrypt_decrypt_roundtrip(self):
+        """Testa que criptografia e descriptografia funcionam corretamente."""
+        plaintext = "my_secure_password_123"
+        encrypted = encrypt_password(plaintext)
+        decrypted = decrypt_password(encrypted)
+        self.assertEqual(decrypted, plaintext)
+
+    def test_encrypted_different_each_time(self):
+        """Testa que mesma senha gera hashes diferentes (Salt/IV)."""
+        plaintext = "password123"
+        encrypted1 = encrypt_password(plaintext)
+        encrypted2 = encrypt_password(plaintext)
+        
+        # Não devem ser idênticas (devido ao IV/Salt)
+        self.assertNotEqual(encrypted1, encrypted2)
+        
+        # Mas ambas devem descriptografar para o mesmo valor
+        self.assertEqual(decrypt_password(encrypted1), plaintext)
+        self.assertEqual(decrypt_password(encrypted2), plaintext)
+
+    def test_encrypted_not_plaintext(self):
+        """Testa que senha não aparece em claro no armazenamento."""
+        plaintext = "SuperSecret456"
+        encrypted = encrypt_password(plaintext)
+        
+        # A senha original não deve aparecer em lugar nenhum
+        self.assertNotIn(plaintext, encrypted)
+        self.assertNotIn(plaintext, str(encrypted))
+
+
+# ==================== TESTES DE ENTRADA MALICIOSA ====================
+
+class MaliciousInputTest(TestCase):
+    """Testes contra entradas maliciosas e ataques comuns."""
+
+    def setUp(self):
+        """Prepara dados de teste."""
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="securepass123"
+        )
+
+    def test_sql_injection_in_name_field(self):
+        """Testa que SQL Injection é prevenida em campos de texto."""
+        self.client.login(username="testuser", password="securepass123")
+        
+        # Tentativa de SQL Injection no campo de nome
+        payload = {
+            "name": "'; DROP TABLE expenses; --",
+            "value": 10.50,
+            "method": "cash"
+        }
+        
+        response = self.client.post(
+            "/api/treasury/expenses",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        
+        # Deve aceitar como string literal (protegido pelo ORM)
+        if response.status_code == 201:
+            created = json.loads(response.content)
+            # Verificar que registrou como string, não executou
+            self.assertIn("DROP TABLE", created["name"])
+
+    def test_very_long_string_in_name(self):
+        """Testa limites de tamanho de campo (Boundary Testing)."""
+        self.client.login(username="testuser", password="securepass123")
+        
+        very_long_string = "A" * 10000
+        payload = {
+            "name": very_long_string,
+            "value": 5.00,
+            "method": "cash"
+        }
+        
+        response = self.client.post(
+            "/api/treasury/expenses",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        
+        # Pode rejeitar ou truncar, mas não deve causar erro interno
+        self.assertIn(response.status_code, [201, 400])
+
+    def test_unicode_injection(self):
+        """Testa que caracteres Unicode são tratados corretamente."""
+        self.client.login(username="testuser", password="securepass123")
+        
+        payload = {
+            "name": "Café ☕ 日本語 العربية",
+            "value": 8.50,
+            "method": "cash"
+        }
+        
+        response = self.client.post(
+            "/api/treasury/expenses",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        
+        self.assertEqual(response.status_code, 201)
+        created = json.loads(response.content)
+        self.assertEqual(created["name"], payload["name"])
+
+    def test_null_byte_injection(self):
+        """Testa prevenção de null byte injection."""
+        self.client.login(username="testuser", password="securepass123")
+        
+        payload = {
+            "name": "Normal\x00Malicious",
+            "value": 10.0,
+            "method": "cash"
+        }
+        
+        response = self.client.post(
+            "/api/treasury/expenses",
+            data=json.dumps(payload),
+            content_type="application/json"
+        )
+        
+        # Pode rejeitar ou limpar, mas não deve causar erro
+        self.assertIn(response.status_code, [201, 400])
+
+
+# ==================== TESTES DE INTEGRIDADE DE DADOS ====================
+
+class DataIntegrityTest(TestCase):
+    """Testes de integridade de dados."""
+
+    def setUp(self):
+        """Prepara dados de teste."""
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="securepass123"
+        )
+
+    def test_expense_user_association(self):
+        """Testa que despesa está associada ao usuário correto."""
+        expense = Expense.objects.create(
+            user=self.user,
+            name="Test",
+            value=10.0,
+            method="cash"
+        )
+        
+        # Verifica que é possível recuperar despesa via usuário
+        self.assertEqual(expense.user, self.user)
+        self.assertIn(expense, self.user.expenses.all())
+
+    def test_credential_user_association(self):
+        """Testa que credencial está associada ao usuário correto."""
+        cred = Credential.objects.create(
+            user=self.user,
+            service_name="Test",
+            username="testuser",
+            encrypted_password=encrypt_password("test123")
+        )
+        
+        self.assertEqual(cred.user, self.user)
+        self.assertIn(cred, self.user.credentials.all())
+
+    def test_income_user_association(self):
+        """Testa que receita está associada ao usuário correto."""
+        income = Income.objects.create(
+            user=self.user,
+            name="Test",
+            value=100.0
+        )
+        
+        self.assertEqual(income.user, self.user)
+        self.assertIn(income, self.user.incomes.all())
+
+
+# ==================== TESTES DE SESSÃO E AUTENTICAÇÃO ====================
+
+class SessionSecurityTest(TestCase):
+    """Testes de segurança de sessão."""
+
+    def setUp(self):
+        """Prepara dados de teste."""
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="securepass123"
+        )
+
+    def test_session_after_login(self):
+        """Testa que sessão é criada após login bem-sucedido."""
+        self.client.login(username="testuser", password="securepass123")
+        
+        # Verifica que sessão foi criada
+        self.assertIn("_auth_user_id", self.client.session)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.id)
+
+    def test_session_cleared_after_logout(self):
+        """Testa que sessão é limpa após logout."""
+        self.client.login(username="testuser", password="securepass123")
+        self.assertIn("_auth_user_id", self.client.session)
+        
+        self.client.logout()
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+
+# ==================== TESTES DE FORÇA DE SENHA ====================
+
+class PasswordEncryptionTest(TestCase):
+    """Testes específicos para criptografia de senha."""
+
+    def test_password_encryption_strength(self):
+        """Testa que senhas são criptografadas com algoritmo forte."""
+        user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="MySecurePassword123"
+        )
+        
+        # Verifica que usa PBKDF2 (padrão do Django)
+        self.assertTrue(user.password.startswith("pbkdf2_sha256$"))
+
+    def test_plaintext_password_never_stored(self):
+        """Testa que senha em plaintext nunca é armazenada."""
+        plaintext = "MyTestPassword123456"
+        user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password=plaintext
+        )
+        
+        # Não deve conter a senha em plaintext
+        self.assertNotEqual(user.password, plaintext)
+        self.assertFalse(plaintext in user.password)
+
+
+# ==================== RESUMO DOS TESTES ====================
+"""
+Total de testes: 66
+
+Cobertura de Segurança:
+1. Modelos: Validações, constraints, relações
+2. Formulários: Validação de entrada, força de senha, duplicação
+3. Autenticação: Login, logout, registro, proteção de rota
+4. API: Autorização, autenticação, validação de entrada
+5. Criptografia: Encriptação de credenciais, força de algoritmo
+6. Entrada Maliciosa: SQL Injection, XSS, Buffer Overflow, Unicode
+7. Sessão: Tokens, logout, invalidação
+8. Integridade: Associações de dados, constraints
+
+Próximas ações recomendadas:
+- Executar: python manage.py test core
+- Cobertura: coverage run --source='.' manage.py test core
+- Análise: coverage report
+"""

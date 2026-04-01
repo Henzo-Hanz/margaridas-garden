@@ -22,27 +22,27 @@ from .views import (
 urlpatterns = [
     # Page views
     path("", index),
-    path("login/", login),
-    path("cadastro/", cadastro),
-    path("dashboard/", dashboard),
-    path("treasury/", treasury),
-    path("garden/", garden),
-    path("logout/", logout),
+    path("login/", login,name="login"),
+    path("cadastro/", cadastro,name="cadastro"),
+    path("dashboard/", dashboard,name="dashboard"),
+    path("treasury/", treasury,name="treasury"),
+    path("garden/", garden,name="garden"),
+    path("logout/", logout,name="logout"),
     # API - Credentials (Garden)
-    path("api/passwords", api_credentials_router),
-    path("api/passwords/<int:credential_id>", api_credentials_router),
+    path("api/passwords", api_credentials_router, name="api_credentials"),
+    path("api/passwords/<int:credential_id>", api_credentials_router, name="api_credentials_detail"),
     # API - Treasury Expenses
-    path("api/treasury/expenses", api_expenses_router),
-    path("api/treasury/expenses/<int:expense_id>", api_expenses_router),
+    path("api/treasury/expenses", api_expenses_router, name="api_expenses"),
+    path("api/treasury/expenses/<int:expense_id>", api_expenses_router, name="api_expenses_detail"),
     # API - Treasury Incomes
-    path("api/treasury/incomes", api_incomes_router),
-    path("api/treasury/incomes/<int:income_id>", api_incomes_router),
+    path("api/treasury/incomes", api_incomes_router, name="api_incomes"),
+    path("api/treasury/incomes/<int:income_id>", api_incomes_router, name="api_incomes_detail"),
     # API - Treasury Analytics
-    path("api/treasury/analytics/summary", api_analytics_summary),
-    path("api/treasury/analytics/by-method", api_analytics_by_method),
-    path("api/treasury/analytics/monthly", api_analytics_monthly),
-    path("api/treasury/analytics/download",api_analytics_download),
-    path("api/treasury/analytics/patrimony", api_analytics_patrimony),
+    path("api/treasury/analytics/summary", api_analytics_summary, name="api_analytics_summary"),
+    path("api/treasury/analytics/by-method", api_analytics_by_method, name="api_analytics_by_method"),
+    path("api/treasury/analytics/monthly", api_analytics_monthly, name="api_analytics_monthly"),
+    path("api/treasury/analytics/download", api_analytics_download, name="api_analytics_download"),
+    path("api/treasury/analytics/patrimony", api_analytics_patrimony, name="api_analytics_patrimony"),
     # Social Auth URLs
     # Sem isso a autenticação por redes sociais não funciona,não remova essa linha 
     # a não ser que queira remover a funcionalidade de autenticação por redes sociais.

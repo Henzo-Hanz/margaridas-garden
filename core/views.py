@@ -368,6 +368,11 @@ def api_create_expense(request):
 
     name = data.get("name")
     value = data.get("value")
+    if value is not None:
+            try:
+                value = float(value)
+            except ValueError:
+                return JsonResponse({"detail": "value deve ser um número"}, status=400)
     if not name or value is None:
         return JsonResponse({"detail": "name e value são obrigatórios"}, status=400)
 
@@ -382,7 +387,7 @@ def api_create_expense(request):
     expense = Expense.objects.create(
         user=request.user,
         name=name,
-        value=float(value),
+        value=value,
         date=date,
         method=data.get("method", "credit"),
         notes=data.get("notes", ""),
