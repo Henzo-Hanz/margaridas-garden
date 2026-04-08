@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% translate 'Page not found' %}{% endblock %}
+img src="{% static 'img/404.jpg'  %}" alt="{% translate 'Page not found' %}"/>
+<a href="{% url 'index' %}">{% translate 'voltar ao Home' %}</a>
+{% block content %}
