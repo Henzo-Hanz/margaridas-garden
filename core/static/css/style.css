@@ -36,6 +36,17 @@
     box-sizing: border-box;
   }
 
+  /* Default button styling */
+  button, input[type="button"], input[type="submit"] {
+    font-family: "Nunito", sans-serif;
+    cursor: pointer;
+    border: none;
+    font-size: 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.25rem;
+    transition: all 0.2s ease;
+  }
+
   .nuvem {
         position: absolute;
         left: 110vw;
