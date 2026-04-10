@@ -31,6 +31,3 @@ urlpatterns = [
     # importa todas as urls de rebuild/core (a aplicação), ou seja, apenas importa urls de cada projeto
     path("",include("core.urls")),
 ]
-from django.views.generic import TemplateView
-
-handler404 = TemplateView.as_view(template_name="404.html")
