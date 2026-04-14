@@ -31,3 +31,7 @@ urlpatterns = [
     # importa todas as urls de rebuild/core (a aplicação), ou seja, apenas importa urls de cada projeto
     path("",include("core.urls")),
 ]
+
+handler404 = "core.views.handler404"
+handler500 = "core.views.handler500"
+handler403 = "core.views.handler403"

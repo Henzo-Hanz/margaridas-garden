@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}
+{% translate 'Internal Server Error' %} - Margarida's Garden
+{% endblock %}
+
+{% block content %}
+  <div class="erros-bg">
+      <img class="erros-img" src="{% static 'img/500.jpg' %}" alt="{% translate 'Internal Server Error' %}"/>
+      <a class="erros-link" href="{% url 'index' %}">{% translate 'voltar ao Home' %}</a>
+  </div>
+{% endblock %}
