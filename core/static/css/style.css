@@ -40,11 +40,15 @@
   button, input[type="button"], input[type="submit"] {
     font-family: "Nunito", sans-serif;
     cursor: pointer;
-    border: none;
     font-size: 1rem;
     padding: 0.5rem 1rem;
     border-radius: 0.25rem;
     transition: all 0.2s ease;
+    min-width: 50px;
+    min-height: 20px;
+    padding: 0.5rem;
+    border: 1px solid var(--grass-green);
+    
   }
 
   .nuvem {

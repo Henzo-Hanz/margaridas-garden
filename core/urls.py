@@ -17,6 +17,7 @@ from .views import (
     api_analytics_download,
     api_analytics_patrimony,
     
+    
 )
 
 urlpatterns = [
@@ -49,8 +50,8 @@ urlpatterns = [
     path('social/', include('social_django.urls', namespace='social')),
 
     # forgot password urls from django-contrib-auth
-    path('password_reset/', auth_views.PasswordResetView.as_view(), name='password_reset'),
-    path('password_reset/done/', auth_views.PasswordResetDoneView.as_view(), name='password_reset_done'),
-    path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
-    path('reset/done/', auth_views.PasswordResetCompleteView.as_view(), name='password_reset_complete'),
+    path('password_reset/', auth_views.PasswordResetView.as_view( template_name='EmailReset.html' ), name='password_reset'),
+    path('password_reset/done/', auth_views.PasswordResetDoneView.as_view( template_name='password_sucess_reset.html' ), name='password_reset_done'),
+    path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view( template_name='define_password.html' ), name='password_reset_confirm'),
+    path('reset/done/', auth_views.PasswordResetCompleteView.as_view( template_name='password_reset_complete.html' ), name='password_reset_complete'),
 ]
