@@ -135,10 +135,9 @@ STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 STATICFILES_DIRS = [
- 
-
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'   os.path.join(BASE_DIR, 'core', 'static'),
+    os.path.join(BASE_DIR, 'core', 'static'),
 ]
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 # Para testes, imprime no console.  
 # EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'  
@@ -226,7 +225,7 @@ SOCIAL_AUTH_FACEBOOK_OAUTH2_PROFILE_EXTRA_PARAMS = {
 SOCIAL_AUTH_FACEBOOK_OAUTH2_EXTRA_DATA = {
     ('user_link', 'profile_url'),
     ('picture', 'picture'),
- 
+} 
 
 
 # Security settings for production
@@ -240,5 +239,4 @@ SECURE_CONTENT_SECURITY_POLICY = {
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
 SECURE_HSTS_PRELOAD = not DEBUG   ('name', 'name'),
-    ('email', 'email')
-}
+('email', 'email')
