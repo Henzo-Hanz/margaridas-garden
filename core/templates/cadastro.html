@@ -35,7 +35,6 @@
     </div>
     {% endif %}
     <form id="cadastro-form" method="post" action="">
-      {% csrf_token %}
       <div class="form-group">
         <label for="username">Nome de Usuário</label>
         <input
@@ -55,7 +54,7 @@
           id="email"
           name="email"
           required
-          placeholder="margarida@garden.local"
+          placeholder="garden@mail.com"
           value="{{ form.email.value|default_if_none:'' }}"
           autocomplete=off
         />

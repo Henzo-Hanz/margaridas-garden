@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'core',
     'hijack',
     'hijack.contrib.admin',
+    'modern_csrf',
 ]
 
 MIDDLEWARE = [
@@ -61,7 +62,9 @@ MIDDLEWARE = [
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
+    # csrf validation token middleware antigo.
+    # 'django.middleware.csrf.CsrfViewMiddleware',
+    "modern_csrf.middleware.ModernCsrfViewMiddleware",
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',

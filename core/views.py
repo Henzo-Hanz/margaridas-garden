@@ -31,7 +31,7 @@ from django.conf import settings
 
 
 
-
+from modern_csrf.decorators import csrf_protect
 # ==================== PAGE VIEWS ====================
 
 # apenas serve para passar as cores das flores para o index.html
@@ -46,6 +46,7 @@ def index(request):
 
 # somente valida desta maneira se usar o beckend django, se usar o social auth, ele valida no OAuth2 do serviço selecionado
 # e não usa esse form, usa o form do social auth
+@csrf_protect
 def login(request):
     error = None
     if request.method == "POST":
@@ -69,6 +70,7 @@ def login(request):
 # serve para cadastrar um novo usuário, 
 # pega os dados do form e cria um novo usuário, se estiver tudo certo, 
 # redireciona para o login, se não, mostra um erro
+@csrf_protect
 def cadastro(request):
     
     if request.method == "POST":
@@ -107,6 +109,7 @@ def garden(request):
 
 # função de logout, que serve para deslogar o usuário,tem um case específico para o github, para revogar o token de acesso
 # e assim não persistir o login, possibilitando a escolha de dados e users com mais facilidade
+@csrf_protect
 def logout(request):
 
     '''revoke_github_token'''
