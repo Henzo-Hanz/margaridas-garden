@@ -28,6 +28,7 @@ from django.urls import path, include
 
 urlpatterns = [
     path("admin", admin.site.urls),
+    path('hijack/', include('hijack.urls')),
     # importa todas as urls de rebuild/core (a aplicação), ou seja, apenas importa urls de cada projeto
     path("",include("core.urls")),
 ]

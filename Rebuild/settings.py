@@ -52,6 +52,8 @@ INSTALLED_APPS = [
     # resumidamente, permite o uso dos dados retornados pelas APIs de autenticação
     'social_django',
     'core',
+    'hijack',
+    'hijack.contrib.admin',
 ]
 
 MIDDLEWARE = [
@@ -65,6 +67,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # social auth
     'social_django.middleware.SocialAuthExceptionMiddleware',
+    'hijack.middleware.HijackUserMiddleware',
 ]
 
 ROOT_URLCONF = 'Rebuild.urls'
