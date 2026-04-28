@@ -293,7 +293,7 @@
         }
         clearExpenseForm();
         await loadExpenses();
-        await loadAnalytics();
+        await refreshAllData();
       } catch (err) {
         alert("Erro ao salvar despesa: " + err.message);
       }
@@ -304,7 +304,7 @@
       try {
         await apiRequest(`/treasury/expenses/${id}`, { method: "DELETE" });
         await loadExpenses();
-        await loadAnalytics();
+        await refreshAllData();
       } catch (err) {
         alert("Erro ao deletar despesa: " + err.message);
       }
@@ -408,7 +408,7 @@
         }
         clearIncomeForm();
         await loadIncomes();
-        await loadAnalytics();
+        await refreshAllData();
       } catch (err) {
         alert("Erro ao salvar receita: " + err.message);
       }
@@ -419,7 +419,7 @@
       try {
         await apiRequest(`/treasury/incomes/${id}`, { method: "DELETE" });
         await loadIncomes();
-        await loadAnalytics();
+        await refreshAllData();
       } catch (err) {
         alert("Erro ao deletar receita: " + err.message);
       }
@@ -528,120 +528,7 @@
         return "#00ff00";
       }
     }
-    async function loadPatrimonyChart() {
-      // patrimony sempre mostra 12 meses a partir do mês atual
-
-      try {
-        const res = await apiRequest(
-          `/treasury/analytics/patrimony`,
-        );
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || "Erro ao carregar gráfico de patrimônio");
-        }
-        const data = await res.json();
-        const monthsData = data.months;
-
-        if (monthsData && Object.keys(monthsData).length > 0) {
-          const months = Object.keys(monthsData).sort();
-          const expenses = months.map((m) => monthsData[m].expenses);
-          const incomes = months.map((m) => monthsData[m].incomes);
-          const balance = months.map((m) => monthsData[m].balance);
-          const accumulated_balance = months.map((m) => monthsData[m].accumulated_balance);
-          const isProjection = months.map((m) => monthsData[m].is_projection);
-
-          // Gerar labels dos meses (ex: "mar. 26", "abr. 26")
-          const labels = months.map((m) => {
-            const [year, month] = m.split("-");
-            return new Date(year, parseInt(month) - 1).toLocaleDateString(
-              "pt-BR",
-              { month: "short", year: "2-digit" },
-            );
-          });
-
-          // Definir estilos de borda: tracejado para projeção
-          const solidBorder = [];
-          const dashedBorder = [];
-          isProjection.forEach((proj) => {
-            if (proj) {
-              dashedBorder.push(5, 5);
-            } else {
-              solidBorder.push(0);
-            }
-          });
-
-          const ctx = document.getElementById("patrimonyChart");
-          if (patrimonyChart) {
-            patrimonyChart.destroy();
-          }
-
-          // Separar dados reais e projetados para datasets distintos
-          const realExpenses = expenses.map((v, i) => isProjection[i] ? null : v);
-          const projExpenses = expenses.map((v, i) => isProjection[i] ? v : null);
-          const realIncomes = incomes.map((v, i) => isProjection[i] ? null : v);
-          const projIncomes = incomes.map((v, i) => isProjection[i] ? v : null);
-          const realBalance = balance.map((v, i) => isProjection[i] ? null : v);
-          const projBalance = balance.map((v, i) => isProjection[i] ? v : null);
-          const realAccum = accumulated_balance.map((v, i) => isProjection[i] ? null : v);
-          const projAccum = accumulated_balance.map((v, i) => isProjection[i] ? v : null);
-
-          // Conectar o último ponto real com o primeiro projetado
-          const lastRealIdx = isProjection.indexOf(true) - 1;
-          if (lastRealIdx >= 0 && lastRealIdx < months.length - 1) {
-            projExpenses[lastRealIdx] = realExpenses[lastRealIdx];
-            projIncomes[lastRealIdx] = realIncomes[lastRealIdx];
-            projBalance[lastRealIdx] = realBalance[lastRealIdx];
-            projAccum[lastRealIdx] = realAccum[lastRealIdx];
-          }
-
-          patrimonyChart = new Chart(ctx, {
-            type: "line",
-            data: {
-              labels: labels,
-              datasets: [
-                {
-                  label: "Patrimônio projetado",
-                  data: projAccum,
-                  borderCapStyle: "square",
-                  backgroundColor: "#00d9ffff",
-                  borderColor: "#00c3ffff",
-                  pointStyle: "rectRot",
-                  borderWidth: 2,
-                  borderDash: [5, 5],
-                  tension: 0.4,
-                  fill: false,
-                  spanGaps: false,
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: {
-                legend: {
-                  display: true,
-                  labels: {
-                    font: { size: 12 },
-                  },
-                },
-              },
-              scales: {
-                y: {
-                  beginAtZero: true,
-                  ticks: {
-                    callback: function (value) {
-                      return "R$ " + value.toLocaleString("pt-BR");
-                    },
-                  },
-                },
-              },
-            },
-          });
-        }
-      } catch (err) {
-        console.error("Erro ao carregar gráfico de patrimônio:", err);
-      }
-    }
+  
 
     async function loadMethodChart() {
       try {
@@ -960,6 +847,13 @@
       return labels[method] || method;
     }
 
+    async function refreshAllData() {
+      await loadAnalytics();
+      await loadMethodChart();
+      await loadMonthlyChart();
+      await loadPatrimonyChart();
+    }
+
     function editExpense(id) {
       const exp = expenses.find((e) => e.id === id);
       if (exp) {
@@ -986,6 +880,121 @@
         document.querySelector("#incomes-tab .btn-primary").textContent =
           "Atualizar Receita";
         window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+      async function loadPatrimonyChart() {
+      // patrimony sempre mostra 12 meses a partir do mês atual
+
+      try {
+        const res = await apiRequest(
+          `/treasury/analytics/patrimony`,
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar gráfico de patrimônio");
+        }
+        const data = await res.json();
+        const monthsData = data.months;
+
+        if (monthsData && Object.keys(monthsData).length > 0) {
+          const months = Object.keys(monthsData).sort();
+          const expenses = months.map((m) => monthsData[m].expenses);
+          const incomes = months.map((m) => monthsData[m].incomes);
+          const balance = months.map((m) => monthsData[m].balance);
+          const accumulated_balance = months.map((m) => monthsData[m].accumulated_balance);
+          const isProjection = months.map((m) => monthsData[m].is_projection);
+
+          // Gerar labels dos meses (ex: "mar. 26", "abr. 26")
+          const labels = months.map((m) => {
+            const [year, month] = m.split("-");
+            return new Date(year, parseInt(month) - 1).toLocaleDateString(
+              "pt-BR",
+              { month: "short", year: "2-digit" },
+            );
+          });
+
+          // Definir estilos de borda: tracejado para projeção
+          const solidBorder = [];
+          const dashedBorder = [];
+          isProjection.forEach((proj) => {
+            if (proj) {
+              dashedBorder.push(5, 5);
+            } else {
+              solidBorder.push(0);
+            }
+          });
+
+          const ctx = document.getElementById("patrimonyChart");
+          if (patrimonyChart) {
+            patrimonyChart.destroy();
+          }
+
+          // Separar dados reais e projetados para datasets distintos
+          const realExpenses = expenses.map((v, i) => isProjection[i] ? null : v);
+          const projExpenses = expenses.map((v, i) => isProjection[i] ? v : null);
+          const realIncomes = incomes.map((v, i) => isProjection[i] ? null : v);
+          const projIncomes = incomes.map((v, i) => isProjection[i] ? v : null);
+          const realBalance = balance.map((v, i) => isProjection[i] ? null : v);
+          const projBalance = balance.map((v, i) => isProjection[i] ? v : null);
+          const realAccum = accumulated_balance.map((v, i) => isProjection[i] ? null : v);
+          const projAccum = accumulated_balance.map((v, i) => isProjection[i] ? v : null);
+
+          // Conectar o último ponto real com o primeiro projetado
+          const lastRealIdx = isProjection.indexOf(true) - 1;
+          if (lastRealIdx >= 0 && lastRealIdx < months.length - 1) {
+            projExpenses[lastRealIdx] = realExpenses[lastRealIdx];
+            projIncomes[lastRealIdx] = realIncomes[lastRealIdx];
+            projBalance[lastRealIdx] = realBalance[lastRealIdx];
+            projAccum[lastRealIdx] = realAccum[lastRealIdx];
+          }
+
+          patrimonyChart = new Chart(ctx, {
+            type: "line",
+            data: {
+              labels: labels,
+              datasets: [
+                {
+                  label: "Patrimônio projetado",
+                  data: projAccum,
+                  borderCapStyle: "square",
+                  backgroundColor: "#00d9ffff",
+                  borderColor: "#00c3ffff",
+                  pointStyle: "rectRot",
+                  borderWidth: 2,
+                  borderDash: [5, 5],
+                  tension: 0.4,
+                  fill: false,
+                  spanGaps: false,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  display: true,
+                  labels: {
+                    font: { size: 12 },
+                  },
+                },
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    callback: function (value) {
+                      return "R$ " + value.toLocaleString("pt-BR");
+                    },
+                  },
+                },
+              },
+            },
+          });
+        }
+      } catch (err) {
+        console.error("Erro ao carregar gráfico de patrimônio:", err);
       }
     }
 

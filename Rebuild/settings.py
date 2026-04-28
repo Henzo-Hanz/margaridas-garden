@@ -9,7 +9,7 @@ https://docs.djangoproject.com/en/6.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
-
+import datetime
 from pathlib import Path
 from dotenv import load_dotenv
 import os
@@ -37,8 +37,15 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
+# para desenvolvimento 
 ALLOWED_HOSTS = ['*']
 
+#para produção -> auditar para ter certeza que ele esta conseguindo acessar 
+#como um vetor, caso gere erro, separe em variaveis,
+# ex: BASE_HOST_1=[meuhost1.com], BASE_HOST_2=[meuhost2.com] e depois chame-os individualmente: 
+#EXMP_ALLOWED_HOSTS = [os.getenv("BASE_HOST_1"), os.getenv("BASE_HOST_2")] e etc.
+
+#ALLOWED_HOSTS = [os.getenv("BASE_HOST[1]")]
 
 # Application definition
 
@@ -136,6 +143,7 @@ LANGUAGE_CODE = 'pt-br'
 
 TIME_ZONE = 'America/Sao_Paulo'
 
+TIME_NOW = datetime.now().strftime("%d/%m/%Y às %H:%M")
 USE_I18N = True
 
 USE_TZ = True
@@ -165,7 +173,10 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')  
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+EMAIL_ADMIN = os.getenv('EMAIL_ADMIN')  # e-mail do administrador para receber notificações
 
+#EMAIL_COPY_1 = os.getenv('EMAIL_COPY_1')  # e-mail em cópia (opcional)
+#EMAIL_COPY_2 = os.getenv('EMAIL_COPY_2')  # e-mail em cópia (opcional)
 
 # backend de autenticação, que habilita apenas os que estão devidamente configurados
 AUTHENTICATION_BACKENDS = [
@@ -242,14 +253,14 @@ SOCIAL_AUTH_FACEBOOK_OAUTH2_EXTRA_DATA = {
 } 
 
 
-# # Security settings for production
-# # SECURE_SSL_REDIRECT = not DEBUG
-# SESSION_COOKIE_SECURE = not DEBUG
-# CSRF_COOKIE_SECURE = not DEBUG
-# # SECURE_BROWSER_XSS_FILTER = True
-# # SECURE_CONTENT_SECURITY_POLICY = {
-# #     'default-src': ("'self'", 'https:'),
-# # }
-# SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
-# SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
+# Security settings for production
+SECURE_SSL_REDIRECT = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_SECURITY_POLICY = {
+    'default-src': ("'self'", 'https:'),
+}
+SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
 
