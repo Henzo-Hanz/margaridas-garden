@@ -1,8 +1,8 @@
 from django.core.mail import send_mail
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from rebuild.settings import EMAIL_ADMIN
-from rebuild.settings import ALLOWED_HOSTS
+from Rebuild import settings
+from .error_collector import error_collector
 
 def enviar_email_generico(assunto, mensagem, destinatarios=None):
     """Função genérica para enviar e-mails."""
@@ -22,9 +22,32 @@ def enviar_email_generico(assunto, mensagem, destinatarios=None):
 
 def init_admin_email():
     """Função para enviar um e-mail de teste ao administrador."""
-    mensagem = f"""O servidor foi iniciado às {settings.TIME_NOW} e está funcionando no host {ALLOWED_HOSTS}.
-            no link {settings.BASE_URL}{settings.ALLOWED_HOSTS[1]} com {settings.ERRORS}"""
+    erros_formatados = error_collector.format_for_email()
+
+    mensagem = (
+        f"O servidor foi iniciado às {settings.TIME_NOW} "
+        f"e está funcionando no modo Debug: {settings.DEBUG}.\n"
+        f"Link: {settings.BASE_URL}\n\n"
+        f"Link protegido para admin: {settings.ADMIN_URL}\n\n"
+        f"=== ERROS REGISTRADOS ===\n"
+        f"{erros_formatados}"
+    )
     assunto = "Status do Server"
     
                 
     enviar_email_generico(assunto, mensagem)
+
+def enviar_erros_admin():
+    """Envia apenas os erros acumulados e limpa o coletor."""
+    if not error_collector.get_errors():
+        return  # não envia e-mail se não houver erros
+
+    mensagem = (
+        f"=== ERROS DO SERVIDOR ===\n\n"
+        f"{error_collector.format_for_email()}"
+    )
+
+    enviar_email_generico("⚠️ Erros no Servidor", mensagem)
+    
+    # se algum dia for necessário limpar, função ja implemnentada no coletor
+    # error_collector.clear()  # 

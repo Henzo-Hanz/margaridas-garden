@@ -9,10 +9,15 @@ https://docs.djangoproject.com/en/6.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
-import datetime
+from datetime import datetime
 from pathlib import Path
 from dotenv import load_dotenv
 import os
+from utils.error_collector import error_collector
+import secrets
+Safe_url = os.getenv('SAFE_URL')  # Generate random secure URL for admin
+
+
 
 # Carrega variáveis de ambiente do arquivo .env na raiz do projeto
 # Especificando o caminho explicitamente para evitar problemas
@@ -38,7 +43,7 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
 # para desenvolvimento 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ('localhost','127.0.0.1') if DEBUG == True else os.getenv('BASE_HOST','localhost').split(',')
 
 #para produção -> auditar para ter certeza que ele esta conseguindo acessar 
 #como um vetor, caso gere erro, separe em variaveis,
@@ -252,7 +257,32 @@ SOCIAL_AUTH_FACEBOOK_OAUTH2_EXTRA_DATA = {
     ('picture', 'picture'),
 } 
 
+# logs for email feature and error collection
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',  # continua logando no terminal
+        },
+        'error_collector': {
+            '()': lambda: error_collector,  # usa a instância global
+            'level': 'ERROR',
+        },
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['console', 'error_collector'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+    },
+}
 
+
+
+BASE_URL = 'http://localhost:8000' if ALLOWED_HOSTS == ('localhost', '127.0.0.1') else f'https://{ALLOWED_HOSTS[1]}'
+ADMIN_URL = f'{BASE_URL}/{Safe_url}'
 # Security settings for production
 SECURE_SSL_REDIRECT = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG

@@ -18,16 +18,18 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path, include
-# import secrets 
-# Safe_url=secrets.token_urlsafe(128) 
-# '''Gerar uma URL segura para o admin site, dificultando ataques de força bruta.
-# A URL é gerada aleatoriamente a cada execução do servidor, garantindo que não seja previsível. 
-# Isso ajuda a proteger contra tentativas de acesso não autorizado ao painel de administração.'''
-# subistitua "admin" por "path(f'{Safe_url}', admin.site.urls)"
+
+#from django.conf import settings
+import settings
+#isso é necessário pois por não ser uma config built-in do django,
+#ela não pode ser importada diretamente no settings, então importamos aqui
+#e depois passamos para a url 
+Safe_url = settings.Safe_url
+
 
 
 urlpatterns = [
-    path("admin", admin.site.urls),
+    path(f'{Safe_url}', admin.site.urls),
     path('hijack/', include('hijack.urls')),
     # importa todas as urls de rebuild/core (a aplicação), ou seja, apenas importa urls de cada projeto
     path("",include("core.urls")),
