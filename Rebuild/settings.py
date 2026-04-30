@@ -14,10 +14,6 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 from utils.error_collector import error_collector
-import secrets
-Safe_url = os.getenv('SAFE_URL')  # Generate random secure URL for admin
-
-
 
 # Carrega variáveis de ambiente do arquivo .env na raiz do projeto
 # Especificando o caminho explicitamente para evitar problemas
@@ -65,8 +61,9 @@ INSTALLED_APPS = [
     'social_django',
     'core',
     'hijack',
-    'hijack.contrib.admin',
     'modern_csrf',
+     # honeypot, para checar tentativas de invasão ao admin site
+    'honeypot',
 ]
 
 MIDDLEWARE = [
@@ -77,12 +74,14 @@ MIDDLEWARE = [
     # csrf validation token middleware antigo.
     # 'django.middleware.csrf.CsrfViewMiddleware',
     "modern_csrf.middleware.ModernCsrfViewMiddleware",
+    "honeypot.middleware.HoneypotMiddleware",
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'hijack.middleware.HijackUserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # social auth
     'social_django.middleware.SocialAuthExceptionMiddleware',
-    'hijack.middleware.HijackUserMiddleware',
+    
 ]
 
 ROOT_URLCONF = 'Rebuild.urls'
@@ -279,10 +278,10 @@ LOGGING = {
     },
 }
 
-
+HONEYPOT_FIELD_NAME = 'botfield'  # Use um nome realista, não "honeypot"
+HONEYPOT_VALUE = ''  # Campo vazio por padrão
 
 BASE_URL = 'http://localhost:8000' if ALLOWED_HOSTS == ('localhost', '127.0.0.1') else f'https://{ALLOWED_HOSTS[1]}'
-ADMIN_URL = f'{BASE_URL}/{Safe_url}'
 # Security settings for production
 SECURE_SSL_REDIRECT = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG

@@ -1,5 +1,8 @@
 # serve para renderizar os htmls
+import django
 from django.shortcuts import render, redirect
+
+from core import admin
 # importa os models forms para usar nas views
 from .forms import UserForm, LoginForm
 # importa os models para usar nas views
@@ -27,11 +30,15 @@ import requests
 from social_django.models import UserSocialAuth
 # importa para trabalhar com as configurações do django, para poder pegar as chaves de api e etc antes de uma env
 from django.conf import settings
+# usado para herdar o formluário padrão de django contrib auth e ter um comportamento semelhante ao da rota em admin 
+from django.contrib.auth.views import PasswordResetView
+# pacotes para construir um admin site customizado
+from django.contrib.admin import AdminSite
+# honeypot para proteção de formulários públicos
+from honeypot.decorators import check_honeypot
 
 
 
-
-from modern_csrf.decorators import csrf_protect
 # ==================== PAGE VIEWS ====================
 
 # apenas serve para passar as cores das flores para o index.html
@@ -46,7 +53,7 @@ def index(request):
 
 # somente valida desta maneira se usar o beckend django, se usar o social auth, ele valida no OAuth2 do serviço selecionado
 # e não usa esse form, usa o form do social auth
-@csrf_protect
+@check_honeypot
 def login(request):
     error = None
     if request.method == "POST":
@@ -70,7 +77,7 @@ def login(request):
 # serve para cadastrar um novo usuário, 
 # pega os dados do form e cria um novo usuário, se estiver tudo certo, 
 # redireciona para o login, se não, mostra um erro
-@csrf_protect
+@check_honeypot
 def cadastro(request):
     
     if request.method == "POST":
@@ -109,7 +116,6 @@ def garden(request):
 
 # função de logout, que serve para deslogar o usuário,tem um case específico para o github, para revogar o token de acesso
 # e assim não persistir o login, possibilitando a escolha de dados e users com mais facilidade
-@csrf_protect
 def logout(request):
 
     '''revoke_github_token'''
@@ -834,7 +840,38 @@ def api_analytics_patrimony(request):
     })
     
 
+class CustomPasswordResetView(PasswordResetView):
+    template_name = 'EmailReset.html'
 
+    def form_valid(self, form):
+        email = form.cleaned_data.get("email")
+
+        if not User.objects.filter(email=email, is_active=True).exists():
+            form.add_error("email", "Nenhuma conta cadastrada com este e-mail.")
+            return self.form_invalid(form)
+
+        return super().form_valid(form)
+
+
+class email_existence_assert(PasswordResetView):
+    """POST /password_reset/ - Verifica se email existe para reset de senha."""
+    template_name = 'EmailReset.html'
+    def form_valid(self, form):
+        email = form.cleaned_data.get("email")
+
+        if not User.objects.filter(email=email, is_active=True).exists():
+            form.add_error("email", "Nenhuma conta cadastrada com este e-mail.")
+            return self.form_invalid(form)
+
+        return super().form_valid(form)
+
+
+
+# instancia o site customizado sem proteção honeypot
+# O admin é protegido por autenticação e CSRF do Django
+# Honeypot é mais apropriado para formulários públicos
+admin_site = AdminSite(name='admin')
+    
 def handler404(request, exception):
     return render(request, "404.html", status=404)
 

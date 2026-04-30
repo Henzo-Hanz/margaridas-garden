@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load honeypot %}
 {% block title %}Login - Margarida's Garden{% endblock %}
 {% block content %}
 
@@ -38,6 +39,8 @@
     </div>
     {% endif %}
     <form id="login-form" method="post" action="" >
+      {% csrf_token %}
+      {% render_honeypot_field %}
       <div class="form-group">
         <label for="email">Email</label>
         <input

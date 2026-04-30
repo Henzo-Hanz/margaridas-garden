@@ -1,5 +1,6 @@
 {% extends "base.html" %} {% block title %}Cadastro - Margarida's Garden{%endblock %}
 {% block content %}
+{% load honeypot %}
 <div class="login-container">
   <div class="login-card">
     <div class="login-title">
@@ -35,6 +36,8 @@
     </div>
     {% endif %}
     <form id="cadastro-form" method="post" action="">
+      {% csrf_token %}
+      {% render_honeypot_field %}
       <div class="form-group">
         <label for="username">Nome de Usuário</label>
         <input
@@ -54,7 +57,7 @@
           id="email"
           name="email"
           required
-          placeholder="garden@mail.com"
+          placeholder="margarida@garden.local"
           value="{{ form.email.value|default_if_none:'' }}"
           autocomplete=off
         />

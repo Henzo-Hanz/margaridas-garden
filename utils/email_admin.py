@@ -2,6 +2,7 @@ from django.core.mail import send_mail
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from Rebuild import settings
+
 from .error_collector import error_collector
 
 def enviar_email_generico(assunto, mensagem, destinatarios=None):
@@ -21,14 +22,15 @@ def enviar_email_generico(assunto, mensagem, destinatarios=None):
     )
 
 def init_admin_email():
+    from Rebuild import urls
     """Função para enviar um e-mail de teste ao administrador."""
     erros_formatados = error_collector.format_for_email()
 
     mensagem = (
-        f"O servidor foi iniciado às {settings.TIME_NOW} "
-        f"e está funcionando no modo Debug: {settings.DEBUG}.\n"
-        f"Link: {settings.BASE_URL}\n\n"
-        f"Link protegido para admin: {settings.ADMIN_URL}\n\n"
+        f"O servidor foi iniciado às {settings.TIME_NOW} \n\n"
+        f"modo Debug: {settings.DEBUG}.\n\n"
+        f"Link to index: {settings.BASE_URL}\n\n"
+        f"Link protegido para admin: {settings.BASE_URL}/{urls.Safe_url}\n\n"
         f"=== ERROS REGISTRADOS ===\n"
         f"{erros_formatados}"
     )

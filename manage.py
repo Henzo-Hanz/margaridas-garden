@@ -2,13 +2,13 @@
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
-from utils.email_admin import enviar_erros_admin, init_admin_email
 import django
 
 
 def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'Rebuild.settings')
+    django.setup() # Configura o Django antes de importar as configurações ou executar tarefas
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
@@ -18,13 +18,14 @@ def main():
             "forget to activate a virtual environment?"
         ) from exc
     if len(sys.argv) > 1 and sys.argv[1] == 'runserver':
-        django.setup() 
+        from utils.email_admin import init_admin_email
         #undo in prod 
-        #init_admin_email()
+        init_admin_email()
     execute_from_command_line(sys.argv)
 
 
 if __name__ == '__main__':
-    main()
+    from utils.email_admin import enviar_erros_admin
     enviar_erros_admin()
+    main()
     
