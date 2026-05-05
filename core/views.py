@@ -1,8 +1,5 @@
 # serve para renderizar os htmls
-import django
 from django.shortcuts import render, redirect
-
-from core import admin
 # importa os models forms para usar nas views
 from .forms import UserForm, LoginForm
 # importa os models para usar nas views
@@ -870,7 +867,7 @@ class email_existence_assert(PasswordResetView):
 # instancia o site customizado sem proteção honeypot
 # O admin é protegido por autenticação e CSRF do Django
 # Honeypot é mais apropriado para formulários públicos
-admin_site = AdminSite(name='admin')
+admin_site = AdminSite(name='honeypoted_admin')
     
 def handler404(request, exception):
     return render(request, "404.html", status=404)

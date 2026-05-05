@@ -532,13 +532,13 @@
     alignment-baseline: middle;
 }
 
-#instagram-login img {
-    height: 4em;
-    width: 4em;
+#facebook-login img {
+    height: 3em;
+    width: 3em;
 }
 
-button#instagram-login {
-    padding: 0.1em 0.2em;
+button#facebook-login {
+    padding: 2em 0.6em;
 }
 
 #discord-login img {

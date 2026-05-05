@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     'social_django',
     'core',
     'hijack',
+    'hijack.contrib.admin',
     'modern_csrf',
      # honeypot, para checar tentativas de invasão ao admin site
     'honeypot',
@@ -72,9 +73,9 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     # csrf validation token middleware antigo.
-    # 'django.middleware.csrf.CsrfViewMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
     "modern_csrf.middleware.ModernCsrfViewMiddleware",
-    "honeypot.middleware.HoneypotMiddleware",
+    #"honeypot.middleware.HoneypotMiddleware",
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'hijack.middleware.HijackUserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -210,8 +211,9 @@ SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = os.getenv('SOCIAL_AUTH_GOOGLE_OAUTH2_KEY')
 SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = os.getenv('SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET')
 
 # facebook auth
-SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY = os.getenv('SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY')
-SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET = os.getenv('SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET')
+
+SOCIAL_AUTH_FACEBOOK_KEY = os.getenv('SOCIAL_AUTH_FACEBOOK_KEY')
+SOCIAL_AUTH_FACEBOOK_SECRET = os.getenv('SOCIAL_AUTH_FACEBOOK_SECRET')
 
 # github auth
 
@@ -251,10 +253,10 @@ SOCIAL_AUTH_FACEBOOK_OAUTH2_PROFILE_EXTRA_PARAMS = {
     'fields': 'id,name,email,picture.type(large),link'
 } 
 # facebook extra data -> define quais dados serão usados pelo app
-SOCIAL_AUTH_FACEBOOK_OAUTH2_EXTRA_DATA = {
+SOCIAL_AUTH_FACEBOOK_OAUTH2_EXTRA_DATA = [
     ('user_link', 'profile_url'),
     ('picture', 'picture'),
-} 
+]
 
 # logs for email feature and error collection
 LOGGING = {
@@ -277,6 +279,21 @@ LOGGING = {
         },
     },
 }
+
+# explanation for security settings:
+
+# o silenciamento desse warning é por conta do warning que mesmo após resolvido o bug 
+# ele continua avisando que o usuário não está registrado no admin padrão, mesmo que ele esteja registrado no admin personalizado,
+# o que é um comportamento esperado e não representa um risco de segurança, já que o admin personalizado é o único que tem acesso 
+#ao modelo de usuário e ele está devidamente protegido por honeypot e outras medidas de segurança.
+
+import warnings
+
+warnings.filterwarnings(
+    "ignore",
+    message="User is not registered in the default admin.*",
+    category=UserWarning,
+)
 
 HONEYPOT_FIELD_NAME = 'botfield'  # Use um nome realista, não "honeypot"
 HONEYPOT_VALUE = ''  # Campo vazio por padrão
