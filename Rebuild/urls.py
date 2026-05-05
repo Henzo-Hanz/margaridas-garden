@@ -27,12 +27,13 @@ import secrets
 #isso é necessário pois por não ser uma config built-in do django,
 #ela não pode ser importada diretamente no settings, então importamos aqui
 #e depois passamos para a url 
-Safe_url = secrets.token_urlsafe(128)   
+#Safe_url = secrets.token_urlsafe(128)   
 
 
 
 urlpatterns = [
-    path(f'{Safe_url}', admin_site.urls),
+    #path(f'{Safe_url}', admin_site.urls),
+    path('admin/', admin_site.urls),  # testes
     path('hijack/', include('hijack.urls')),
     # importa todas as urls de rebuild/core (a aplicação), ou seja, apenas importa urls de cada projeto
     path("",include("core.urls")),

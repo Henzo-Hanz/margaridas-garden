@@ -20,7 +20,7 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == 'runserver':
         from utils.email_admin import init_admin_email
         #undo in prod 
-        init_admin_email()
+        #init_admin_email()
     execute_from_command_line(sys.argv)
 
 
