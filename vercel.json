@@ -1,32 +1,16 @@
 {
-  "buildCommand": "pip install -r requirements.txt; python manage.py collectstatic --noinput",
-  "installCommand": "pip install -r requirements.txt",
-  "framework": "django",
-  "python": {
-    "version": "3.11"
-  },
-  "env": {
-    "DJANGO_SETTINGS_MODULE": "Rebuild.settings"
-  },
-  "functions": {
-    "Rebuild/wsgi.py": {
-      "source": "Rebuild"
+  "builds": [
+    {
+      "src": "Rebuild/wsgi.py",
+      "use": "@vercel/python",
+      "config": {
+        "maxLambdaSize": "80mb"
+      }
     }
-  },
+  ],
   "routes": [
     {
-      "src": "^/static/(.*)$",
-      "dest": "/static/$1",
-      "headers": {
-        "cache-control": "public, max-age=3600, s-maxage=3600"
-      }
-    },
-    {
-      "src": "^/admin(.*)$",
-      "dest": "Rebuild/wsgi.py"
-    },
-    {
-      "src": "^/(.*)",
+      "src": "/(.*)",
       "dest": "Rebuild/wsgi.py"
     }
   ]

@@ -63,19 +63,18 @@ INSTALLED_APPS = [
     'hijack',
     'hijack.contrib.admin',
     'modern_csrf',
-     # honeypot, para checar tentativas de invasão ao admin site
     'honeypot',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+
     'whitenoise.middleware.WhiteNoiseMiddleware',
+
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    # csrf validation token middleware antigo.
     'django.middleware.csrf.CsrfViewMiddleware',
     "modern_csrf.middleware.ModernCsrfViewMiddleware",
-    #"honeypot.middleware.HoneypotMiddleware",
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'hijack.middleware.HijackUserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -298,9 +297,13 @@ warnings.filterwarnings(
 HONEYPOT_FIELD_NAME = 'botfield'  # Use um nome realista, não "honeypot"
 HONEYPOT_VALUE = ''  # Campo vazio por padrão
 
-BASE_URL = 'http://localhost:8000' if ALLOWED_HOSTS == ('localhost', '127.0.0.1') else f'https://{ALLOWED_HOSTS[1]}'
+BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{ALLOWED_HOSTS[0]}'
 # Security settings for production
-SECURE_SSL_REDIRECT = not DEBUG
+
+# Redireciona HTTP para HTTPS (recomendo habilitar em produção) 
+#(em caso de deploy na vercel, manter false, pois a vercel já lida com isso)
+SECURE_SSL_REDIRECT = False 
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_BROWSER_XSS_FILTER = True

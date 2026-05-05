@@ -8,7 +8,7 @@ import django
 def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'Rebuild.settings')
-    django.setup() # Configura o Django antes de importar as configurações ou executar tarefas
+    django.setup() 
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
