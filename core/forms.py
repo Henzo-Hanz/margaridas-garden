@@ -19,6 +19,7 @@ class UserForm(forms.ModelForm):
         model = User
         fields = ["username", "email", "password"]
 
+    #checa para ver se o domínio do email é válido, usando consulta DNS para verificar os registros MX do domínio.
     def is_valid_email(self):
         try:
             dns.resolver.resolve(self.cleaned_data.get("email").split("@")[1], 'MX')
@@ -28,13 +29,13 @@ class UserForm(forms.ModelForm):
         except Exception:
             raise forms.ValidationError("Erro ao verificar o domínio do email,tente novamente.")
         
-
+    #checa para ver se o email já existe no banco de dados, para evitar duplicidade de usuários.
     def clean_email(self):
         email = self.cleaned_data.get("email")
         if User.objects.filter(email=email).exists():
             raise forms.ValidationError("Este email já está cadastrado.")
         return email
-
+    #checa para ver se a senha tem pelo menos 8 caracteres, para garantir uma senha mais segura.
     def clean_password(self):
         password = self.cleaned_data.get("password")
         if len(password) < 8:

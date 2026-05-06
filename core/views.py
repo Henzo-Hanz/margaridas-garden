@@ -839,6 +839,9 @@ def api_analytics_patrimony(request):
     })
     
 
+#cria uma view customizada para o reset de senha, herdando do PasswordResetView do django,
+# para ter um comportamento semelhante ao da rota em admin, 
+# e adiciona uma validação para verificar se o email existe e está ativo antes de enviar o email de reset.
 class CustomPasswordResetView(PasswordResetView):
     template_name = 'EmailReset.html'
 

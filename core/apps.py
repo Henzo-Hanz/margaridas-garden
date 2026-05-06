@@ -1,3 +1,6 @@
+#pequena implementação de apps.py para validar configurações e variáveis de ambiente ao iniciar a aplicação,
+#para evitar erros em tempo de execução, ja retornando os erros no terminal.
+
 from django.apps import AppConfig
 
 

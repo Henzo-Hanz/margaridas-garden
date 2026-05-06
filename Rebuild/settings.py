@@ -9,10 +9,17 @@ https://docs.djangoproject.com/en/6.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
+#importado para definir o uptime do servidor
 from datetime import datetime
+
+#imports padrão do django e carregando .env
 from pathlib import Path
 from dotenv import load_dotenv
 import os
+
+# coleta os erros para enviar por email ao admin, 
+# caso haja algum erro no startup ou durante a execução do servidor,
+# para facilitar a identificação e resolução de problemas.
 from utils.error_collector import error_collector
 
 # Carrega variáveis de ambiente do arquivo .env na raiz do projeto
@@ -41,16 +48,12 @@ DEBUG = os.getenv('DEBUG', 'False') == 'True'
 # para desenvolvimento 
 ALLOWED_HOSTS = ('localhost','127.0.0.1') if DEBUG == True else os.getenv('BASE_HOST','localhost').split(',')
 
-#para produção -> auditar para ter certeza que ele esta conseguindo acessar 
-#como um vetor, caso gere erro, separe em variaveis,
-# ex: BASE_HOST_1=[meuhost1.com], BASE_HOST_2=[meuhost2.com] e depois chame-os individualmente: 
-#EXMP_ALLOWED_HOSTS = [os.getenv("BASE_HOST_1"), os.getenv("BASE_HOST_2")] e etc.
-
-#ALLOWED_HOSTS = [os.getenv("BASE_HOST[1]")]
 
 # Application definition
 
 INSTALLED_APPS = [
+
+    #aplications padrão do django
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -58,17 +61,39 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     # resumidamente, permite o uso dos dados retornados pelas APIs de autenticação
+    # se sentir confuso com o funcionamento de aplicações com django deveria checar:
+    # https://docs.djangoproject.com/en/6.0/ref/applications/#configuring-applications
+
+    # aplicação de login com redes sociais,que importa os beckends de autenticação de cada rede social, 
+    # e também os modelos para armazenar as informações de autenticação social dos usuários,
+    # que permite o login com google, facebook, github e discord, usando OAuth2
     'social_django',
+
+    #aplicação desenvolvida - margaridas garden
     'core',
+
+    # aplicação para personificação de user sem senha.
     'hijack',
+    # implementação da funcionalidade admin
     'hijack.contrib.admin',
+
+    # modernização na parte de segurança para evitar ataques CSRF,
+    # que é um dos ataques mais comuns em aplicações web, passando token em headers,
+    # ao invés de depender apenas de cookies, o que torna a aplicação mais segura contra ataques CSRF.
     'modern_csrf',
+
+    # aplicação para criar um campo honeypot, que é um campo escondido no formulário,para evitar ataques de bots,
+    # já que bots geralmente preenchem todos os campos, incluindo o honeypot,
+    #  o que permite identificar e bloquear esses ataques.
     'honeypot',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
 
+    #middleware para servir arquivos estáticos em produção, como CSS, JS e imagens, de forma eficiente e segura,
+    # usando o WhiteNoise, que é uma biblioteca que permite servir arquivos estáticos diretamente do Django,
+    # sem precisar de um servidor web separado como o Nginx, o que simplifica a configuração e o deploy da aplicação.
     'whitenoise.middleware.WhiteNoiseMiddleware',
 
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -76,6 +101,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     "modern_csrf.middleware.ModernCsrfViewMiddleware",
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # este middleware precisa ser aqui, caso contrario gerará erros.
     'hijack.middleware.HijackUserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -127,8 +153,8 @@ DATABASES = {
 #     "default": {
 #         "ENGINE": "django.db.backends.postgresql",
 #         "NAME": os.getenv("DB_NAME", "margaridas_garden_database"),
-#         "USER": os.getenv("DB_USER", "Hanz"),
-#         "PASSWORD": os.getenv("DB_PASSWORD", "teste_senha"),
+#         "USER": os.getenv("DB_USER", "postgres"),
+#         "PASSWORD": os.getenv("DB_PASSWORD", "1234567"),
 #         "HOST": os.getenv("DB_HOST", "localhost"),
 #         "PORT": os.getenv("DB_PORT", "5432"),
 #         "OPTIONS": {
@@ -187,6 +213,9 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 # Para testes, imprime no console.  
 # EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'  
+
+#configurações de email para produção, usando SMTP do Gmail,
+#mas pode ser configurado para outros provedores de email, como SendGrid, Mailgun, etc.
 
 # Em produção, configure SMTP:
 
@@ -314,7 +343,7 @@ warnings.filterwarnings(
     category=UserWarning,
 )
 
-HONEYPOT_FIELD_NAME = 'botfield'  # Use um nome realista, não "honeypot"
+HONEYPOT_FIELD_NAME = 'botfield'  
 HONEYPOT_VALUE = ''  # Campo vazio por padrão
 
 BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{ALLOWED_HOSTS[0]}'
@@ -322,8 +351,11 @@ BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{ALLOWED_HOSTS[0]}'
 
 # Redireciona HTTP para HTTPS (recomendo habilitar em produção) 
 #(em caso de deploy na vercel, manter false, pois a vercel já lida com isso)
+
+# definido para false para evitar redirect loops em ambientes onde o SSL é gerenciado por um proxy reverso (como Nginx ou Vercel),
 SECURE_SSL_REDIRECT = False 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_BROWSER_XSS_FILTER = True

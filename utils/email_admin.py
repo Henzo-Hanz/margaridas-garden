@@ -23,7 +23,7 @@ def enviar_email_generico(assunto, mensagem, destinatarios=None):
 
 def init_admin_email():
     from Rebuild import urls
-    """Função para enviar um e-mail de teste ao administrador."""
+    """Função para enviar um e-mail de teste ao administrador e retornar status e rotas protegidas do servidor."""
     erros_formatados = error_collector.format_for_email()
 
     mensagem = (
