@@ -111,23 +111,32 @@ WSGI_APPLICATION = 'Rebuild.wsgi.application'
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
 
-import os
+
 
 
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.getenv("DB_NAME", "margaridas_garden_database"),
-        "USER": os.getenv("DB_USER", "Hanz"),
-        "PASSWORD": os.getenv("DB_PASSWORD", "teste_senha"),
-        "HOST": os.getenv("DB_HOST", "localhost"),
-        "PORT": os.getenv("DB_PORT", "5432"),
-        "OPTIONS": {
-            "pool": True,  # funciona apenas com psycopg3
-        },
-        "CONN_MAX_AGE": 0,  # desligado para dev, conforme docs
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+
+
+# DATABASES = {
+#     "default": {
+#         "ENGINE": "django.db.backends.postgresql",
+#         "NAME": os.getenv("DB_NAME", "margaridas_garden_database"),
+#         "USER": os.getenv("DB_USER", "Hanz"),
+#         "PASSWORD": os.getenv("DB_PASSWORD", "teste_senha"),
+#         "HOST": os.getenv("DB_HOST", "localhost"),
+#         "PORT": os.getenv("DB_PORT", "5432"),
+#         "OPTIONS": {
+#             "pool": True,  # funciona apenas com psycopg3
+#         },
+#         "CONN_MAX_AGE": 0,  # desligado para dev, conforme docs
+#     }
+# }
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
