@@ -24,6 +24,7 @@ from .views import (
 
 urlpatterns = [
     # Page views
+    path("", index, name="index"),
     path("index/", index, name="index"),
     path("login/", login,name="login"),
     path("cadastro/", cadastro,name="cadastro"),

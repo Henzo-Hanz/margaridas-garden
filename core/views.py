@@ -45,6 +45,8 @@ def index(request):
     }
     return render(request, "index.html", context)
 
+
+
 # serve para fazer o login, pega os dados do form e verifica se o usuário existe e se a senha está correta,
 # se estiver tudo certo, redireciona para o dashboard, se não, mostra um erro.
 

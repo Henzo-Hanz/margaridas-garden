@@ -18,7 +18,7 @@ from utils.error_collector import error_collector
 # Carrega variáveis de ambiente do arquivo .env na raiz do projeto
 # Especificando o caminho explicitamente para evitar problemas
 env_path = Path(__file__).resolve().parent.parent / '.env'
-load_dotenv(dotenv_path=env_path)
+load_dotenv(dotenv_path=env_path,encoding='utf-8')
 
 # Validação: Avisar se arquivo .env não foi encontrado
 if not env_path.exists():
@@ -110,13 +110,24 @@ WSGI_APPLICATION = 'Rebuild.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
+
+import os
+
+
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.getenv("DB_NAME", "margaridas_garden_database"),
+        "USER": os.getenv("DB_USER", "Hanz"),
+        "PASSWORD": os.getenv("DB_PASSWORD", "teste_senha"),
+        "HOST": os.getenv("DB_HOST", "localhost"),
+        "PORT": os.getenv("DB_PORT", "5432"),
+        "OPTIONS": {
+            "pool": True,  # funciona apenas com psycopg3
+        },
+        "CONN_MAX_AGE": 0,  # desligado para dev, conforme docs
     }
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
