@@ -1,5 +1,9 @@
 from django import forms
 from .models import User
+import dns.resolver
+
+
+
 
 
 # form para cadastro de usuário, que define os campos que serão usados no cadastro
@@ -14,6 +18,16 @@ class UserForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ["username", "email", "password"]
+
+    def is_valid_email(self):
+        try:
+            dns.resolver.resolve(self.cleaned_data.get("email").split("@")[1], 'MX')
+            return True
+        except dns.resolver.NXDOMAIN:
+            raise forms.ValidationError("O domínio do email inválido.")
+        except Exception:
+            raise forms.ValidationError("Erro ao verificar o domínio do email,tente novamente.")
+        
 
     def clean_email(self):
         email = self.cleaned_data.get("email")

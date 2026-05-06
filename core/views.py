@@ -139,7 +139,7 @@ def logout(request):
 
     finally:
         auth_logout(request)
-        return redirect("/")
+        return redirect("index")
 
 
 # ==================== HELPER ====================
