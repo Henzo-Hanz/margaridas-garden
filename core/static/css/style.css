@@ -1,6 +1,86 @@
   /* Margarida's Garden - Estilos */
 
+/* 
+nota to fix css:
+os modals estão emaranhados.
+tanto os models de tresure com os modals de garden
 
+implement later: css.module de cada um ou simplesmente mudar o nome das classes
+pois isso esta uma verdadeira BAGUNÇA 
+
+vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era com os seguintes rules:
+
+.modal-overlay.hidden {
+    display: none !important;
+    pointer-events: none;
+  }
+
+  .modal {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    font-family: "Nunito",sans-serif;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 215, 0, 0.02));
+    padding: 2rem;
+    border-radius: 1rem;
+    width: 100%;
+    max-width: 450px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    border: 2px solid rgba(185, 28, 211, 0.15);
+    display: block;
+  }
+
+  /* Garantir que .modal dentro de .modal-overlay seja visível 
+  .modal-overlay:not(.hidden) .modal {
+    
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .modal-overlay.hidden .modal {
+    display: none !important;
+  }
+
+  .modal h2 {
+    text-align: center;
+    font-family: "Domine",serif;
+    margin-bottom: 1.5rem;
+    color: var(--grass-dark);
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+    justify-content: flex-end;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  
+  /* 
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 2000;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+    padding: 2rem 1rem;
+    box-sizing: border-box;
+  }
+
+*/
 
 
 
@@ -778,6 +858,24 @@ button#discord-login {
     font-weight: 500;
   }
 
+  /* Modal */
+  .modal-overlay {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    position: fixed;
+    background: rgba(255, 251, 251, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 1rem;
+    backdrop-filter: blur(2px);
+    overflow: auto;
+    /* Garante que fica por cima de tudo quando visível */
+    pointer-events: auto;
+  }
 
   .modal-overlay.hidden {
     display: none !important;
@@ -1982,7 +2080,7 @@ button#discord-login {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.4);
+    background: rgba(255, 255, 255, 0.5);
     z-index: 2000;
     justify-content: center;
     align-items: center;
