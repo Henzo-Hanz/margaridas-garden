@@ -1,4 +1,7 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "buildCommand": "./build_files.sh",
   "version": 2,
   "builds": [
     {
@@ -6,7 +9,7 @@
       "use": "@vercel/python",
       "config": {
         "maxLambdaSize": "60mb",
-        "runtime": "python3.12"
+        "runtime": "python3.14"
       }
     },
     {
