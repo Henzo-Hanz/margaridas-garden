@@ -25,12 +25,9 @@ from utils.error_collector import error_collector
 # Carrega variáveis de ambiente do arquivo .env na raiz do projeto
 # Especificando o caminho explicitamente para evitar problemas
 env_path = Path(__file__).resolve().parent.parent / '.env'
-load_dotenv(dotenv_path=env_path,encoding='utf-8')
-
-# Validação: Avisar se arquivo .env não foi encontrado
-if not env_path.exists():
-    import warnings
-    warnings.warn(f"⚠️ Arquivo .env não encontrado em {env_path}. As variáveis de ambiente não serão carregadas!")
+if env_path.exists():
+    from dotenv import load_dotenv
+    load_dotenv(env_path)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -45,8 +42,8 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
-# para desenvolvimento 
-ALLOWED_HOSTS = ('localhost','127.0.0.1') if DEBUG == True else os.getenv('ALLOWED_HOSTS', '')
+
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',')
 
 
 # Application definition
@@ -348,7 +345,7 @@ warnings.filterwarnings(
 HONEYPOT_FIELD_NAME = 'botfield'  
 HONEYPOT_VALUE = ''  # Campo vazio por padrão
 
-BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{ALLOWED_HOSTS[0]}'
+BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{ALLOWED_HOSTS[0]}' if ALLOWED_HOSTS else ''
 # Security settings for production
 
 # Redireciona HTTP para HTTPS (recomendo habilitar em produção) 
