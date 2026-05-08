@@ -1,6 +1,86 @@
   /* Margarida's Garden - Estilos */
 
+/* 
+nota to fix css:
+os modals estão emaranhados.
+tanto os models de tresure com os modals de garden
 
+implement later: css.module de cada um ou simplesmente mudar o nome das classes
+pois isso esta uma verdadeira BAGUNÇA 
+
+vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era com os seguintes rules:
+
+.modal-overlay.hidden {
+    display: none !important;
+    pointer-events: none;
+  }
+
+  .modal {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    font-family: "Nunito",sans-serif;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 215, 0, 0.02));
+    padding: 2rem;
+    border-radius: 1rem;
+    width: 100%;
+    max-width: 450px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    border: 2px solid rgba(185, 28, 211, 0.15);
+    display: block;
+  }
+
+  /* Garantir que .modal dentro de .modal-overlay seja visível 
+  .modal-overlay:not(.hidden) .modal {
+    
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .modal-overlay.hidden .modal {
+    display: none !important;
+  }
+
+  .modal h2 {
+    text-align: center;
+    font-family: "Domine",serif;
+    margin-bottom: 1.5rem;
+    color: var(--grass-dark);
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+    justify-content: flex-end;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  
+  /* 
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 2000;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+    padding: 2rem 1rem;
+    box-sizing: border-box;
+  }
+
+*/
 
 
 
@@ -40,11 +120,15 @@
   button, input[type="button"], input[type="submit"] {
     font-family: "Nunito", sans-serif;
     cursor: pointer;
-    border: none;
     font-size: 1rem;
     padding: 0.5rem 1rem;
     border-radius: 0.25rem;
     transition: all 0.2s ease;
+    min-width: 50px;
+    min-height: 20px;
+    padding: 0.5rem;
+    border: 1px solid var(--grass-green);
+    
   }
 
   .nuvem {
@@ -528,13 +612,13 @@
     alignment-baseline: middle;
 }
 
-#instagram-login img {
-    height: 4em;
-    width: 4em;
+#facebook-login img {
+    height: 3em;
+    width: 3em;
 }
 
-button#instagram-login {
-    padding: 0.1em 0.2em;
+button#facebook-login {
+    padding: 2em 0.6em;
 }
 
 #discord-login img {
@@ -741,8 +825,9 @@ button#discord-login {
   }
 
   .btn-small {
+    text-align: center;
     font-family: "Nunito", sans-serif;
-    padding: 0.4rem 0.8rem;
+    padding: 0.4rem 1.8rem;
     border: none;
     border-radius: 0.4rem;
     cursor: pointer;
@@ -775,11 +860,11 @@ button#discord-login {
 
   /* Modal */
   .modal-overlay {
-    position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
+    position: fixed;
     background: rgba(255, 251, 251, 0.5);
     display: flex;
     align-items: center;
@@ -798,6 +883,10 @@ button#discord-login {
   }
 
   .modal {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     font-family: "Nunito",sans-serif;
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 215, 0, 0.02));
     padding: 2rem;
@@ -811,6 +900,7 @@ button#discord-login {
 
   /* Garantir que .modal dentro de .modal-overlay seja visível */
   .modal-overlay:not(.hidden) .modal {
+    
     display: flex !important;
     flex-direction: column;
     align-items: stretch;
@@ -1300,7 +1390,7 @@ button#discord-login {
     .form-group label {
       font-weight: 600;
       margin-bottom: 0.5rem;
-      color: var(--text-dark);
+      color: var(--sky-light);
       font-size: 0.9rem;
     }
 
@@ -1475,15 +1565,6 @@ button#discord-login {
       margin-bottom: 1rem;
     }
 
-    /* Modal */
-    .modal {
-      display: none;
-      position: fixed;
-      background: rgba(0, 0, 0, 0.7);
-      z-index: 1000;
-      justify-content: center;
-      align-items: center;
-    }
 
     .modal.active {
       display: flex;
@@ -1965,12 +2046,11 @@ button#discord-login {
   /* Modal */
   .modal {
     display: none;
-    position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(0, 0, 0, 0.7);
     z-index: 1000;
     justify-content: center;
     align-items: center;
@@ -2225,3 +2305,24 @@ button#discord-login {
   background-color: #e0e0e0;
 }
 
+.erros-img{
+  width: auto;
+  height: auto;
+}
+
+.erros-bg{
+  width: 100%;
+  height: 100vh;
+  background-color: black;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.erros-link{
+  color: white;
+  text-decoration: none;
+  font-size: 1.2rem;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}

@@ -22,19 +22,19 @@
     <div class="treasury-main">
       <!-- Summary Section -->
       <div class="summary-cards">
-        <div class="summary-card">
+        <div class="summary-card" onclick="switchTab('expenses', event)"">
           <h3>
             Despesas <span id="header-period-label">(últimos 6 meses)</span>
           </h3>
           <div class="value" id="expenses-total">R$ 0,00</div>
         </div>
-        <div class="summary-card incomes">
+        <div class="summary-card incomes" onclick="switchTab('incomes', event)">
           <h3>
             Receitas <span id="header-period-label-2">(últimos 6 meses)</span>
           </h3>
           <div class="value" id="incomes-total">R$ 0,00</div>
         </div>
-        <div class="summary-card balance">
+        <div class="summary-card balance" onclick="switchTab('analytics', event)">
           <h3>
             Balanço <span id="header-period-label-3">(últimos 6 meses)</span>
           </h3>
@@ -333,10 +333,10 @@
               <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">Projeção do seu patrimônio</h3>
               
               <div class="about-chart" id="about-chart-patrimony">
-                <p>Este gráfico mostra a projeção do seu patrimônio ao longo do tempo, considerando seus investimentos e despesas. <br><br>
+                <p>Este gráfico mostra a projeção do seu patrimônio ao longo do tempo, considerando seus investimentos e despesas.<br>
                   Ele ajuda a entender como seu patrimônio está crescendo e a planejar seus investimentos futuros e
                   estipular uma meta de patrimônio,lhe ajudando a ter uma visão de longo prazo e a
-                  tomar decisões financeiras,como saber se ate p final de um ano você vai conseguir 
+                  tomar decisões financeiras,como saber se ate o final de um ano você irá conseguir 
                   comprar algo que deseja. </p>
               </div>
               <button class="info_chart" onclick="toggleAboutChart('about-chart-patrimony')">

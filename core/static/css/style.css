@@ -1864,7 +1864,7 @@ button#discord-login {
   .form-group label {
     font-weight: 600;
     margin-bottom: 0.5rem;
-    color: var(--text-dark);
+    color: var(--sky-light);
     font-size: 0.9rem;
   }
 
