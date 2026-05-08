@@ -83,6 +83,67 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 */
 
 
+.modal-overlay-garden {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 2000;
+  justify-content: center;
+  align-items: center;
+  overflow: auto;
+  padding: 2rem 1rem;
+  box-sizing: border-box;
+}
+
+.modal-overlay-garden:not(.hidden) {
+  display: flex;
+}
+
+.modal-overlay-garden.hidden {
+  display: none !important;
+  pointer-events: none;
+}
+
+.modal-overlay-garden.hidden .modal-garden {
+  display: none !important;
+}
+
+.modal-garden {
+  font-family: "Nunito", sans-serif;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 215, 0, 0.02));
+  padding: 2rem;
+  border-radius: 1rem;
+  width: 100%;
+  max-width: 450px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  border: 2px solid rgba(185, 28, 211, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.modal-garden h2 {
+  text-align: center;
+  font-family: "Domine", serif;
+  margin-bottom: 1.5rem;
+  color: var(--grass-dark);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  justify-content: flex-end;
+}
+
+.hidden {
+  display: none !important;
+}
 
   :root {
     /* Pastel sky */
@@ -706,12 +767,12 @@ button#discord-login {
     margin-bottom: 1.25rem;
   }
 
-  .form-group label {
+  .form-group-garden label {
     font-family: "Nunito", sans-serif;
     font-weight: 300;
     display: block;
     margin-bottom: 0.5rem;
-    color: var(--text-dark);
+    color: var(--sky-blue);
     font-weight: 500;
   }
 
@@ -1390,7 +1451,7 @@ button#discord-login {
     .form-group label {
       font-weight: 600;
       margin-bottom: 0.5rem;
-      color: var(--sky-light);
+      color: var(--text-dark);
       font-size: 0.9rem;
     }
 
