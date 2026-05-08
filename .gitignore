@@ -9,3 +9,4 @@ db.sqlite3
 testes
 testes/__pycache__
 .vscode
+.vercel

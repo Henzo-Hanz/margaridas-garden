@@ -46,7 +46,7 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
 # para desenvolvimento 
-ALLOWED_HOSTS = ('localhost','127.0.0.1') if DEBUG == True else os.getenv('BASE_HOST','localhost').split(',')
+ALLOWED_HOSTS = ('localhost','127.0.0.1') if DEBUG == True else os.getenv('ALLOWED_HOSTS', '')
 
 
 # Application definition
