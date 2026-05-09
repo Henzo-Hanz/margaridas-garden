@@ -842,6 +842,7 @@ def api_analytics_patrimony(request):
 #cria uma view customizada para o reset de senha, herdando do PasswordResetView do django,
 # para ter um comportamento semelhante ao da rota em admin, 
 # e adiciona uma validação para verificar se o email existe e está ativo antes de enviar o email de reset.
+@check_honeypot
 class CustomPasswordResetView(PasswordResetView):
     template_name = 'EmailReset.html'
 
@@ -855,6 +856,7 @@ class CustomPasswordResetView(PasswordResetView):
         return super().form_valid(form)
 
 
+@check_honeypot
 class email_existence_assert(PasswordResetView):
     """POST /password_reset/ - Verifica se email existe para reset de senha."""
     template_name = 'EmailReset.html'

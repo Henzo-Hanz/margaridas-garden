@@ -52,11 +52,11 @@
 
 {% block scripts %}
 {% comment %} importa para trabalhar com csrf token do django  {% endcomment %}
-<script src="/static/js/auth.js"></script>
+<script src="/staticfiles/js/auth.js"></script>
 {% comment %} importa para trabalhar com as senhas e fazer as requisições para a API{% endcomment %}
-<script src="/static/js/credentials.js"></script>
+<script src="/staticfiles/js/credentials.js"></script>
 {% comment %} importa para redirecionar o usuário para a página de login caso ele não esteja logado {% endcomment %}
-<script src="/static/js/redirect.js"></script>
+<script src="/staticfiles/js/redirect.js"></script>
 {% comment %} Trabalha com os elementos do garden.html e sua exibição baseado no que a API retorna como json{% endcomment %}
-<script src="/static/js/garden.js"></script>
+<script src="/staticfiles/js/garden.js"></script>
 {% endblock %}

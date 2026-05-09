@@ -2,6 +2,7 @@
 
 {% block title %}Redefinir Senha - Margarida's Garden{%endblock %}
 {% block content %}
+{% load honeypot %}
 
 <div class="login-container">
 <div class="login-card">
@@ -38,6 +39,8 @@
     </div>
     {% endif %}
     <form id="cadastro-form" method="post" action="">
+        {% csrf_token %}
+        {% render_honeypot_field %}
         <div class="form-group">
     </div>
     <div class="form-group">
