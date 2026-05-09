@@ -1,7 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
-  "buildCommand": "./build_files.sh",
   "version": 2,
   "builds": [
     {
@@ -10,13 +9,6 @@
       "config": {
         "maxLambdaSize": "60mb",
         "runtime": "python3.14"
-      }
-    },
-    {
-      "src": "build_files.sh",
-      "use": "@vercel/static-build",
-      "config": {
-        "distDir": "staticfiles"
       }
     }
   ],

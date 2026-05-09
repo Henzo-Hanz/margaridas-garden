@@ -22,6 +22,10 @@ import os
 # para facilitar a identificação e resolução de problemas.
 from utils.error_collector import error_collector
 
+# importando dj_database_url para facilitar a configuração do banco de dados em produção
+import dj_database_url
+
+
 # Carrega variáveis de ambiente do arquivo .env na raiz do projeto
 # Especificando o caminho explicitamente para evitar problemas
 env_path = Path(__file__).resolve().parent.parent / '.env'
@@ -43,7 +47,7 @@ SECRET_KEY = os.getenv('SECRET_KEY',"kfjerifhaerpofhroiuhfjnfkejnfkljdenfkçrnjr
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '.vercel.app').split(',')
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '[".vercel.app"]').strip('[]').replace('"', '').split(',') if not DEBUG else ['.vercel.app', 'localhost', '127.0.0.1']
 
 
 # Application definition
@@ -147,7 +151,7 @@ WSGI_APPLICATION = 'Rebuild.wsgi.application'
 
 #configs para prod
 
-import dj_database_url
+
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
