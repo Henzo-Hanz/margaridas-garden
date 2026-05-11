@@ -1,6 +1,5 @@
 from django.core.mail import send_mail
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
 from Rebuild import settings
 
 from .error_collector import error_collector

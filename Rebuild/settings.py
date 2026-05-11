@@ -108,6 +108,9 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # social auth
     'social_django.middleware.SocialAuthExceptionMiddleware',
+
+    #midleware personalizado
+    'utils.midlewares.ServerStartMiddleware'
     
 ]
 
@@ -141,41 +144,41 @@ WSGI_APPLICATION = 'Rebuild.wsgi.application'
 
 
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
 
 
 #configs para prod
 
 
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+# DATABASE_URL = os.getenv("DATABASE_URL")
 
-if DATABASE_URL:
-    DATABASES = {
-        "default": dj_database_url.parse(
-            DATABASE_URL,
-            conn_max_age=600,
-            ssl_require=True,
-        )
-    }
-else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.getenv("DB_NAME", "margaridas_garden_database"),
-            "USER": os.getenv("DB_USER", "postgres"),
-            "PASSWORD": os.getenv("DB_PASSWORD", "1234567"),
-            "HOST": os.getenv("DB_HOST", "localhost"),
-            "PORT": os.getenv("DB_PORT", "5432"),
-            "OPTIONS": {"sslmode": "require"},
-            "CONN_MAX_AGE": 600,
-        }
-    }
+# if DATABASE_URL:
+#     DATABASES = {
+#         "default": dj_database_url.parse(
+#             DATABASE_URL,
+#             conn_max_age=600,
+#             ssl_require=True,
+#         )
+#     }
+# else:
+#     DATABASES = {
+#         "default": {
+#             "ENGINE": "django.db.backends.postgresql",
+#             "NAME": os.getenv("DB_NAME", "margaridas_garden_database"),
+#             "USER": os.getenv("DB_USER", "postgres"),
+#             "PASSWORD": os.getenv("DB_PASSWORD", "1234567"),
+#             "HOST": os.getenv("DB_HOST", "localhost"),
+#             "PORT": os.getenv("DB_PORT", "5432"),
+#             "OPTIONS": {"sslmode": "require"},
+#             "CONN_MAX_AGE": 600,
+#         }
+#     }
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
@@ -246,10 +249,10 @@ EMAIL_ADMIN = os.getenv('EMAIL_ADMIN')  # e-mail do administrador para receber n
 
 # backend de autenticação, que habilita apenas os que estão devidamente configurados
 AUTHENTICATION_BACKENDS = [
-   'social_core.backends.facebook.FacebookOAuth2',
    'social_core.backends.google.GoogleOAuth2',
-   'social_core.backends.discord.DiscordOAuth2',
    'social_core.backends.github.GithubOAuth2',
+   'social_core.backends.steam.SteamOpenId',
+   'social_core.backends.discord.DiscordOAuth2',
    'django.contrib.auth.backends.ModelBackend',
 ]
 
@@ -271,10 +274,11 @@ SOCIAL_AUTH_RAISE_EXCEPTIONS = False
 SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = os.getenv('SOCIAL_AUTH_GOOGLE_OAUTH2_KEY')
 SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = os.getenv('SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET')
 
-# facebook auth
+# steam auth
 
-SOCIAL_AUTH_FACEBOOK_KEY = os.getenv('SOCIAL_AUTH_FACEBOOK_KEY')
-SOCIAL_AUTH_FACEBOOK_SECRET = os.getenv('SOCIAL_AUTH_FACEBOOK_SECRET')
+SOCIAL_AUTH_STEAM_KEY = os.getenv('SOCIAL_AUTH_STEAM_KEY')
+
+SOCIAL_AUTH_STEAM_EXTRA_DATA = ['player']
 
 # github auth
 
@@ -300,24 +304,6 @@ SOCIAL_AUTH_DISCORD_OAUTH2_SCOPE = [
 ]
 
 
-
-# configurações do facebook
-# facebook scope -> define quais dados serão solicitados a api e o que ira ser usado pelo app
-SOCIAL_AUTH_FACEBOOK_OAUTH2_SCOPE = ['email', 'public_profile','user_link']
-SOCIAL_AUTH_RAISE_EXCEPTIONS = False
-SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGIN_ERROR_URL = '/login/'
-SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGIN_REDIRECT_URL = '/dashboard/'
-SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGOUT_URL = '/logout/'
-SOCIAL_AUTH_FACEBOOK_OAUTH2_LOGOUT_REDIRECT_URL = '/index/'
-
-SOCIAL_AUTH_FACEBOOK_OAUTH2_PROFILE_EXTRA_PARAMS = {
-    'fields': 'id,name,email,picture.type(large),link'
-} 
-# facebook extra data -> define quais dados serão usados pelo app
-SOCIAL_AUTH_FACEBOOK_OAUTH2_EXTRA_DATA = [
-    ('user_link', 'profile_url'),
-    ('picture', 'picture'),
-]
 
 # logs for email feature and error collection
 LOGGING = {

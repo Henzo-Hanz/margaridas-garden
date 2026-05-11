@@ -23,5 +23,5 @@ application = get_wsgi_application()
 
 # Necessário para a Vercel identificar o app WSGI corretamente
 app = application
-django.setup()
+
 init_admin_email()

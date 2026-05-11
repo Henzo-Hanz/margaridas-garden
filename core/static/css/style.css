@@ -625,7 +625,6 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   .social-login-btn {
     width: auto;
     height: 4em;
-    padding: 1rem 0.375rem;
     border: 1px solid #ddd;
     border-radius: 50%;
     background: white;
@@ -653,9 +652,14 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   width: 3em;
 }
 
+button#google-login {
+    width: 4.25em;
+    padding: 1em 0em;
+}
+
 #google-login img {
-    height: auto;
-    margin: 0.25em 0.27em;
+    height: 2.5em;
+    width: auto;
 }
 
 #github-login img {
@@ -673,12 +677,12 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
     alignment-baseline: middle;
 }
 
-#facebook-login img {
+#steam-login img {
     height: 3em;
     width: 3em;
 }
 
-button#facebook-login {
+button#steam-login {
     padding: 2em 0.6em;
 }
 
