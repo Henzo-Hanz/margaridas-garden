@@ -5,7 +5,6 @@ WSGI config for Rebuild project.
 import os
 import sys
 from django.core.wsgi import get_wsgi_application
-import django
 from utils.email_admin import init_admin_email
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -24,4 +23,3 @@ application = get_wsgi_application()
 # Necessário para a Vercel identificar o app WSGI corretamente
 app = application
 
-init_admin_email()

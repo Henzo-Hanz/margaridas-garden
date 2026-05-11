@@ -345,7 +345,10 @@ warnings.filterwarnings(
 HONEYPOT_FIELD_NAME = 'botfield'  
 HONEYPOT_VALUE = ''  # Campo vazio por padrão
 
-BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{ALLOWED_HOSTS[0]}' if ALLOWED_HOSTS else ''
+
+BASE_DOMAIN = "localhost" if DEBUG else os.getenv('BASE_DOMAIN','localhost')
+BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{BASE_DOMAIN}{ALLOWED_HOSTS[0]}' if ALLOWED_HOSTS else ''
+
 # Security settings for production
 
 # Redireciona HTTP para HTTPS (recomendo habilitar em produção) 

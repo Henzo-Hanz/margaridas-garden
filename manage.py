@@ -18,10 +18,7 @@ def main():
             "forget to activate a virtual environment?"
         ) from exc
     if len(sys.argv) > 1 and sys.argv[1] == 'runserver':
-        from utils.email_admin import init_admin_email
-        #undo in prod 
-        init_admin_email()
-    execute_from_command_line(sys.argv)
+        execute_from_command_line(sys.argv)
 
 
 if __name__ == '__main__':
