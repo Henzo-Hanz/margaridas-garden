@@ -43,6 +43,8 @@ SECRET_KEY = env.str('SECRET_KEY')
 DEBUG = env('DEBUG')
 
 ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1'])
+print("ALLOWED_HOSTS:", ALLOWED_HOSTS)  # Debug: Verificar os hosts permitidos
+print(ALLOWED_HOSTS[0])
 
 
 # Application definition
@@ -105,7 +107,7 @@ MIDDLEWARE = [
     'social_django.middleware.SocialAuthExceptionMiddleware',
 
     #midleware personalizado
-    #'utils.midlewares.ServerStartMiddleware'
+    'utils.midlewares.ServerStartMiddleware'
     
 ]
 
@@ -335,9 +337,10 @@ HONEYPOT_VALUE = ''  # Campo vazio por padrão
 
 
 BASE_DOMAIN = "localhost" if DEBUG else env.str('BASE_DOMAIN','localhost')
-BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{BASE_DOMAIN}{ALLOWED_HOSTS[0]}' if ALLOWED_HOSTS else ''
-
-# Security settings for production
+BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{BASE_DOMAIN}{ALLOWED_HOSTS[0]}' if BASE_DOMAIN else ''
+print("BASE_URL:", BASE_URL)  # Debug: Verificar a URL base da aplicação
+print(BASE_DOMAIN)
+# Security settings for production  
 
 # Redireciona HTTP para HTTPS (recomendo habilitar em produção) 
 #(em caso de deploy na vercel, manter false, pois a vercel já lida com isso)

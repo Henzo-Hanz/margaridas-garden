@@ -30,25 +30,14 @@ def init_admin_email():
         f"modo Debug: {settings.DEBUG}.\n\n"
         f"Link to index: {settings.BASE_URL}\n\n"
         f"Link protegido para admin: {settings.BASE_URL}/{urls.Safe_url}\n\n"
-        f"=== ERROS REGISTRADOS ===\n"
-        f"{erros_formatados}"
+        
     )
     assunto = "Status do Server"
     
                 
     enviar_email_generico(assunto, mensagem)
 
-def enviar_erros_admin():
-    """Envia apenas os erros acumulados e limpa o coletor."""
-    if not error_collector.get_errors():
-        return  # não envia e-mail se não houver erros
 
-    mensagem = (
-        f"=== ERROS DO SERVIDOR ===\n\n"
-        f"{error_collector.format_for_email()}"
-    )
-
-    enviar_email_generico("⚠️ Erros no Servidor", mensagem)
     
     # se algum dia for necessário limpar, função ja implemnentada no coletor
     # error_collector.clear()  # 
