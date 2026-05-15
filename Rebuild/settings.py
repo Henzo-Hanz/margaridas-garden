@@ -18,6 +18,9 @@ from environ import environ
 import os
 
 
+# No settings.py, adicione temporariamente para debug:
+
+
 env = environ.Env(
     DEBUG=(bool, False)
 )
@@ -28,6 +31,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Carrega variáveis de ambiente do arquivo .env na raiz do projeto
 # Especificando o caminho explicitamente para evitar problemas
 env.read_env(os.path.join(BASE_DIR, '.env'))
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
@@ -176,7 +180,14 @@ DATABASES = {
     'default': env.db('DATABASE_URL', default='sqlite:///db.sqlite3')
 } # Configura o banco de dados a partir da variável de ambiente DATABASE_URL
 
+DATABASES['default']['ENGINE'] = 'django.db.backends.postgresql'
+DATABASES['default']['PORT'] = DATABASES['default'].get('PORT') or '5432'
+DATABASES['default']['OPTIONS'] = {'sslmode': 'require'}
 
+
+
+# import django
+# print("DB CONFIG:", django.conf.settings.DATABASES)
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
