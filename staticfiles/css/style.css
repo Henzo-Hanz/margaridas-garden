@@ -83,6 +83,28 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 */
 
 
+.profile-photo img{
+    width: 60px;
+    height: auto;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 107, 180, 0.15);
+    overflow: hidden;
+    overflow-block: hidden;
+    align-items: center;
+
+}
+
+.profile-photo{
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover; 
+    border: 2px solid rgba(255, 107, 180, 0.15);
+    position: absolute;
+    right: 8em;
+}
+
 .modal-overlay-garden {
   display: none;
   position: fixed;

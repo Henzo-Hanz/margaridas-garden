@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Margarida's Treasury - Gerenciador de Finanças{% endblock %} 
 {% block content %}
 <div class="treasury-container">
@@ -9,6 +10,9 @@
     <h1 style="margin: 0 2em; color: var(--text-dark); font-weight: 600 ">
       💎 Margarida's Treasury
     </h1>
+    <div class="Profile-photo">
+    <img src="{% static 'img/profile_default.png' %}" alt="Foto de Perfil">
+    </div>
     <button class="btn-back" onclick="logout()">Sair</button>
     </div>
 

@@ -43,8 +43,7 @@ SECRET_KEY = env.str('SECRET_KEY')
 DEBUG = env('DEBUG')
 
 ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1'])
-print("ALLOWED_HOSTS:", ALLOWED_HOSTS)  # Debug: Verificar os hosts permitidos
-print(ALLOWED_HOSTS[0])
+
 
 
 # Application definition
@@ -107,7 +106,7 @@ MIDDLEWARE = [
     'social_django.middleware.SocialAuthExceptionMiddleware',
 
     #midleware personalizado
-    'utils.midlewares.ServerStartMiddleware'
+    #'utils.midlewares.ServerStartMiddleware'
     
 ]
 
@@ -139,52 +138,21 @@ WSGI_APPLICATION = 'Rebuild.wsgi.application'
 
 
 
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
 
 
 # DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
+#     'default': env.db('DATABASE_URL', default='sqlite:///db.sqlite3')
+# } # Configura o banco de dados a partir da variável de ambiente DATABASE_URL
 
-
-#configs para prod
-
-
-
-# DATABASE_URL = os.getenv("DATABASE_URL")
-
-# if DATABASE_URL:
-#     DATABASES = {
-#         "default": dj_database_url.parse(
-#             DATABASE_URL,
-#             conn_max_age=600,
-#             ssl_require=True,
-#         )
-#     }
-# else:
-#     DATABASES = {
-#         "default": {
-#             "ENGINE": "django.db.backends.postgresql",
-#             "NAME": os.getenv("DB_NAME", "margaridas_garden_database"),
-#             "USER": os.getenv("DB_USER", "postgres"),
-#             "PASSWORD": os.getenv("DB_PASSWORD", "1234567"),
-#             "HOST": os.getenv("DB_HOST", "localhost"),
-#             "PORT": os.getenv("DB_PORT", "5432"),
-#             "OPTIONS": {"sslmode": "require"},
-#             "CONN_MAX_AGE": 600,
-#         }
-#     }
-
-
-DATABASES = {
-    'default': env.db('DATABASE_URL', default='sqlite:///db.sqlite3')
-} # Configura o banco de dados a partir da variável de ambiente DATABASE_URL
-
-DATABASES['default']['ENGINE'] = 'django.db.backends.postgresql'
-DATABASES['default']['PORT'] = DATABASES['default'].get('PORT') or '5432'
-DATABASES['default']['OPTIONS'] = {'sslmode': 'require'}
+# DATABASES['default']['ENGINE'] = 'django.db.backends.postgresql'
+# DATABASES['default']['PORT'] = DATABASES['default'].get('PORT') or '5432'
+# DATABASES['default']['OPTIONS'] = {'sslmode': 'require'}
 
 
 
@@ -222,7 +190,6 @@ TIME_ZONE = 'America/Sao_Paulo'
 
 TIME_NOW = datetime.now().strftime("%d/%m/%Y às %H:%M")
 USE_I18N = True
-
 USE_TZ = True
 
 
@@ -338,8 +305,7 @@ HONEYPOT_VALUE = ''  # Campo vazio por padrão
 
 BASE_DOMAIN = "localhost" if DEBUG else env.str('BASE_DOMAIN','localhost')
 BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{BASE_DOMAIN}{ALLOWED_HOSTS[0]}' if BASE_DOMAIN else ''
-print("BASE_URL:", BASE_URL)  # Debug: Verificar a URL base da aplicação
-print(BASE_DOMAIN)
+
 # Security settings for production  
 
 # Redireciona HTTP para HTTPS (recomendo habilitar em produção) 
