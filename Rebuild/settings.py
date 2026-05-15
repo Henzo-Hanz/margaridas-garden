@@ -14,40 +14,31 @@ from datetime import datetime
 
 #imports padrão do django e carregando .env
 from pathlib import Path
-from dotenv import load_dotenv
+from environ import environ
 import os
 
-# coleta os erros para enviar por email ao admin, 
-# caso haja algum erro no startup ou durante a execução do servidor,
-# para facilitar a identificação e resolução de problemas.
-from utils.error_collector import error_collector
 
-# importando dj_database_url para facilitar a configuração do banco de dados em produção
-import dj_database_url
-
-
-# Carrega variáveis de ambiente do arquivo .env na raiz do projeto
-# Especificando o caminho explicitamente para evitar problemas
-env_path = Path(__file__).resolve().parent.parent / '.env'
-if env_path.exists():
-    from dotenv import load_dotenv
-    load_dotenv(env_path)
+env = environ.Env(
+    DEBUG=(bool, False)
+)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Carrega variáveis de ambiente do arquivo .env na raiz do projeto
+# Especificando o caminho explicitamente para evitar problemas
+env.read_env(os.path.join(BASE_DIR, '.env'))
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY',"kfjerifhaerpofhroiuhfjnfkejnfkljdenfkçrnjrvpafioj")
+SECRET_KEY = env.str('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'False') == 'True'
+DEBUG = env('DEBUG')
 
-
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '[".vercel.app"]').strip('[]').replace('"', '').split(',') if not DEBUG else ['.vercel.app', 'localhost', '127.0.0.1']
+ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1'])
 
 
 # Application definition
@@ -110,7 +101,7 @@ MIDDLEWARE = [
     'social_django.middleware.SocialAuthExceptionMiddleware',
 
     #midleware personalizado
-    'utils.midlewares.ServerStartMiddleware'
+    #'utils.midlewares.ServerStartMiddleware'
     
 ]
 
@@ -144,12 +135,12 @@ WSGI_APPLICATION = 'Rebuild.wsgi.application'
 
 
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'db.sqlite3',
+#     }
+# }
 
 
 #configs para prod
@@ -179,6 +170,13 @@ DATABASES = {
 #             "CONN_MAX_AGE": 600,
 #         }
 #     }
+
+
+DATABASES = {
+    'default': env.db('DATABASE_URL', default='sqlite:///db.sqlite3')
+} # Configura o banco de dados a partir da variável de ambiente DATABASE_URL
+
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
@@ -239,13 +237,13 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')  
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
+EMAIL_HOST_USER = env.str('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = env.str('EMAIL_HOST_PASSWORD')
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
-EMAIL_ADMIN = os.getenv('EMAIL_ADMIN')  # e-mail do administrador para receber notificações
+EMAIL_ADMIN = env.str('EMAIL_ADMIN')  # e-mail do administrador para receber notificações
 
-#EMAIL_COPY_1 = os.getenv('EMAIL_COPY_1')  # e-mail em cópia (opcional)
-#EMAIL_COPY_2 = os.getenv('EMAIL_COPY_2')  # e-mail em cópia (opcional)
+#EMAIL_COPY_1 = env.str('EMAIL_COPY_1')  # e-mail em cópia (opcional)
+#EMAIL_COPY_2 = env.str('EMAIL_COPY_2')  # e-mail em cópia (opcional)
 
 # backend de autenticação, que habilita apenas os que estão devidamente configurados
 AUTHENTICATION_BACKENDS = [
@@ -271,19 +269,19 @@ SOCIAL_AUTH_RAISE_EXCEPTIONS = False
 
 # google auth
 
-SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = os.getenv('SOCIAL_AUTH_GOOGLE_OAUTH2_KEY')
-SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = os.getenv('SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET')
+SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = env.str('SOCIAL_AUTH_GOOGLE_OAUTH2_KEY')
+SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = env.str('SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET')
 
 # steam auth
 
-SOCIAL_AUTH_STEAM_KEY = os.getenv('SOCIAL_AUTH_STEAM_KEY')
+SOCIAL_AUTH_STEAM_KEY = env.str('SOCIAL_AUTH_STEAM_KEY')
 
 SOCIAL_AUTH_STEAM_EXTRA_DATA = ['player']
 
 # github auth
 
-SOCIAL_AUTH_GITHUB_KEY = os.getenv('SOCIAL_AUTH_GITHUB_KEY')
-SOCIAL_AUTH_GITHUB_SECRET = os.getenv('SOCIAL_AUTH_GITHUB_SECRET')
+SOCIAL_AUTH_GITHUB_KEY = env.str('SOCIAL_AUTH_GITHUB_KEY')
+SOCIAL_AUTH_GITHUB_SECRET = env.str('SOCIAL_AUTH_GITHUB_SECRET')
 
 # github scope -> define quais dados serão solicitados a api e o que ira ser usado pelo app
 SOCIAL_AUTH_GITHUB_SCOPE = [
@@ -293,8 +291,8 @@ SOCIAL_AUTH_GITHUB_SCOPE = [
 
 # Discord Auth
 
-SOCIAL_AUTH_DISCORD_KEY = os.getenv('SOCIAL_AUTH_DISCORD_KEY')
-SOCIAL_AUTH_DISCORD_SECRET = os.getenv('SOCIAL_AUTH_DISCORD_SECRET')
+SOCIAL_AUTH_DISCORD_KEY = env.str('SOCIAL_AUTH_DISCORD_KEY')
+SOCIAL_AUTH_DISCORD_SECRET = env.str('SOCIAL_AUTH_DISCORD_SECRET')
 
 # discord scope -> define quais dados serão solicitados a api e o que ira ser usado pelo app
 SOCIAL_AUTH_DISCORD_OAUTH2_SCOPE = [
@@ -305,27 +303,6 @@ SOCIAL_AUTH_DISCORD_OAUTH2_SCOPE = [
 
 
 
-# logs for email feature and error collection
-LOGGING = {
-    'version': 1,
-    'disable_existing_loggers': False,
-    'handlers': {
-        'console': {
-            'class': 'logging.StreamHandler',  # continua logando no terminal
-        },
-        'error_collector': {
-            '()': lambda: error_collector,  # usa a instância global
-            'level': 'ERROR',
-        },
-    },
-    'loggers': {
-        'django.request': {
-            'handlers': ['console', 'error_collector'],
-            'level': 'ERROR',
-            'propagate': False,
-        },
-    },
-}
 
 # explanation for security settings:
 
@@ -346,7 +323,7 @@ HONEYPOT_FIELD_NAME = 'botfield'
 HONEYPOT_VALUE = ''  # Campo vazio por padrão
 
 
-BASE_DOMAIN = "localhost" if DEBUG else os.getenv('BASE_DOMAIN','localhost')
+BASE_DOMAIN = "localhost" if DEBUG else env.str('BASE_DOMAIN','localhost')
 BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{BASE_DOMAIN}{ALLOWED_HOSTS[0]}' if ALLOWED_HOSTS else ''
 
 # Security settings for production
