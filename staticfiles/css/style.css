@@ -1554,18 +1554,6 @@ button#discord-login {
       box-shadow: 0 4px 12px var(--shadow);
     }
 
-    .item-info h4 {
-      color: var(--text-dark);
-      font-size: 1.1rem;
-      margin-bottom: 0.25rem;
-      font-weight: 600;
-    }
-
-    .item-info p {
-      color: #888;
-      font-size: 0.85rem;
-      margin: 0.25rem 0;
-    }
 
     .item-value {
       font-size: 1.5rem;
@@ -2039,11 +2027,13 @@ button#discord-login {
     font-weight: 600;
   }
 
-  .item-info p {
-    color: #888;
-    font-size: 0.85rem;
-    margin: 0.25rem 0;
-  }
+    .item-info p {
+      color: #888;
+      font-size: 0.85rem;
+      margin: 0.25rem 0;
+      word-break: break-word;
+      overflow-wrap: break-word;
+    }
 
   .item-value {
     font-size: 1.5rem;
