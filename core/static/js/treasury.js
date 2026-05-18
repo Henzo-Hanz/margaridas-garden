@@ -1,3 +1,9 @@
+    function mostrar_menu(){
+    const menu = document.querySelector('.profile-menu');
+    menu.classList.toggle('hidden');
+    }
+    
+    
     // Gerenciar state dos modais de gráficos
     let chartModalState = {
       methodChart: { clonedCanvas: null },

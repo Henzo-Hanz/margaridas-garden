@@ -10,8 +10,17 @@
     <h1 style="margin: 0 2em; color: var(--text-dark); font-weight: 600 ">
       💎 Margarida's Treasury
     </h1>
-    <div class="Profile-photo">
-    <img src="{% static 'img/profile_default.png' %}" alt="Foto de Perfil">
+    <div class="profile-photo">
+    <img src="{% static 'img/profile_default.png' %}" alt="Foto de Perfil" onclick="mostrar_menu()">
+    </div>
+    <div class="profile-menu hidden">
+      <select name="redirects" onclick="mostrar_menu()">
+        <option value="profile">Meu Perfil</option>
+        <option value="settings">Configurações</option>
+        <option value="help">Ajuda</option>
+        <option value="themes">Temas</option>
+        <option value="logout" onclick="logout()">Sair</option>
+      </select>
     </div>
     <button class="btn-back" onclick="logout()">Sair</button>
     </div>

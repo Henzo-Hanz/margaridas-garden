@@ -17,7 +17,7 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 
   .modal {
     top: 0;
-    left: 0;
+    left: 0
     right: 0;
     bottom: 0;
     font-family: "Nunito",sans-serif;
@@ -88,21 +88,64 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
     height: auto;
     border-radius: 50%;
     object-fit: cover;
-    border: 2px solid rgba(255, 107, 180, 0.15);
+    border: 2px solid var(--grass-green);
     overflow: hidden;
     overflow-block: hidden;
     align-items: center;
+    cursor: pointer;
+}
 
+.profile-photo img:hover {
+    border-color: var(--grass-dark);
+    box-shadow: 0 4px 12px rgba(255, 105, 180, 0.3);
+    background-color: rgba(51, 51, 51,0.3);
+    transform: translateY(-2px);
 }
 
 .profile-photo{
-    width: 60px;
+    width: auto;
     height: 60px;
     border-radius: 50%;
     object-fit: cover; 
-    border: 2px solid rgba(255, 107, 180, 0.15);
     position: absolute;
     right: 8em;
+}
+
+.profile-menu{
+    position: absolute;
+    right: 1em;
+    top: 2em;
+    background: white;
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    z-index: 3000;
+}
+
+.profile-menu select {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: bolder;
+    padding: 1.5em 8em;
+    border-radius: 0.5rem;
+    border: 0.15rem solid var(--grass-green);
+}
+
+.profile-menu select:hover {
+    border-color: var(--grass-dark);
+    box-shadow: 0 4px 12px rgba(95, 221, 77, 0.3);
+    background-color: rgba(95, 221, 77, 0.1);
+}
+
+.profile-menu select option {
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+}
+
+.profile-menu select:onfocus {
+    border-color: var(--grass-dark);
+    box-shadow: 0 4px 12px rgba(95, 221, 77, 0.3);
+    background-color: rgba(95, 221, 77, 0.1);
+    outline: none;
 }
 
 .modal-overlay-garden {
