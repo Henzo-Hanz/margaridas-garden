@@ -1,7 +1,7 @@
 from django.core.mail import send_mail
 from django.conf import settings
 from Rebuild import settings
-import logging
+
 
 
 
@@ -24,7 +24,6 @@ def enviar_email_generico(assunto, mensagem, destinatarios=None):
 def init_admin_email():
     from Rebuild import urls
     """Função para enviar um e-mail de teste ao administrador e retornar status e rotas protegidas do servidor."""
-    erros_formatados = error_collector.format_for_email()
 
     mensagem = (
         f"O servidor foi iniciado às {settings.TIME_NOW} \n\n"
@@ -39,5 +38,3 @@ def init_admin_email():
     enviar_email_generico(assunto, mensagem)
 
 
-    # se algum dia for necessário limpar, função ja implemnentada no coletor
-    # error_collector.clear()  # 
