@@ -10,7 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 #importado para definir o uptime do servidor
-from datetime import datetime
+from django.utils import timezone
 
 #imports padrão do django e carregando .env
 from pathlib import Path
@@ -106,7 +106,7 @@ MIDDLEWARE = [
     'social_django.middleware.SocialAuthExceptionMiddleware',
 
     #midleware personalizado
-    #'utils.midlewares.ServerStartMiddleware'
+    'utils.midlewares.ErrorNotificationMiddleware'
     
 ]
 
@@ -188,7 +188,7 @@ LANGUAGE_CODE = 'pt-br'
 
 TIME_ZONE = 'America/Sao_Paulo'
 
-TIME_NOW = datetime.now().strftime("%d/%m/%Y às %H:%M")
+TIME_NOW= timezone.now().strftime("%d/%m/%Y às %H:%M")
 USE_I18N = True
 USE_TZ = True
 
@@ -299,12 +299,35 @@ warnings.filterwarnings(
     category=UserWarning,
 )
 
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",  # stdout/stderr → Vercel captura
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "WARNING",  # WARNING, ERROR, CRITICAL vão pro log da Vercel
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+    },
+}
+
+
 HONEYPOT_FIELD_NAME = 'botfield'  
 HONEYPOT_VALUE = ''  # Campo vazio por padrão
 
 
 BASE_DOMAIN = "localhost" if DEBUG else env.str('BASE_DOMAIN','localhost')
-BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{BASE_DOMAIN}{ALLOWED_HOSTS[0]}' if BASE_DOMAIN else ''
+BASE_URL = 'http://localhost:8000' if DEBUG else f'https://{BASE_DOMAIN[0]}{ALLOWED_HOSTS[0]}' if BASE_DOMAIN else ''
 
 # Security settings for production  
 

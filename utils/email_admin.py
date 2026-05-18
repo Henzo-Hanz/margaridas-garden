@@ -1,8 +1,9 @@
 from django.core.mail import send_mail
 from django.conf import settings
 from Rebuild import settings
+import logging
 
-from .error_collector import error_collector
+
 
 def enviar_email_generico(assunto, mensagem, destinatarios=None):
     """Função genérica para enviar e-mails."""
@@ -38,6 +39,5 @@ def init_admin_email():
     enviar_email_generico(assunto, mensagem)
 
 
-    
     # se algum dia for necessário limpar, função ja implemnentada no coletor
     # error_collector.clear()  # 

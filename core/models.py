@@ -75,3 +75,16 @@ class Credential(models.Model):
 
     def __str__(self):
         return f"{self.service_name} ({self.username})"
+
+# class responsável por guardar o status de deploy do provedor, pois, sem essa info
+# alguns provedores serverless podem fazer o envio de init admin a cada requisição 
+
+class SiteConfig(models.Model):
+    chave = models.CharField(max_length=100, unique=True)
+    valor = models.TextField()
+
+    class Meta:
+        verbose_name = "Configuração do Site"
+
+    def __str__(self):
+        return f"{self.chave}: {self.valor}"
