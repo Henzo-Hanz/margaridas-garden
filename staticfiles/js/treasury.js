@@ -1,3 +1,53 @@
+    function closeProfileMenu() {
+      const menu = document.querySelector(".profile-menu");
+      const trigger = document.querySelector(".profile-photo");
+      if (!menu) return;
+
+      menu.classList.add("hidden");
+      if (trigger) {
+        trigger.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    function mostrar_menu(event) {
+      if (event) {
+        event.stopPropagation();
+      }
+
+      const menu = document.querySelector(".profile-menu");
+      const trigger = document.querySelector(".profile-photo");
+      if (!menu) return;
+
+      const isOpen = menu.classList.toggle("hidden") === false;
+      if (trigger) {
+        trigger.setAttribute("aria-expanded", String(isOpen));
+      }
+    }
+
+    function initProfileMenu() {
+      document.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element) || !event.target.closest(".profile-actions")) {
+          closeProfileMenu();
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeProfileMenu();
+        }
+      });
+
+      document.querySelectorAll(".profile-menu-item[role='menuitem']").forEach((item) => {
+        item.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            event.currentTarget.click();
+          }
+        });
+      });
+    }
+    
+    
     // Gerenciar state dos modais de gráficos
     let chartModalState = {
       methodChart: { clonedCanvas: null },
@@ -136,6 +186,7 @@
 
     // Carregar dados ao iniciar
     async function init() {
+      initProfileMenu();
       document.getElementById("expense-date").value = getTodayDate();
       document.getElementById("income-date").value = getTodayDate();
       await loadExpenses();
@@ -179,7 +230,17 @@
         .querySelectorAll(".tab-btn")
         .forEach((el) => el.classList.remove("active"));
       document.getElementById(tabName + "-tab").classList.add("active");
-      event.target.classList.add("active");
+
+      const tabButton = Array.from(document.querySelectorAll(".tab-buttons .tab-btn")).find((button) => {
+        const action = button.getAttribute("onclick") || "";
+        return action.includes(`'${tabName}'`) || action.includes(`"${tabName}"`);
+      });
+
+      if (tabButton) {
+        tabButton.classList.add("active");
+      } else if (event && event.target.classList.contains("tab-btn")) {
+        event.target.classList.add("active");
+      }
 
       if (tabName === "analytics") {
         setTimeout(() => {
@@ -221,14 +282,14 @@
       list.innerHTML = expenses
         .map(
           (exp) => `
-      <div class="item-card">
+      <div class="item-card expense-card">
         <div class="item-info">
           <h4>${exp.name}</h4>
-          <p>📅 ${formatDate(exp.date)}</p>
-          <p>💳 ${getMethodLabel(exp.method)}</p>
-          ${exp.notes ? `<p>📝 ${exp.notes}</p>` : ""}
+          <p class="item-detail">📅 ${formatDate(exp.date)}</p>
+          <p class="item-detail">💳 ${getMethodLabel(exp.method)}</p>
+          ${exp.notes ? `<p class="item-detail item-notes">📝 ${exp.notes}</p>` : ""}
         </div>
-        <div style="display: flex; align-items: center; gap: 1rem;">
+        <div class="item-controls">
           <div class="item-value">${formatCurrency(exp.value)}</div>
           <div class="item-actions">
             <button class="btn-icon" onclick="editExpense(${exp.id})">✏️</button>
@@ -341,14 +402,14 @@
       list.innerHTML = incomes
         .map(
           (inc) => `
-      <div class="item-card" style="border-left-color: var(--flower-yellow);">
+      <div class="item-card income-card">
         <div class="item-info">
           <h4>${inc.name}</h4>
-          <p>📅 ${formatDate(inc.date)}</p>
-          ${inc.notes ? `<p>📝 ${inc.notes}</p>` : ""}
+          <p class="item-detail">📅 ${formatDate(inc.date)}</p>
+          ${inc.notes ? `<p class="item-detail item-notes">📝 ${inc.notes}</p>` : ""}
         </div>
-        <div style="display: flex; align-items: center; gap: 1rem;">
-          <div class="item-value" style="color: var(--flower-yellow);">${formatCurrency(inc.value)}</div>
+        <div class="item-controls">
+          <div class="item-value income-value">${formatCurrency(inc.value)}</div>
           <div class="item-actions">
             <button class="btn-icon" onclick="editIncome(${inc.id})">✏️</button>
             <button class="btn-icon delete" onclick="deleteIncome(${inc.id})">🗑️</button>

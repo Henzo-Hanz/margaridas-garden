@@ -17,7 +17,7 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 
   .modal {
     top: 0;
-    left: 0;
+    left: 0
     right: 0;
     bottom: 0;
     font-family: "Nunito",sans-serif;
@@ -83,27 +83,147 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 */
 
 
-.profile-photo img{
-    width: 60px;
-    height: auto;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid rgba(255, 107, 180, 0.15);
-    overflow: hidden;
-    overflow-block: hidden;
+.profile-actions {
+    position: relative;
+    display: flex;
     align-items: center;
-
 }
 
-.profile-photo{
+.profile-photo {
     width: 60px;
     height: 60px;
+    min-width: 60px;
+    min-height: 60px;
+    padding: 0;
     border-radius: 50%;
-    object-fit: cover; 
-    border: 2px solid rgba(255, 107, 180, 0.15);
-    position: absolute;
-    right: 8em;
+    border: 2px solid var(--grass-green);
+    background: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
 }
+
+.profile-photo img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+.profile-photo:hover,
+.profile-photo:focus-visible {
+    border-color: var(--grass-dark);
+    box-shadow: 0 4px 12px rgba(255, 105, 180, 0.3);
+    transform: translateY(-2px);
+    outline: none;
+}
+
+.profile-menu {
+    position: absolute;
+    right: -6rem;
+    top: calc(100% + 0.75rem);
+    width: min(20rem, calc(100vw - 2rem));
+    background: white;
+    border: 1px solid rgba(74, 74, 74, 0.14);
+    border-radius: 0.5rem;
+    box-shadow: 0 18px 44px rgba(45, 45, 65, 0.16);
+    z-index: 3000;
+    overflow: hidden;
+}
+
+.profile-menu-header {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem;
+    border-bottom: 1px solid rgba(74, 74, 74, 0.14);
+}
+
+.profile-menu-avatar {
+    width: 3.9rem;
+    height: 3.9rem;
+    border-radius: 50%;
+    background: #171822;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    font-family: "Nunito", sans-serif;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0;
+}
+
+.profile-menu-user {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.profile-menu-user strong,
+.profile-menu-user span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.profile-menu-user strong {
+    color: #232333;
+    font-family: "Nunito", sans-serif;
+    font-size: 0.98rem;
+    font-weight: 800;
+}
+
+.profile-menu-user span {
+    color: #6b6f80;
+    font-family: "Nunito", sans-serif;
+    font-size: 0.82rem;
+}
+
+.profile-menu-section {
+    padding: 0.45rem 0;
+    border-bottom: 1px solid rgba(74, 74, 74, 0.14);
+}
+
+.profile-menu-section:last-child {
+    border-bottom: 0;
+}
+
+.profile-menu-item {
+    color: #3f4254;
+    font-family: "Nunito", sans-serif;
+    font-size: 0.94rem;
+    font-weight: 600;
+    padding: 0.72rem 1rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.profile-menu-item:hover,
+.profile-menu-item:focus-visible {
+    background: rgba(95, 221, 77, 0.12);
+    color: var(--grass-dark);
+    outline: none;
+}
+
+.profile-menu-item-danger {
+    color: #c93b3b;
+}
+
+.profile-menu-item-danger:hover,
+.profile-menu-item-danger:focus-visible {
+    background: #fff0f0;
+    color: #a92727;
+}
+
+
+
+/* transition: opacity 0.7s ease, padding 0.3s linear; */
 
 .modal-overlay-garden {
   display: none;
@@ -231,24 +351,24 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   .nuvem::before {
         content: '';
         position: absolute;
-        width:  calc(var(--w, 160px) * 0.52);
-        height: calc(var(--w, 160px) * 0.52);
+        width: 52%;
+        height: 160%;
         border-radius: 50%;
         background: radial-gradient(circle at 40% 40%, #fff 55%, #ddf0fa 100%);
-        top:  calc(-1 * var(--w, 160px) * 0.28);
-        left: calc(var(--w, 160px) * 0.12);
+        top: -86%;
+        left: 12%;
       }
 
       /* ── Bolha menor (centro-direita) ─────────────────────── */
       .nuvem::after {
         content: '';
         position: absolute;
-        width:  calc(var(--w, 160px) * 0.36);
-        height: calc(var(--w, 160px) * 0.36);
+        width: 36%;
+        height: 111%;
         border-radius: 50%;
         background: radial-gradient(circle at 40% 40%, #fff 55%, #ddf0fa 100%);
-        top:  calc(-1 * var(--w, 160px) * 0.18);
-        left: calc(var(--w, 160px) * 0.48);
+        top: -55%;
+        left: 48%;
       }
 
       /* ── Keyframe ──────────────────────────────────────────────
@@ -266,11 +386,11 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
         Garante que as nuvens estejam distribuídas pelo céu
         desde o instante zero, sem nenhum "surgimento" visível.
       */
-      .nuvem:nth-child(1) { --w:170px; --h:54px; --top:8%;  --dur:30s; --delay:0s;   --op:0.90; }
-      .nuvem:nth-child(2) { --w:120px; --h:40px; --top:21%; --dur:24s; --delay:-6s;  --op:0.80; }
-      .nuvem:nth-child(3) { --w:210px; --h:62px; --top:5%;  --dur:38s; --delay:-17s; --op:0.70; }
-      .nuvem:nth-child(4) { --w:145px; --h:46px; --top:28%; --dur:27s; --delay:-10s; --op:0.85; }
-      .nuvem:nth-child(5) { --w: 95px; --h:32px; --top:14%; --dur:20s; --delay:-14s; --op:0.65; }
+      .nuvem:nth-child(1) { --w: clamp(105px, 18vw, 170px); --h: clamp(34px, 5.8vw, 54px); --top:8%;  --dur:30s; --delay:0s;   --op:0.90; }
+      .nuvem:nth-child(2) { --w: clamp(78px, 13vw, 120px);  --h: clamp(26px, 4.4vw, 40px); --top:21%; --dur:24s; --delay:-6s;  --op:0.80; }
+      .nuvem:nth-child(3) { --w: clamp(125px, 22vw, 210px); --h: clamp(38px, 6.6vw, 62px); --top:5%;  --dur:38s; --delay:-17s; --op:0.70; }
+      .nuvem:nth-child(4) { --w: clamp(88px, 15vw, 145px);  --h: clamp(29px, 5vw, 46px);   --top:28%; --dur:27s; --delay:-10s; --op:0.85; }
+      .nuvem:nth-child(5) { --w: clamp(64px, 11vw, 95px);   --h: clamp(22px, 3.7vw, 32px); --top:14%; --dur:20s; --delay:-14s; --op:0.65; }
 
   body {
   
@@ -288,28 +408,35 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   /* Landing Page */
   .landing-container {
     min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     position: relative;
-    padding: 2rem;
+    overflow: hidden;
+    padding: clamp(1rem, 4vw, 2rem);
+    padding-bottom: clamp(11rem, 34vh, 17rem);
   }
 
   .greeting {
-    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    font-size: clamp(1.45rem, 5vw, 2.5rem);
     color: var(--text-dark);
     text-align: center;
     z-index: 10;
     margin-bottom: 2rem;
+    max-width: min(52rem, 100%);
+    line-height: 1.18;
     font-weight: 400;
     letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
   }
 
   .greeting .user-name {
     font-family: "Domine",serif;
     font-weight: 700;
     color: #6B9B6B;
+    overflow-wrap: anywhere;
   }
 
   /* Chão verde pastel */
@@ -318,7 +445,7 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
     bottom: 0;
     left: 0;
     right: 0;
-    height: 28vh;
+    height: clamp(10rem, 28vh, 18rem);
     background: linear-gradient(180deg, #C5E8BD 0%, var(--grass-green) 40%, var(--grass-dark) 100%);
     border-radius: 50% 50% 0 0 / 15% 15% 0 0;
     z-index: 1;
@@ -327,20 +454,22 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   /* Flores - design simplificado */
   .flowers-container {
     position: absolute;
-    bottom: 4vh;
+    bottom: clamp(0.75rem, 4vh, 2.5rem);
     left: 0;
     right: 0;
-    height: 22vh;
+    height: clamp(7rem, 24vh, 16rem);
     z-index: 5;
     display: flex;
-    justify-content: space-around;
+    justify-content: center;
     align-items: flex-end;
-    padding: 0 8%;
+    gap: clamp(0.25rem, 1.6vw, 1.25rem);
+    padding: 0 clamp(0.5rem, 5vw, 8%);
   }
 
   .flower {
-    width: 171px;
-    height: 255px;
+    width: clamp(40px, 10.5vw, 171px);
+    aspect-ratio: 171 / 255;
+    flex: 0 1 clamp(40px, 10.5vw, 171px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -382,8 +511,9 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 
   .flower-head {
     position: relative;
-    width: 165px;
-    height: 165px;
+    width: 96.5%;
+    aspect-ratio: 1;
+    height: auto;
     flex-shrink: 0;
     animation: rotateClockwise 45s linear infinite;
   }
@@ -391,12 +521,12 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   /* Pétalas da margarida - 5 pétalas em círculo */
   .flower-head .petal {
     position: absolute;
-    width: 57px;
-    height: 105px;
+    width: 34.55%;
+    height: 63.64%;
     top: 50%;
     left: 50%;
-    margin-left: -28.5px;
-    margin-top: -52.5px;
+    margin-left: -17.27%;
+    margin-top: -31.82%;
     border-radius: 5% 70% 3% 70%;
     transform-origin: center center;
     box-shadow: 0 0 0 1px var(--outline);
@@ -415,14 +545,16 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
     animation-delay: 0s;
   }
   .flower-head .petal.p3 { 
-    height:120px;
+    height:72.73%;
+    margin-top: -36.36%;
     top: 47%;
     transform: rotate(144deg);
     animation: petalGrowthSmall  60s linear infinite;
     animation-delay: 0s;
   }
   .flower-head .petal.p4 { 
-    height:120px;
+    height:72.73%;
+    margin-top: -36.36%;
     top: 47%;
     transform: rotate(216deg);
     animation: petalGrowthSmall  60s linear infinite;
@@ -547,12 +679,12 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 
   .flower-center {
     position: absolute;
-    width: 39px;
-    height: 39px;
+    width: 23.64%;
+    height: 23.64%;
     top: 50%;
     left: 50%;
-    margin-left: -19.5px;
-    margin-top: -19.5px;
+    margin-left: -11.82%;
+    margin-top: -11.82%;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.9);
     box-shadow: 0 0 0 1px var(--outline);
@@ -561,11 +693,11 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   }
 
   .flower-stem {
-    width: 12px;
-    height: 210px;
+    width: 7%;
+    height: 82%;
     background: linear-gradient(90deg, rgba(129, 202, 129, 0.7), rgba(153, 207, 146, 0.95));
     border-radius: 2px;
-    margin-top: -78px;
+    margin-top: -45.6%;
     box-shadow: 0 0 0 1px var(--outline);
     animation: stemBend 8.5s linear infinite;
     transform-origin: center bottom;
@@ -575,7 +707,9 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   /* Botões e links */
   .btn-garden {
     font-family: "Nunito", sans-serif;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 0.75rem 1.5rem;
     background: var(--grass-green);
     color: white;
@@ -586,6 +720,11 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
     transition: background 0.3s, transform 0.2s;
     box-shadow: 0 4px 15px rgba(95, 221, 77, 0.3);
     border: none;
+    max-width: 100%;
+    min-height: 44px;
+    position: relative;
+    text-align: center;
+    z-index: 10;
   }
 
   .btn-garden:hover {
@@ -606,21 +745,33 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   /* Login Page */
   .login-container {
     min-height: 100vh;
+    min-height: 100svh;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 2rem;
+    position: relative;
+    overflow-x: hidden;
+    padding: clamp(1rem, 4vw, 2rem);
     background: linear-gradient(135deg, #F0F9FC 0%, rgba(255, 215, 0, 0.05) 50%, #E8F5E9 100%);
+  }
+
+  .login-back {
+    position: absolute;
+    top: clamp(0.75rem, 4vh, 2rem);
+    left: clamp(0.75rem, 4vw, 2rem);
+    z-index: 20;
+    max-width: calc(100% - 1.5rem);
   }
 
   .login-card {
     font-family: "Domine",serif;
     background: white;
-    padding: 2.5rem;
+    padding: clamp(1.25rem, 5vw, 2.5rem);
     border-radius: 1rem;
     box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
     width: 100%;
-    max-width: 400px;
+    max-width: min(100%, 26rem);
     border: 2px solid rgba(255, 107, 180, 0.15);
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(255, 215, 0, 0.02));
   }
@@ -628,7 +779,10 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   .login-card h1 {
     color: var(--grass-dark);
     margin: 0;
-    line-height: 1;
+    font-size: clamp(1.4rem, 6vw, 2rem);
+    line-height: 1.05;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 
   .social-login-card {
@@ -638,15 +792,27 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
     padding: 1rem 0;
     margin: 1.5rem 0;
     border-top: 1px solid rgba(0, 0, 0, 0.05);
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
-    gap: 0.75rem;
+    justify-items: center;
+    gap: clamp(0.5rem, 2vw, 0.75rem);
   }
 
-  .social-login-btn {
-    width: auto;
-    height: 4em;
+  .social-login-card a {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+    text-decoration: none;
+  }
+
+  .social-login-card .social-login-btn {
+    --social-icon-size: 68%;
+    width: clamp(3rem, 15vw, 4.25rem);
+    height: clamp(3rem, 15vw, 4.25rem);
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: 1;
     border: 1px solid #ddd;
     border-radius: 50%;
     background: white;
@@ -661,9 +827,10 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
     font-family: "Nunito", sans-serif;
     overflow: hidden;
     overflow-block: hidden;
+    padding: 0;
   }
 
-  .social-login-btn:hover {
+  .social-login-card .social-login-btn:hover {
     background: #f8f8f8;
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -671,50 +838,36 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   }
 
 .social-login-btn img {
-  width: 3em;
+  width: var(--social-icon-size);
+  height: var(--social-icon-size);
+  max-width: 78%;
+  max-height: 78%;
+  object-fit: contain;
+  display: block;
+  margin: 0;
+  padding: 0;
 }
 
-button#google-login {
-    width: 4.25em;
-    padding: 1em 0em;
-}
-
-#google-login img {
-    height: 2.5em;
-    width: auto;
-}
-
-#github-login img {
-    height: auto;
-    width: 3.8em;
-    padding: 0.20em;
-    margin: 0.2em 0.1em 0.1em 0.3em;
+#google-login {
+    --social-icon-size: 68%;
 }
 
 #github-login {
-    padding: 0;
-    align-content: center;
-    align-items: center;
-    align-self: center;
-    alignment-baseline: middle;
+    --social-icon-size: 68%;
+}
+
+#steam-login {
+    --social-icon-size: 74%;
 }
 
 #steam-login img {
-    height: 3em;
-    width: 3em;
+    border-radius: 50%;
+    box-shadow: inset 0 0.08rem 0.22rem rgba(255, 255, 255, 0.2),
+      inset 0 -0.12rem 0.34rem rgba(0, 0, 0, 0.18);
 }
 
-button#steam-login {
-    padding: 2em 0.6em;
-}
-
-#discord-login img {
-    height: 2.3em;
-    margin: 2em 0em 2em 0.1em;
-}
-
-button#discord-login {
-    padding: 1em 0.5rem;
+#discord-login {
+    --social-icon-size: 68%;
 }
 
   /* Título + flor lado a lado */
@@ -722,15 +875,16 @@ button#discord-login {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.6rem;
+    gap: clamp(0.35rem, 2vw, 0.6rem);
     margin-bottom: 2rem;
+    min-width: 0;
   }
 
   /* Flor pequena: 32×32px (escala 0.194 da flor original de 165px) */
   .flower-login {
     flex-shrink: 0;
-    width: 64px;
-    height: 64px;
+    width: clamp(2.2rem, 13vw, 4rem);
+    height: clamp(2.2rem, 13vw, 4rem);
     position: relative;
   }
 
@@ -745,12 +899,12 @@ button#discord-login {
   /* Pétalas escaladas proporcionalmente à flor original (165px → 32px, fator 0.194) */
   .flower-login .petal {
     position: absolute;
-    width: 22.2px;
-    height: 40.8px;
+    width: 34.7%;
+    height: 63.75%;
     top: 50%;
     left: 50%;
-    margin-left: -11px;
-    margin-top: -20.4px;
+    margin-left: -17.35%;
+    margin-top: -31.875%;
     border-radius: 5% 70% 3% 70%;
     transform-origin: center center;
     box-shadow: 0 0 0 1px var(--outline);
@@ -760,8 +914,8 @@ button#discord-login {
   /* Mesmas rotações, alturas e animações das pétalas originais */
   .flower-login .petal.p1 { transform: rotate(0deg);   --petal-base: 0deg;   animation: petalGrowthLarge 60s linear infinite; }
   .flower-login .petal.p2 { transform: rotate(72deg);  --petal-base: 72deg;  animation: petalGrowthLarge 60s linear infinite; }
-  .flower-login .petal.p3 { transform: rotate(144deg); --petal-base: 144deg; animation: petalGrowthSmall 60s linear infinite; height: 46.6px; top: 47%; }
-  .flower-login .petal.p4 { transform: rotate(216deg); --petal-base: 216deg; animation: petalGrowthSmall 60s linear infinite; height: 46.6px; top: 47%; }
+  .flower-login .petal.p3 { transform: rotate(144deg); --petal-base: 144deg; animation: petalGrowthSmall 60s linear infinite; height: 72.8%; margin-top: -36.4%; top: 47%; }
+  .flower-login .petal.p4 { transform: rotate(216deg); --petal-base: 216deg; animation: petalGrowthSmall 60s linear infinite; height: 72.8%; margin-top: -36.4%; top: 47%; }
   .flower-login .petal.p5 { transform: rotate(288deg); --petal-base: 288deg; animation: petalGrowthSmall 60s linear infinite; }
   .flower-login .petal.p6 { transform: rotate(295deg); --petal-base: 105deg; animation: petalGrowthLarge 60s linear infinite; z-index: -1; }
 
@@ -776,12 +930,12 @@ button#discord-login {
   /* Centro proporcional: 39px → 7.6px */
   .flower-login .flower-center {
     position: absolute;
-    width: 15.2px;
-    height: 15.2px;
+    width: 23.75%;
+    height: 23.75%;
     top: 50%;
     left: 50%;
-    margin-left: -7.6px;
-    margin-top: -7.6px;
+    margin-left: -11.875%;
+    margin-top: -11.875%;
     border-radius: 50%;
     background: rgba(255,255,255,0.9);
     box-shadow: 0 0 0 1px var(--outline);
@@ -840,6 +994,96 @@ button#discord-login {
     color: #c0392b;
     font-size: 0.9rem;
     margin-top: 0.5rem;
+  }
+
+  @media (max-width: 640px) {
+    .landing-container {
+      justify-content: flex-start;
+      padding-top: clamp(4.5rem, 16vh, 7rem);
+      padding-bottom: clamp(9rem, 36vh, 13rem);
+    }
+
+    .greeting {
+      margin-bottom: 1.25rem;
+    }
+
+    .btn-garden {
+      width: min(100%, 18rem);
+    }
+
+    .flowers-container {
+      padding-inline: 0.5rem;
+    }
+
+    .login-container {
+      align-items: stretch;
+      justify-content: flex-start;
+      padding: 1rem;
+    }
+
+    .login-back {
+      position: relative;
+      top: auto;
+      left: auto;
+      align-self: flex-start;
+      margin-bottom: 1rem;
+    }
+
+    .login-card {
+      margin: 0 auto;
+    }
+
+    .social-login-card {
+      margin: 1.25rem 0;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .login-title {
+      margin-bottom: 1.5rem;
+    }
+
+    .flower-login {
+      width: 2.35rem;
+      height: 2.35rem;
+    }
+
+    .social-login-card {
+      gap: 0.4rem;
+    }
+
+    .social-login-card .social-login-btn {
+      width: 2.6rem;
+      height: 2.6rem;
+    }
+
+    .btn-garden {
+      width: 100%;
+    }
+  }
+
+  @media (max-height: 620px) and (max-width: 640px) {
+    .landing-container {
+      padding-top: 3rem;
+      padding-bottom: 8rem;
+    }
+
+    .flowers-container {
+      transform: translateY(1.5rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nuvem,
+    .flower,
+    .flower-head,
+    .flower-head .petal,
+    .flower-stem,
+    .flower-login .flower-head,
+    .flower-login .petal {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
   }
 
   /* Garden Page - Gerenciamento */
@@ -1763,7 +2007,7 @@ button#discord-login {
       #d8f0d0 90%,
       var(--grass-green) 100%
     );
-    padding: 2rem 1rem;
+    padding: clamp(1rem, 3vw, 2rem) 1rem;
     box-sizing: border-box;
   }
 
@@ -1775,10 +2019,10 @@ button#discord-login {
   }
 
   .treasury-header h1 {
-    font-size: 2.5rem;
+    font-size: clamp(1.9rem, 4vw, 2.5rem);
     margin-bottom: 0.5rem;
     font-weight: 400;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
   }
 
   .treasury-nav {
@@ -1838,7 +2082,7 @@ button#discord-login {
   }
 
   .tab-btn {
-    flex: 1;
+    flex: 0 1 auto;
     padding: 1rem;
     border: none;
     background: transparent;
@@ -1848,6 +2092,11 @@ button#discord-login {
     font-size: 0.95rem;
     transition: all 0.3s ease;
     border-bottom: 3px solid transparent;
+  }
+
+  .tab-buttons .tab-btn {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .tab-btn:hover {
@@ -1871,9 +2120,9 @@ button#discord-login {
   /* Summary Cards */
   .summary-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     gap: 1rem;
-    margin-bottom: 2rem;
+    margin: 0 auto 2rem;
   }
 
   .summary-card {
@@ -1882,6 +2131,8 @@ button#discord-login {
     border-radius: 12px;
     box-shadow: 0 2px 8px var(--shadow);
     border-left: 4px solid var(--grass-green);
+    min-width: 0;
+    cursor: pointer;
   }
 
   .summary-card h3 {
@@ -1894,9 +2145,10 @@ button#discord-login {
   }
 
   .summary-card .value {
-    font-size: 1.8rem;
+    font-size: clamp(1.45rem, 5vw, 1.8rem);
     font-weight: 700;
     color: var(--grass-green);
+    overflow-wrap: anywhere;
   }
 
   .summary-card.incomes {
@@ -1926,7 +2178,7 @@ button#discord-login {
 
   .form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     gap: 1rem;
     margin-bottom: 1rem;
   }
@@ -1953,6 +2205,8 @@ button#discord-login {
     font-family: "Segoe UI", sans-serif;
     font-size: 0.95rem;
     transition: border-color 0.3s ease;
+    width: 100%;
+    min-width: 0;
 
   }
 
@@ -1975,6 +2229,7 @@ button#discord-login {
     display: flex;
     gap: 1rem;
     justify-content: flex-end;
+    flex-wrap: wrap;
   }
 
   .btn-primary {
@@ -2030,11 +2285,23 @@ button#discord-login {
     border-radius: 12px;
     padding: 1.5rem;
     border-left: 4px solid var(--grass-green);
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
+    gap: 1rem 1.5rem;
     box-shadow: 0 2px 8px var(--shadow);
     transition: all 0.3s ease;
+    min-width: 0;
+  }
+
+  .income-card {
+    border-left-color: var(--flower-yellow);
+  }
+
+  .item-info {
+    min-width: 0;
+    display: grid;
+    gap: 0.25rem;
   }
 
   .item-card:hover {
@@ -2045,34 +2312,62 @@ button#discord-login {
   .item-info h4 {
     color: var(--text-dark);
     font-size: 1.1rem;
-    margin-bottom: 0.25rem;
+    line-height: 1.25;
+    margin: 0;
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
-    .item-info p {
+    .item-info p,
+    .item-detail {
       color: #888;
       font-size: 0.85rem;
-      margin: 0.25rem 0;
+      line-height: 1.35;
+      margin: 0;
       word-break: break-word;
       overflow-wrap: break-word;
     }
 
+  .item-notes {
+    max-width: 100%;
+  }
+
+  .item-controls {
+    display: grid;
+    grid-template-columns: minmax(7.5rem, auto) auto;
+    align-items: center;
+    justify-content: end;
+    gap: 0.75rem 1rem;
+    min-width: min(100%, 13rem);
+  }
+
   .item-value {
-    font-size: 1.5rem;
+    font-size: clamp(1.2rem, 4vw, 1.5rem);
     font-weight: 700;
     color: var(--grass-green);
     text-align: right;
+    overflow-wrap: anywhere;
+    line-height: 1.1;
+  }
+
+  .income-value {
+    color: var(--flower-yellow);
   }
 
   .item-actions {
     display: flex;
     gap: 0.5rem;
-    margin-left: 1rem;
+    margin-left: 0;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
   }
 
   .btn-icon {
     width: 36px;
     height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
     border: none;
     background: white;
     border-radius: 6px;
@@ -2099,8 +2394,8 @@ button#discord-login {
   /* Chart Container */
   .chart-container {
     position: relative;
-    height: 400px;
-    margin-bottom: 2rem;
+    height: clamp(260px, 44vw, 400px);
+    margin: 0 auto 2rem;
   }
 
   /* Empty State */
@@ -2199,14 +2494,43 @@ button#discord-login {
 
   /* Top Navigation */
   .treasury-top-nav {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    margin-bottom: 2rem;
+    gap: clamp(0.75rem, 2vw, 1.5rem);
+    max-width: 1200px;
+    position: relative;
+    margin: 0 auto 2rem;
     background: white;
     padding: 1rem 1.5rem;
     border-radius: 12px;  
     box-shadow: 0 2px 8px var(--shadow);
+  }
+
+  .treasury-brand {
+    color: var(--text-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    font-size: clamp(1.35rem, 3vw, 2.15rem);
+    font-weight: 600;
+    line-height: 1.1;
+    margin: 0;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .treasury-brand span:last-child {
+    overflow-wrap: anywhere;
+  }
+
+  .treasury-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    min-width: 0;
   }
 
   .btn-back {
@@ -2218,6 +2542,12 @@ button#discord-login {
     cursor: pointer;
     font-weight: 600;
     transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    white-space: nowrap;
   }
 
   .btn-back:hover {
@@ -2227,28 +2557,48 @@ button#discord-login {
 
   /* Responsive */
   @media (max-width: 768px) {
-    .form-grid {
-      grid-template-columns: 1fr;
+    .treasury-container {
+      padding: 1rem 0.75rem;
     }
 
+    .treasury-top-nav {
+      padding: 0.9rem;
+    }
+
+    .tab-content {
+      padding: 1.25rem;
+    }
+
+    .form-grid,
     .summary-cards {
       grid-template-columns: 1fr;
     }
 
     .item-card {
-      flex-direction: column;
-      align-items: flex-start;
+      grid-template-columns: 1fr;
+      align-items: stretch;
+    }
+
+    .item-controls {
+      width: 100%;
+      min-width: 0;
+      grid-template-columns: minmax(0, 1fr) auto;
+      justify-content: stretch;
     }
 
     .item-value {
       text-align: left;
-      margin-top: 1rem;
+      margin-top: 0.25rem;
     }
 
     .item-actions {
-      width: 100%;
       margin-left: 0;
-      margin-top: 1rem;
+      margin-top: 0;
+      justify-content: flex-end;
+    }
+
+    .chart-container {
+      height: 320px;
     }
 
     .treasury-header h1 {
@@ -2283,23 +2633,14 @@ button#discord-login {
   .chart-bubble {
     text-align: center;
     background: white;
-    padding: 4rem;
+    padding: clamp(1.25rem, 4vw, 4rem);
     border-radius: 12px;
     margin-bottom: 2rem;
     box-shadow: 0 2px 8px var(--shadow);
     position: relative;
   }
 
-  .about-chart {
-    text-align: center;
-    background: white;
-    color: transparent;
-    padding: 0;
-    border-radius: 12px;
-    margin: 0;
-    box-shadow: 0 2px 8px var(--shadow);
-    position: relative;
-  }
+
   /* Garantir que chart-bubble só apareça em analytics-tab */
   #expenses-tab .chart-bubble,
   #incomes-tab .chart-bubble {
@@ -2357,15 +2698,16 @@ button#discord-login {
     font-weight: 500;
     background: white;
     color: cornflowerblue;
-    font-size: larger;
-    padding: 4rem;
+    font-size: 1rem;
+    line-height: 1.55;
+    padding: clamp(1rem, 4vw, 4rem);
     border-radius: 12px;
     margin-bottom: 2rem;
     box-shadow: 0 2px 8px var(--shadow);
     position: relative;
     overflow: hidden;
     opacity: 1;
-    max-height: 500px;
+    max-height: 700px;
 }
 .info_chart {
   background-color: #f0f0f0;
@@ -2375,11 +2717,122 @@ button#discord-login {
   border-radius: 4px;
   cursor: pointer;
   font-size: 0.9rem;
+  max-width: 100%;
+  white-space: normal;
   transition: background-color 0.2s ease;
 }
 
 .info_chart:hover {
   background-color: #e0e0e0;
+}
+
+@media (max-width: 640px) {
+  .treasury-top-nav {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.85rem;
+  }
+
+  .treasury-back {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .treasury-brand {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: 1.55rem;
+  }
+
+  .treasury-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .treasury-logout {
+    display: none;
+  }
+
+  .profile-menu {
+    right: 0;
+    width: min(19rem, calc(100vw - 1.5rem));
+  }
+
+  .tab-buttons .tab-btn {
+    padding: 0.8rem 0.4rem;
+    font-size: 0.86rem;
+    overflow-wrap: anywhere;
+  }
+
+  .form-container,
+  .summary-card,
+  .item-card {
+    padding: 1rem;
+  }
+
+  .form-buttons button {
+    flex: 1 1 100%;
+  }
+
+  .chart-bubble {
+    padding: 1rem;
+  }
+
+  .chart-container {
+    height: 280px;
+  }
+
+  .about-chart.show {
+    text-align: left;
+  }
+}
+
+@media (max-width: 420px) {
+  .treasury-container {
+    padding: 0.75rem 0.5rem;
+  }
+
+  .treasury-top-nav {
+    padding: 0.75rem;
+    border-radius: 10px;
+  }
+
+  .treasury-brand {
+    font-size: 1.35rem;
+  }
+
+  .profile-photo {
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+    min-height: 52px;
+  }
+
+  .btn-back {
+    padding: 0.45rem 0.75rem;
+  }
+
+  .profile-menu {
+    width: min(18rem, calc(100vw - 1rem));
+  }
+
+  .profile-menu-header {
+    padding: 0.85rem;
+  }
+
+  .profile-menu-avatar {
+    width: 3.2rem;
+    height: 3.2rem;
+    font-size: 1.1rem;
+  }
+
+  .tab-content {
+    padding: 1rem 0.75rem;
+  }
+
+  .tab-buttons .tab-btn {
+    font-size: 0.8rem;
+  }
 }
 
 .erros-img{

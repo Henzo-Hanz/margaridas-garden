@@ -6,7 +6,7 @@
 
 
 <div class="login-container">
-<button class="btn-back" onclick="window.location.href = '/index/'" style="position: absolute; top: 5%; left: 5%;">← Voltar</button>
+<button class="btn-back login-back" onclick="window.location.href = '/index/'">← Voltar</button>
   <div class="login-card">
     <div class="login-title">
       <div class="flower-login">
@@ -67,27 +67,40 @@
     
       
     <div class="social-login-card" id="social_auth">
-        <a href="{% url 'social:begin' 'google-oauth2' %}">
-          <button class="social-login-btn" id="google-login">
-            <img src="https://logos-world.net/wp-content/uploads/2020/09/Google-Symbol-700x394.png"alt="Google">
-          </button>
+        <a
+          class="social-login-btn"
+          id="google-login"
+          href="{% url 'social:begin' 'google-oauth2' %}"
+          aria-label="Entrar com Google"
+        >
+          <img src="https://developers.google.com/identity/images/g-logo.png" alt="Google">
         </a>
-        <a href="{% url 'social:begin' 'github' %}">
-          <button class="social-login-btn" id="github-login">
-            <img src="https://tse4.mm.bing.net/th/id/OIP.NGIDdVP6vw9ue_D-mrEVFQHaHa?rs=1&pid=ImgDetMain&o=7&rm=3"alt="Github">
-          </button>
+        <a
+          class="social-login-btn"
+          id="github-login"
+          href="{% url 'social:begin' 'github' %}"
+          aria-label="Entrar com GitHub"
+        >
+          <img src="https://cdn.simpleicons.org/github/181717" alt="GitHub">
         </a>
-        <a href="{% url 'social:begin' 'steam' %}">
-          <button class="social-login-btn" id="steam-login">
-            <img src="https://thfvnext.bing.com/th/id/OIP.aC4gV3Lmf_gPR5vVIcRoOQHaHa?w=108&h=108&c=1&bgcl=d8b84a&r=0&o=7&pid=ImgRC&rm=3"alt="Instagram">
-          </button>
-        </a>
-        <a href="{% url 'social:begin' 'discord' %}">
-          <button class="social-login-btn" id="discord-login">
-            <img src="https://freelogopng.com/images/all_img/1691730767discord-logo-transparent.png"alt="discord">
-          </button>
+        <a
+          class="social-login-btn"
+          id="steam-login"
+          href="{% url 'social:begin' 'steam' %}"
+          aria-label="Entrar com Steam"
+        >
+        <img src="https://store.steampowered.com/favicon.ico" alt="Steam"> 
+          {% comment %} implementação de icon porém fica destoante <img src="https://cdn.simpleicons.org/steam/FFFFFF" alt="Steam"> {% endcomment %}
         </a>
         
+        <a
+          class="social-login-btn"
+          id="discord-login"
+          href="{% url 'social:begin' 'discord' %}"
+          aria-label="Entrar com Discord"
+        >
+          <img src="https://cdn.simpleicons.org/discord/5865F2" alt="Discord">
+        </a>
     </div> 
     
     <p style="text-align: center; margin-top: 1rem">
