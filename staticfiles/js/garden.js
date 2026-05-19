@@ -65,7 +65,7 @@
           <h3>${escapeHtml(c.service_name)}</h3>
           ${c.username ? `<span class="username">${escapeHtml(c.username)}</span>` : ''}
           <div><code class="pwd-display">${c.password}</code> <button class="btn-small btn-show-pwd" data-id="${c.id}">Ver</button></div>
-          <div><span>Notas adicionais: ${c.notes} </span></div>
+          <div><span class="username">Notas adicionais: <br/> ${c.notes} </span></div>
           </div>
         <div class="credential-actions">
           <button class="btn-small btn-edit" data-id="${c.id}">Editar</button>
