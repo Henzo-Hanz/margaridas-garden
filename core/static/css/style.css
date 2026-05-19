@@ -82,6 +82,10 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 
 */
 
+.credentials-list span{
+      word-break: break-word;
+      overflow-wrap: break-word;
+}
 
 .profile-actions {
     position: relative;

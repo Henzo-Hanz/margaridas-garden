@@ -72,20 +72,24 @@
     <form id="credential-form">
       <input type="hidden" id="credential-id">
       <div class="form-group">
+        {% comment %}
+        essa label futuramente pode se tornar um select com alguns programas comuns "(ex: Gmail, Netflix)" 
+        e outra opção com "outro" onde a implementação seria igual à essa.
+        {% endcomment %}
         <label for="service_name">Serviço (De qual aplicação ou local é a senha)</label>
-        <input type="text" id="service_name" placeholder="(ex: Gmail, Netflix)" required>
+        <input type="text" id="service_name" placeholder="(ex: Gmail, Netflix)" required maxlength="200">
       </div>
       <div class="form-group">
         <label for="username">Usuário (De quem é a senha ou o usuário no serviço)</label>
-        <input type="text" id="username" placeholder="Usuário" required>
+        <input type="text" id="username" placeholder="Usuário" required maxlength="200">
       </div>
       <div class="form-group">
         <label for="password">Senha</label>
-        <input type="password" id="password" placeholder="Senha" required>
+        <input type="password" id="password" placeholder="Senha" required maxlength="200">
       </div>
       <div class="form-group">
         <label for="notes">Observações</label>
-        <input type="text" id="notes" placeholder="Observações adicionais">
+        <input type="text" id="notes" placeholder="Observações adicionais" maxlength="200">
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-small" id="btn-cancel">Cancelar</button>
