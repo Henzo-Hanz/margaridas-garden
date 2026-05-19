@@ -6,19 +6,65 @@
 <div class="garden-page">
   <div class="garden-header">
     <h1> Meu Jardim de Senhas</h1>
-    <div>
+    <div class="treasury-actions">
       <button id="btn-add" class="btn-garden">+ Nova Senha</button>
-      <button class="btn-garden" id="voltar-dashboard" onclick="window.location.href='/dashboard'"> ← Voltar ao dashboard</button>
-      <button type="button" class="logout-btn" onclick="logout()" style="margin-left: 0.5rem;">Sair</button>
+      <div class="profile-actions">
+        <button
+          class="profile-photo"
+          type="button"
+          onclick="mostrar_menu(event)"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="profile-menu"
+        >
+        {% if user_photo %}
+          <div class="profile-menu-avatar" aria-hidden="true">
+              {{ user.username|default:"MG"|slice:":2"|upper }}
+            </div>
+        {% else %}
+          <div class="profile-menu-avatar" aria-hidden="true">
+              {{ user.username|default:"MG"|slice:":2"|upper }}
+            </div>
+        {% endif %}
+        </button>
+        <div class="profile-menu hidden" id="profile-menu" role="menu">
+          <div class="profile-menu-header">
+            <div class="profile-menu-avatar" aria-hidden="true">
+              {{ user.username|default:"MG"|slice:":2"|upper }}
+            </div>
+            <div class="profile-menu-user">
+              <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>
+              <span>{{ user.email|default:"email não informado" }}</span>
+            </div>
+          </div>
+          <div class="profile-menu-section">
+            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/dashboard/'">
+              Meu dashboard
+            </div>
+            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/garden/'">
+              Margarida's Garden
+            </div>
+            <div class="profile-menu-item" role="menuitem" tabindex="0">
+              Configurações
+            </div>
+            <div class="profile-menu-item" role="menuitem" tabindex="0">
+              Temas
+            </div>
+          </div>
+          <div class="profile-menu-section">
+            <div class="profile-menu-item profile-menu-item-danger" role="menuitem" tabindex="0" onclick="logout()">
+              Sair
+            </div>
+          </div>
+        </div>
+      </div>
       
-    </div>
   </div>
-
-  <div id="credentials-list" class="credentials-list">
+  
+</div>
+<div id="credentials-list" class="credentials-list">
     <p id="empty-msg" class="hidden">Nenhuma senha cadastrada. Clique em "Nova Senha" para adicionar.</p>
   </div>
-</div>
-
 <!-- Modal Adicionar/Editar -->
 <div id="modal-form" class="modal-overlay-garden hidden">
   <div class="modal-garden">
