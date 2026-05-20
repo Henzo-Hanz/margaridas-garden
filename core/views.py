@@ -33,6 +33,20 @@ from django.contrib.auth.views import PasswordResetView
 from django.contrib.admin import AdminSite
 # honeypot para proteção de formulários públicos
 from honeypot.decorators import check_honeypot
+# importa validações customizadas
+from .validators import (
+    validate_service_name, 
+    validate_username, 
+    validate_notes_length, 
+    validate_password_strength,
+    validate_positive_value,
+    validate_not_future_date,
+    validate_reasonable_financial_value,
+    validate_expense_income_name
+)
+# --- IMPORTS DE SEGURANÇA (SEC-001, SEC-002) ---
+from .timing_utils import timing_safe_authenticate
+from .ratelimiters import check_login_rate_limit, record_login_attempt
 
 
 
@@ -60,15 +74,24 @@ def login(request):
         if form.is_valid():
             email = form.cleaned_data["email"]
             password = form.cleaned_data["password"]
-            try:
-                user = User.objects.get(email=email)
-                if user.check_password(password):
+            
+            # SEC-002: Rate limiting
+            is_allowed, rate_limit_msg = check_login_rate_limit(request)
+            if not is_allowed:
+                error = rate_limit_msg
+            else:
+                # SEC-001: Timing-safe authentication to prevent user enumeration
+                user = timing_safe_authenticate(email, password)
+                
+                if user is not None:
+                    # Autenticação bem-sucedida
+                    record_login_attempt(request, success=True)
                     auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
                     return redirect("/dashboard")
                 else:
-                    error = "Senha incorreta."
-            except User.DoesNotExist:
-                error = "Nenhuma conta encontrada com este email."
+                    # Autenticação falhou (timing constante, não sabemos se é senha ou usuário)
+                    record_login_attempt(request, success=False)
+                    error = "Credenciais inválidas."
     else:
         form = LoginForm()
     return render(request, "login.html", {"error": error, "form": form})
@@ -218,24 +241,37 @@ def api_create_credential(request):
 
     service_name = data.get("service_name")
     password = data.get("password")
+    username = data.get("username", "")
+    notes = data.get("notes", "")
+
+    # Validação de entrada
     if not service_name or not password:
         return JsonResponse(
             {"detail": "service_name e password são obrigatórios"}, status=400
         )
 
+    try:
+        validate_service_name(service_name)
+        validate_username(username)
+        validate_notes_length(notes, 200)  # Match template maxlength
+        validate_password_strength(password)
+    except ValidationError as e:
+        return JsonResponse({"detail": str(e)}, status=400)
+
     cred = Credential.objects.create(
         user=request.user,
         service_name=service_name,
-        username=data.get("username", ""),
+        username=username,
         encrypted_password=encrypt_password(password),
-        notes=data.get("notes", ""),
+        notes=notes,
     )
+    # Não retornar a senha em texto plano por questões de segurança
+    # Se necessário mostrar a senha uma vez, usar endpoint separado com token temporário
     return JsonResponse(
         {
             "id": cred.id,
             "service_name": cred.service_name,
             "username": cred.username,
-            "password": password,  # Retorna a senha em texto na criação
             "notes": cred.notes,
             "created_at": cred.created_at.isoformat(),
         },
@@ -248,7 +284,7 @@ def api_create_credential(request):
 @csrf_exempt
 @_login_required_api
 def api_get_credential(request, credential_id):
-    """GET /api/passwords/<id> - Obtém uma credencial por ID (com senha descriptografada)."""
+    """GET /api/passwords/<id> - Obtém uma credencial por ID (senha não retornada por padrão)."""
     try:
         cred = Credential.objects.get(id=credential_id, user=request.user)
     except Credential.DoesNotExist:
@@ -259,7 +295,7 @@ def api_get_credential(request, credential_id):
             "id": cred.id,
             "service_name": cred.service_name,
             "username": cred.username,
-            "password": decrypt_password(cred.encrypted_password),
+            "has_password": bool(cred.encrypted_password),
             "notes": cred.notes,
             "created_at": cred.created_at.isoformat(),
         }
@@ -280,14 +316,34 @@ def api_update_credential(request, credential_id):
     except Credential.DoesNotExist:
         return JsonResponse({"detail": "Credencial não encontrada"}, status=404)
 
+    # Validação de entrada
     if "service_name" in data and data["service_name"] is not None:
-        cred.service_name = data["service_name"]
+        try:
+            validate_service_name(data["service_name"])
+            cred.service_name = data["service_name"]
+        except ValidationError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+    
     if "username" in data:
-        cred.username = data["username"]
+        try:
+            validate_username(data["username"])
+            cred.username = data["username"]
+        except ValidationError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+            
     if "password" in data and data["password"] is not None:
-        cred.encrypted_password = encrypt_password(data["password"])
+        try:
+            validate_password_strength(data["password"])
+            cred.encrypted_password = encrypt_password(data["password"])
+        except ValidationError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+    
     if "notes" in data:
-        cred.notes = data["notes"]
+        try:
+            validate_notes_length(data["notes"], 200)  # Match template maxlength
+            cred.notes = data["notes"]
+        except ValidationError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
 
     cred.save()
 
@@ -296,9 +352,29 @@ def api_update_credential(request, credential_id):
             "id": cred.id,
             "service_name": cred.service_name,
             "username": cred.username,
-            "password": decrypt_password(cred.encrypted_password),
+            "has_password": bool(cred.encrypted_password),
             "notes": cred.notes,
             "created_at": cred.created_at.isoformat(),
+        }
+    )
+
+
+# api para revelar a senha de uma credencial de forma segura (requer PIN master - para futura implementação)
+# Por agora, autenticação básica é suficiente, mas idealmente exigiria 2FA ou PIN master.
+@csrf_exempt
+@_login_required_api
+def api_reveal_credential_password(request, credential_id):
+    """GET /api/passwords/<id>/reveal - Retorna a senha em texto plano apenas se requisitado explicitamente."""
+    try:
+        cred = Credential.objects.get(id=credential_id, user=request.user)
+    except Credential.DoesNotExist:
+        return JsonResponse({"detail": "Credencial não encontrada"}, status=404)
+
+    return JsonResponse(
+        {
+            "id": cred.id,
+            "service_name": cred.service_name,
+            "password": decrypt_password(cred.encrypted_password),
         }
     )
 
@@ -376,29 +452,36 @@ def api_create_expense(request):
 
     name = data.get("name")
     value = data.get("value")
-    if value is not None:
-            try:
-                value = float(value)
-            except ValueError:
-                return JsonResponse({"detail": "value deve ser um número"}, status=400)
-    if not name or value is None:
-        return JsonResponse({"detail": "name e value são obrigatórios"}, status=400)
-
+    notes = data.get("notes", "")
+    method = data.get("method", "credit")
+    
     # Parse date
     date = timezone.now()
     if data.get("date"):
         try:
             date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
         except (ValueError, AttributeError):
-            pass
+            return JsonResponse({"detail": "Formato de data inválido. Use ISO 8601."}, status=400)
+
+    # Validação de entrada
+    try:
+        validate_expense_income_name(name)
+        validate_positive_value(value)
+        validate_not_future_date(date)
+        validate_notes_length(notes, 350)  # Match template maxlength for expenses
+        # Validate method is in choices
+        if method not in dict(Expense.METHOD_CHOICES):
+            raise ValidationError('Método de pagamento inválido.')
+    except ValidationError as e:
+        return JsonResponse({"detail": str(e)}, status=400)
 
     expense = Expense.objects.create(
         user=request.user,
         name=name,
         value=value,
         date=date,
-        method=data.get("method", "credit"),
-        notes=data.get("notes", ""),
+        method=method,
+        notes=notes,
     )
     return JsonResponse(
         {
@@ -427,19 +510,44 @@ def api_update_expense(request, expense_id):
     except Expense.DoesNotExist:
         return JsonResponse({"detail": "Despesa não encontrada"}, status=404)
 
+    # Validação de entrada
     if "name" in data and data["name"] is not None:
-        expense.name = data["name"]
+        try:
+            validate_expense_income_name(data["name"])
+            expense.name = data["name"]
+        except ValidationError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+    
     if "value" in data and data["value"] is not None:
-        expense.value = float(data["value"])
+        try:
+            value = float(data["value"])
+            validate_positive_value(value)
+            expense.value = value
+        except (ValueError, ValidationError) as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+    
     if "date" in data and data["date"] is not None:
         try:
-            expense.date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            pass
+            date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
+            validate_not_future_date(date)
+            expense.date = date
+        except (ValueError, AttributeError, ValidationError) as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+    
     if "method" in data and data["method"] is not None:
-        expense.method = data["method"]
+        try:
+            if data["method"] not in dict(Expense.METHOD_CHOICES):
+                raise ValidationError('Método de pagamento inválido.')
+            expense.method = data["method"]
+        except ValidationError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+    
     if "notes" in data:
-        expense.notes = data["notes"]
+        try:
+            validate_notes_length(data["notes"], 350)  # Match template maxlength for expenses
+            expense.notes = data["notes"]
+        except ValidationError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
 
     expense.save()
 
@@ -526,22 +634,31 @@ def api_create_income(request):
 
     name = data.get("name")
     value = data.get("value")
-    if not name or value is None:
-        return JsonResponse({"detail": "name e value são obrigatórios"}, status=400)
-
+    notes = data.get("notes", "")
+    
+    # Parse date
     date = timezone.now()
     if data.get("date"):
         try:
             date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
         except (ValueError, AttributeError):
-            pass
+            return JsonResponse({"detail": "Formato de data inválido. Use ISO 8601."}, status=400)
+
+    # Validação de entrada
+    try:
+        validate_expense_income_name(name)
+        validate_positive_value(value)
+        validate_not_future_date(date)
+        validate_notes_length(notes, 200)  # Match template maxlength for incomes (no maxlength in template, using credential standard)
+    except ValidationError as e:
+        return JsonResponse({"detail": str(e)}, status=400)
 
     income = Income.objects.create(
         user=request.user,
         name=name,
-        value=float(value),
+        value=value,
         date=date,
-        notes=data.get("notes", ""),
+        notes=notes,
     )
     return JsonResponse(
         {
@@ -569,17 +686,36 @@ def api_update_income(request, income_id):
     except Income.DoesNotExist:
         return JsonResponse({"detail": "Receita não encontrada"}, status=404)
 
+    # Validação de entrada
     if "name" in data and data["name"] is not None:
-        income.name = data["name"]
+        try:
+            validate_expense_income_name(data["name"])
+            income.name = data["name"]
+        except ValidationError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+    
     if "value" in data and data["value"] is not None:
-        income.value = float(data["value"])
+        try:
+            value = float(data["value"])
+            validate_positive_value(value)
+            income.value = value
+        except (ValueError, ValidationError) as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+    
     if "date" in data and data["date"] is not None:
         try:
-            income.date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            pass
+            date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
+            validate_not_future_date(date)
+            income.date = date
+        except (ValueError, AttributeError, ValidationError) as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+    
     if "notes" in data:
-        income.notes = data["notes"]
+        try:
+            validate_notes_length(data["notes"], 200)  # Match template maxlength for incomes
+            income.notes = data["notes"]
+        except ValidationError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
 
     income.save()
 
@@ -747,6 +883,19 @@ def api_analytics_download(request):
         image_bytes = base64.b64decode(base64_img)
     except Exception:
         return JsonResponse({"detail": "Base64 inválido"}, status=400)
+
+    # SEC-005: Mitigação de Image Bomb
+    # Limite de 2MB
+    max_size = 2 * 1024 * 1024
+    if len(image_bytes) > max_size:
+        return JsonResponse({"detail": "Imagem muito grande. Limite: 2MB."}, status=413)
+
+    # Validação de magic bytes (PNG ou JPEG)
+    # PNG: 89 50 4E 47 | JPEG: FF D8 FF
+    is_png = image_bytes.startswith(b"\x89\x50\x4e\x47")
+    is_jpeg = image_bytes.startswith(b"\xff\xd8\xff")
+    if not (is_png or is_jpeg):
+        return JsonResponse({"detail": "Formato de imagem inválido. Apenas PNG e JPEG são permitidos."}, status=400)
 
     now = timezone.now()
     filename = f'grafico_{now.strftime("%Y-%m-%d_%H-%M-%S")}.png'

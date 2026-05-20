@@ -16,6 +16,7 @@ from .views import (
     api_analytics_monthly,
     api_analytics_download,
     api_analytics_patrimony,
+    api_reveal_credential_password,
     handler500,
     handler404,
     handler403,
@@ -35,6 +36,7 @@ urlpatterns = [
     # API - Credentials (Garden)
     path("api/passwords", api_credentials_router, name="api_credentials"),
     path("api/passwords/<int:credential_id>", api_credentials_router, name="api_credentials_detail"),
+    path("api/passwords/<int:credential_id>/reveal", api_reveal_credential_password, name="api_credential_reveal"),
     # API - Treasury Expenses
     path("api/treasury/expenses", api_expenses_router, name="api_expenses"),
     path("api/treasury/expenses/<int:expense_id>", api_expenses_router, name="api_expenses_detail"),

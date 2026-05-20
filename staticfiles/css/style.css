@@ -82,6 +82,10 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 
 */
 
+.credentials-list span{
+      word-break: break-word;
+      overflow-wrap: break-word;
+}
 
 .profile-actions {
     position: relative;
@@ -1204,7 +1208,6 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
     padding: 1rem;
     backdrop-filter: blur(2px);
     overflow: auto;
-    /* Garante que fica por cima de tudo quando visível */
     pointer-events: auto;
   }
 

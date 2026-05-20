@@ -22,7 +22,7 @@ import os
 
 
 env = environ.Env(
-    DEBUG=(bool, False)
+    DEBUG=(bool, True)
 )
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -180,6 +180,24 @@ AUTH_PASSWORD_VALIDATORS = [
 # define o model de usuário como o model de usuário do core,
 # para que o django saiba qual model usar nas autenticações
 AUTH_USER_MODEL = 'core.User'
+
+# Configuração de Cache (utilizado pelo Rate Limiter)
+# Em produção, substituir por Redis ou Memcached
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    }
+}
+
+# Chave de criptografia separada para senhas de credenciais (SEC-006)
+# Se não definida, derivada do SECRET_KEY (menos seguro, recomendado definir em .env)
+CREDENTIALS_ENCRYPT_KEY = env.str('CREDENTIALS_ENCRYPT_KEY', default=None)
+
+# Rate Limiting Settings
+LOGIN_RATE_LIMIT = 5  # 5 tentativas
+LOGIN_RATE_TIMEOUT = 900  # 15 minutos
+API_RATE_LIMIT = 100  # 100 requisições
+API_RATE_TIMEOUT = 60  # por minuto
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
