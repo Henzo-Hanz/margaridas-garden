@@ -17,6 +17,7 @@ from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 # importa para pegar a data atual e usar em treasury
 from datetime import datetime, timedelta
 from django.utils import timezone
+from django.middleware.csrf import get_token
 # usado para trabalhar (obviamente) com json
 import json
 # usado para trabalhar com base64
@@ -33,6 +34,7 @@ from django.contrib.auth.views import PasswordResetView
 from django.contrib.admin import AdminSite
 # honeypot para proteção de formulários públicos
 from honeypot.decorators import check_honeypot
+from django.core.exceptions import ValidationError
 # importa validações customizadas
 from .validators import (
     validate_service_name, 
@@ -44,10 +46,16 @@ from .validators import (
     validate_reasonable_financial_value,
     validate_expense_income_name
 )
-# --- IMPORTS DE SEGURANÇA (SEC-001, SEC-002) ---
+# --- IMPORTS DE SEGURANCA (SEC-001, SEC-002) ---
 from .timing_utils import timing_safe_authenticate
 from .ratelimiters import check_login_rate_limit, record_login_attempt
 
+# --- IMPORTS DE SEGURANCA PARA APIs (SEC-003, SEC-004) ---
+from .api_security import (
+    api_csrf_or_token_auth,
+    api_rate_limit,
+    parse_json_body_safe,
+)
 
 
 # ==================== PAGE VIEWS ====================
@@ -58,7 +66,6 @@ def index(request):
         "flower_colors": ["pink", "purple", "rose", "yellow", "lavender", "peach"],
     }
     return render(request, "index.html", context)
-
 
 
 # serve para fazer o login, pega os dados do form e verifica se o usuário existe e se a senha está correta,
@@ -117,6 +124,7 @@ def cadastro(request):
 # pois, se feito o uso por um anonymous_user, ele deve ser redirecionado para o login, pois não 
 # terá como ter acesso à dados e a segurança de acesso à eles
 @login_required(login_url="/login/")
+@ensure_csrf_cookie
 def dashboard(request):
     return render(
         request,
@@ -176,14 +184,6 @@ def is_social_logged(user, provider):
     return UserSocialAuth.objects.filter(user=user, provider=provider).exists()
 
 
-def _parse_json_body(request):
-    """Parse JSON body from request."""
-    try:
-        return json.loads(request.body)
-    except (json.JSONDecodeError, ValueError):
-        return None
-
-
 def _login_required_api(view_func):
     """Decorator for API views that returns 401 JSON instead of redirect."""
 
@@ -195,21 +195,25 @@ def _login_required_api(view_func):
     return wrapper
 
 
-def _get_period_days(period):
-    """Retorna número de dias para o período especificado."""
-    return {"1m": 30, "3m": 90, "6m": 180, "12m": 365}.get(period, 180)
+# ==================== CSRF TOKEN ENDPOINT ====================
 
-
-def _get_period_months(period):
-    """Retorna número de meses para o período especificado."""
-    return {"1m": 1, "3m": 3, "6m": 6, "12m": 12}.get(period, 12)
+@ensure_csrf_cookie
+def api_csrf_token(request):
+    """GET /api/csrf - Retorna o CSRF token para o frontend.
+    
+    O frontend usa este endpoint para obter o X-CSRFToken
+    antes de fazer requisições POST/PUT/DELETE às APIs.
+    """
+    token = get_token(request)
+    return JsonResponse({"csrfToken": token})
 
 
 # ==================== CREDENTIALS API (Garden) ====================
 
+
 # api para listar as credenciais de cada usuário,não tem acesso a dados de outros usuários (e nem deve), rota protegida
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='list_credentials')
 def api_list_credentials(request):
     """GET /api/passwords - Lista todas as credenciais do usuário."""
     show_password = request.GET.get("show_password", "false").lower() == "true"
@@ -231,11 +235,11 @@ def api_list_credentials(request):
 
 
 # api para criar uma credencial e associa-la ao usuário logado, rota protegida
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_credential')
 def api_create_credential(request):
     """POST /api/passwords - Cria nova credencial."""
-    data = _parse_json_body(request)
+    data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
 
@@ -265,24 +269,26 @@ def api_create_credential(request):
         encrypted_password=encrypt_password(password),
         notes=notes,
     )
-    # Não retornar a senha em texto plano por questões de segurança
-    # Se necessário mostrar a senha uma vez, usar endpoint separado com token temporário
+    # Nao retornar a senha em texto plano por questoes de seguranca
+    # Se necessario mostrar a senha uma vez, usar endpoint separado com token temporario
+    # Nao retornar a senha em texto plano por questoes de seguranca
+    # Se necessario mostrar a senha uma vez, usar endpoint separado com token temporario
     return JsonResponse(
         {
             "id": cred.id,
             "service_name": cred.service_name,
             "username": cred.username,
+            "has_password": bool(cred.encrypted_password),
             "notes": cred.notes,
             "created_at": cred.created_at.isoformat(),
-        },
-        status=201,
+        }
     )
 
 
 # api para obter uma credencial em texto plano, descriptografada,portanto
 # deve-se garantir que o usuário é o dono da credencial, rota protegida.
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='read_credential')
 def api_get_credential(request, credential_id):
     """GET /api/passwords/<id> - Obtém uma credencial por ID (senha não retornada por padrão)."""
     try:
@@ -303,11 +309,11 @@ def api_get_credential(request, credential_id):
 
 
 # api para atualizar uma credencial, rota protegida.
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_credential')
 def api_update_credential(request, credential_id):
     """PUT /api/passwords/<id> - Atualiza uma credencial."""
-    data = _parse_json_body(request)
+    data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
 
@@ -361,8 +367,8 @@ def api_update_credential(request, credential_id):
 
 # api para revelar a senha de uma credencial de forma segura (requer PIN master - para futura implementação)
 # Por agora, autenticação básica é suficiente, mas idealmente exigiria 2FA ou PIN master.
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='reveal_credential')
 def api_reveal_credential_password(request, credential_id):
     """GET /api/passwords/<id>/reveal - Retorna a senha em texto plano apenas se requisitado explicitamente."""
     try:
@@ -380,8 +386,8 @@ def api_reveal_credential_password(request, credential_id):
 
 
 # api para deletar uma credencial, rota protegida.
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_credential')
 def api_delete_credential(request, credential_id):
     """DELETE /api/passwords/<id> - Remove uma credencial."""
     try:
@@ -394,8 +400,8 @@ def api_delete_credential(request, credential_id):
 
 
 # router para /api/passwords e /api/passwords/<id>,é o que possibilita o CRUD completo das credenciais, rota protegida.
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='credentials')
 def api_credentials_router(request, credential_id=None):
     """Router para /api/passwords e /api/passwords/<id>."""
     if credential_id is None:
@@ -421,8 +427,8 @@ def api_credentials_router(request, credential_id=None):
 # ==================== TREASURY - EXPENSES API ====================
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='list_expenses')
 def api_list_expenses(request):
     """GET /api/treasury/expenses - Lista todas as despesas do usuário."""
     expenses = Expense.objects.filter(user=request.user)
@@ -442,11 +448,11 @@ def api_list_expenses(request):
     return JsonResponse(result, safe=False)
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_expense')
 def api_create_expense(request):
     """POST /api/treasury/expenses - Cria uma nova despesa."""
-    data = _parse_json_body(request)
+    data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
 
@@ -497,11 +503,11 @@ def api_create_expense(request):
     )
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_expense')
 def api_update_expense(request, expense_id):
     """PUT /api/treasury/expenses/<id> - Atualiza uma despesa."""
-    data = _parse_json_body(request)
+    data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
 
@@ -564,8 +570,8 @@ def api_update_expense(request, expense_id):
     )
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_expense')
 def api_delete_expense(request, expense_id):
     """DELETE /api/treasury/expenses/<id> - Deleta uma despesa."""
     try:
@@ -577,8 +583,8 @@ def api_delete_expense(request, expense_id):
     return JsonResponse({"message": "Despesa deletada com sucesso"})
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='expenses')
 def api_expenses_router(request, expense_id=None):
     """Router para /api/treasury/expenses e /api/treasury/expenses/<id>."""
     if expense_id is None:
@@ -604,8 +610,8 @@ def api_expenses_router(request, expense_id=None):
 # ==================== TREASURY - INCOMES API ====================
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='list_incomes')
 def api_list_incomes(request):
     """GET /api/treasury/incomes - Lista todas as receitas do usuário."""
     incomes = Income.objects.filter(user=request.user)
@@ -624,11 +630,11 @@ def api_list_incomes(request):
     return JsonResponse(result, safe=False)
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_income')
 def api_create_income(request):
     """POST /api/treasury/incomes - Cria uma nova receita."""
-    data = _parse_json_body(request)
+    data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
 
@@ -673,11 +679,11 @@ def api_create_income(request):
     )
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_income')
 def api_update_income(request, income_id):
     """PUT /api/treasury/incomes/<id> - Atualiza uma receita."""
-    data = _parse_json_body(request)
+    data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
 
@@ -731,8 +737,8 @@ def api_update_income(request, income_id):
     )
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_income')
 def api_delete_income(request, income_id):
     """DELETE /api/treasury/incomes/<id> - Deleta uma receita."""
     try:
@@ -744,8 +750,8 @@ def api_delete_income(request, income_id):
     return JsonResponse({"message": "Receita deletada com sucesso"})
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='incomes')
 def api_incomes_router(request, income_id=None):
     """Router para /api/treasury/incomes e /api/treasury/incomes/<id>."""
     if income_id is None:
@@ -769,8 +775,8 @@ def api_incomes_router(request, income_id=None):
 # ==================== TREASURY - ANALYTICS API ====================
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics')
 def api_analytics_summary(request):
     """GET /api/treasury/analytics/summary?period= - Resumo financeiro."""
     period = request.GET.get("period", "6m")
@@ -794,8 +800,8 @@ def api_analytics_summary(request):
     )
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics')
 def api_analytics_by_method(request):
     """GET /api/treasury/analytics/by-method?period= - Despesas por método de pagamento."""
     period = request.GET.get("period", "6m")
@@ -815,8 +821,8 @@ def api_analytics_by_method(request):
     return JsonResponse(by_method)
 
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics')
 def api_analytics_monthly(request):
     """GET /api/treasury/analytics/monthly?period= - Análise mensal."""
     period = request.GET.get("period", "12m")
@@ -857,14 +863,14 @@ def api_analytics_monthly(request):
     sorted_monthly = dict(sorted(monthly.items()))
     return JsonResponse(sorted_monthly)
 
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics_download')
 def api_analytics_download(request):
     """POST /api/treasury/analytics/download - Recebe base64 da imagem e retorna como download."""
     if request.method != "POST":
         return JsonResponse({"detail": "Método não permitido"}, status=405)
 
-    data = _parse_json_body(request)
+    data = parse_json_body_safe(request)
     if not data or not data.get("image"):
         return JsonResponse({"detail": "Campo 'image' com base64 é obrigatório"}, status=400)
 
@@ -905,8 +911,8 @@ def api_analytics_download(request):
     return response
     
     
-@csrf_exempt
-@_login_required_api
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics')
 def api_analytics_patrimony(request):
     """GET /api/treasury/analytics/patrimony - Sempre retorna 12 meses a partir do mês atual."""
     from dateutil.relativedelta import relativedelta
@@ -1017,7 +1023,6 @@ class email_existence_assert(PasswordResetView):
             return self.form_invalid(form)
 
         return super().form_valid(form)
-
 
 
 # instancia o site customizado sem proteção honeypot

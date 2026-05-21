@@ -190,13 +190,18 @@ CACHES = {
 }
 
 # Chave de criptografia separada para senhas de credenciais (SEC-006)
-# Se não definida, derivada do SECRET_KEY (menos seguro, recomendado definir em .env)
+# Se nao definida, derivada do SECRET_KEY (menos seguro, recomendado definir em .env)
 CREDENTIALS_ENCRYPT_KEY = env.str('CREDENTIALS_ENCRYPT_KEY', default=None)
+
+# Chave para integracoes externas com APIs (SEC-003)
+# Usada pelo decorator api_csrf_or_token_auth para autenticacao via X-API-Key
+# Recomendado: gerar com secrets.token_urlsafe(64) e configurar no .env
+INTERNAL_API_KEY = env.str('INTERNAL_API_KEY', default=None)
 
 # Rate Limiting Settings
 LOGIN_RATE_LIMIT = 5  # 5 tentativas
 LOGIN_RATE_TIMEOUT = 900  # 15 minutos
-API_RATE_LIMIT = 100  # 100 requisições
+API_RATE_LIMIT = 100  # 100 requisicoes
 API_RATE_TIMEOUT = 60  # por minuto
 
 # Internationalization
@@ -357,11 +362,33 @@ SECURE_SSL_REDIRECT = False
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 SESSION_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_HTTPONLY = False  # Precisa ser False para o frontend JS acessar o token
+CSRF_COOKIE_SAMESITE = 'Lax'
 SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
+
+# Content Security Policy (SEC-007)
+# Em producao, defina politicas mais restritivas
 SECURE_CONTENT_SECURITY_POLICY = {
-    'default-src': ("'self'", 'https:'),
+    'default-src': ("'self'",),
+    'script-src': ("'self'", "'unsafe-inline'", 'https:'),
+    'style-src': ("'self'", "'unsafe-inline'", 'https:'),
+    'img-src': ("'self'", 'data:', 'https:'),
+    'font-src': ("'self'", 'https:'),
+    'connect-src': ("'self'",),
+    'frame-src': ("'self'",),
+    'object-src': ("'none'",),
+    'base-uri': ("'self'",),
+    'form-action': ("'self'",),
 }
+
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
+SECURE_HSTS_PRELOAD = not DEBUG
 

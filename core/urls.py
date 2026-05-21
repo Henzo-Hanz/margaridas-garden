@@ -17,6 +17,7 @@ from .views import (
     api_analytics_download,
     api_analytics_patrimony,
     api_reveal_credential_password,
+    api_csrf_token,
     handler500,
     handler404,
     handler403,
@@ -43,6 +44,8 @@ urlpatterns = [
     # API - Treasury Incomes
     path("api/treasury/incomes", api_incomes_router, name="api_incomes"),
     path("api/treasury/incomes/<int:income_id>", api_incomes_router, name="api_incomes_detail"),
+    # API - CSRF Token para o Frontend
+    path("api/csrf", api_csrf_token, name="api_csrf"),
     # API - Treasury Analytics
     path("api/treasury/analytics/summary", api_analytics_summary, name="api_analytics_summary"),
     path("api/treasury/analytics/by-method", api_analytics_by_method, name="api_analytics_by_method"),
@@ -59,11 +62,5 @@ urlpatterns = [
     path('password_reset/done/', auth_views.PasswordResetDoneView.as_view( template_name='password_sucess_reset.html' ), name='password_reset_done'),
     path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view( template_name='define_password.html' ), name='password_reset_confirm'),
     path('reset/done/', auth_views.PasswordResetCompleteView.as_view( template_name='password_reset_complete.html' ), name='password_reset_complete'),
-
-    # image renders:
-
-    path('500erroteste', handler500, name='handler500'),
-    path('404erroteste', handler404, name='handler404'),
-    path('403erroteste', handler403, name='handler403'),
 
 ]

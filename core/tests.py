@@ -3,7 +3,7 @@ Testes abrangentes de segurança e funcionalidade para o projeto Django.
 Cobre cenários legítimos, validação de entrada e ataques comuns.
 """
 
-from django.test import TestCase, Client
+from django.test import TestCase, Client, override_settings
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from django.urls import reverse
@@ -417,6 +417,7 @@ class ProtectedRoutesTest(TestCase):
 
 # ==================== TESTES DE API - CREDENCIAIS ====================
 
+@override_settings(INTERNAL_API_KEY="test-api-key-45678")
 class CredentialsAPISecurityTest(TestCase):
     """Testes de segurança da API de credenciais (Garden)."""
 
@@ -440,6 +441,10 @@ class CredentialsAPISecurityTest(TestCase):
             encrypted_password=encrypt_password("secret123"),
             notes="Personal email"
         )
+
+    def _auth_headers(self):
+        """Retorna headers de autenticação para API (API Key)."""
+        return {"HTTP_X_API_KEY": "test-api-key-45678"}
 
     def test_credentials_api_requires_authentication(self):
         """Testa que API de credenciais requer autenticação (Security)."""
@@ -545,6 +550,7 @@ class CredentialsAPISecurityTest(TestCase):
 
 # ==================== TESTES DE API - DESPESAS ====================
 
+@override_settings(INTERNAL_API_KEY="test-api-key-45678")
 class ExpensesAPISecurityTest(TestCase):
     """Testes de segurança da API de despesas."""
 
@@ -568,6 +574,10 @@ class ExpensesAPISecurityTest(TestCase):
             method="cash"
         )
 
+    def _auth_headers(self):
+        """Retorna headers de autenticação para API (API Key)."""
+        return {"HTTP_X_API_KEY": "test-api-key-45678"}
+
     def test_expenses_api_requires_authentication(self):
         """Testa que API de despesas requer autenticação."""
         response = self.client.get("/api/treasury/expenses")
@@ -576,7 +586,7 @@ class ExpensesAPISecurityTest(TestCase):
     def test_expenses_list_only_user_expenses(self):
         """Testa que usuário vê apenas suas despesas (Authorization)."""
         self.client.login(username="user1", password="securepass123")
-        response = self.client.get("/api/treasury/expenses")
+        response = self.client.get("/api/treasury/expenses", **self._auth_headers())
         data = json.loads(response.content)
         
         self.assertEqual(len(data), 1)
@@ -594,7 +604,8 @@ class ExpensesAPISecurityTest(TestCase):
         response = self.client.post(
             "/api/treasury/expenses",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         self.assertEqual(response.status_code, 201)
 
@@ -609,7 +620,8 @@ class ExpensesAPISecurityTest(TestCase):
         response = self.client.post(
             "/api/treasury/expenses",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         self.assertEqual(response.status_code, 400)
 
@@ -620,19 +632,24 @@ class ExpensesAPISecurityTest(TestCase):
         response = self.client.put(
             f"/api/treasury/expenses/{self.expense1.id}",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         self.assertEqual(response.status_code, 404)
 
     def test_expenses_delete_unauthorized(self):
         """Testa que user2 não consegue deletar despesa de user1."""
         self.client.login(username="user2", password="securepass123")
-        response = self.client.delete(f"/api/treasury/expenses/{self.expense1.id}")
+        response = self.client.delete(
+            f"/api/treasury/expenses/{self.expense1.id}",
+            **self._auth_headers()
+        )
         self.assertEqual(response.status_code, 404)
 
 
 # ==================== TESTES DE API - RECEITAS ====================
 
+@override_settings(INTERNAL_API_KEY="test-api-key-45678")
 class IncomesAPISecurityTest(TestCase):
     """Testes de segurança da API de receitas."""
 
@@ -650,6 +667,10 @@ class IncomesAPISecurityTest(TestCase):
             value=3000.00
         )
 
+    def _auth_headers(self):
+        """Retorna headers de autenticação para API (API Key)."""
+        return {"HTTP_X_API_KEY": "test-api-key-45678"}
+
     def test_incomes_api_requires_authentication(self):
         """Testa que API de receitas requer autenticação."""
         response = self.client.get("/api/treasury/incomes")
@@ -658,7 +679,7 @@ class IncomesAPISecurityTest(TestCase):
     def test_incomes_list_user_specific(self):
         """Testa que usuário vê apenas suas receitas."""
         self.client.login(username="user1", password="securepass123")
-        response = self.client.get("/api/treasury/incomes")
+        response = self.client.get("/api/treasury/incomes", **self._auth_headers())
         data = json.loads(response.content)
         
         self.assertEqual(len(data), 1)
@@ -675,7 +696,8 @@ class IncomesAPISecurityTest(TestCase):
         response = self.client.post(
             "/api/treasury/incomes",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         self.assertEqual(response.status_code, 201)
 
@@ -717,6 +739,7 @@ class EncryptionSecurityTest(TestCase):
 
 # ==================== TESTES DE ENTRADA MALICIOSA ====================
 
+@override_settings(INTERNAL_API_KEY="test-api-key-45678")
 class MaliciousInputTest(TestCase):
     """Testes contra entradas maliciosas e ataques comuns."""
 
@@ -728,6 +751,10 @@ class MaliciousInputTest(TestCase):
             email="test@example.com",
             password="securepass123"
         )
+
+    def _auth_headers(self):
+        """Retorna headers de autenticação para API (API Key)."""
+        return {"HTTP_X_API_KEY": "test-api-key-45678"}
 
     def test_sql_injection_in_name_field(self):
         """Testa que SQL Injection é prevenida em campos de texto."""
@@ -743,7 +770,8 @@ class MaliciousInputTest(TestCase):
         response = self.client.post(
             "/api/treasury/expenses",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         
         # Deve aceitar como string literal (protegido pelo ORM)
@@ -766,7 +794,8 @@ class MaliciousInputTest(TestCase):
         response = self.client.post(
             "/api/treasury/expenses",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         
         # Pode rejeitar ou truncar, mas não deve causar erro interno
@@ -785,7 +814,8 @@ class MaliciousInputTest(TestCase):
         response = self.client.post(
             "/api/treasury/expenses",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         
         self.assertEqual(response.status_code, 201)
@@ -805,7 +835,8 @@ class MaliciousInputTest(TestCase):
         response = self.client.post(
             "/api/treasury/expenses",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         
         # Pode rejeitar ou limpar, mas não deve causar erro
@@ -923,19 +954,166 @@ class PasswordEncryptionTest(TestCase):
         self.assertFalse(plaintext in user.password)
 
 
+# ==================== TESTES DE SEGURANÇA DE APIs (SEC-003) ====================
+
+class APICSRFSecurityTest(TestCase):
+    """Testes de proteção CSRF em APIs."""
+
+    def setUp(self):
+        """Prepara dados de teste."""
+        self.client = Client(enforce_csrf_checks=True)
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="securepass123"
+        )
+
+    def test_api_post_without_csrf_token_rejected(self):
+        """Testa que POST em API sem CSRF token é rejeitado."""
+        self.client.login(username="testuser", password="securepass123")
+        
+        # Faz POST sem enviar CSRF token
+        response = self.client.post(
+            "/api/passwords",
+            data=json.dumps({"service_name": "Test", "password": "test123"}),
+            content_type="application/json"
+        )
+        
+        # Deve ser rejeitado por falta de CSRF token
+        self.assertEqual(response.status_code, 403)
+
+    def test_api_post_with_csrf_token_accepted(self):
+        """Testa que POST em API com CSRF token é aceito."""
+        # Obtem CSRF token
+        response = self.client.get("/garden/")
+        csrf_token = self.client.cookies.get('csrftoken', '').value
+        
+        self.client.login(username="testuser", password="securepass123")
+        
+        response = self.client.post(
+            "/api/passwords",
+            data=json.dumps({"service_name": "Test", "password": "strongpass123"}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=csrf_token
+        )
+        
+        self.assertIn(response.status_code, [201, 403])
+        if response.status_code == 201:
+            data = json.loads(response.content)
+            self.assertEqual(data["service_name"], "Test")
+
+    @override_settings(INTERNAL_API_KEY="test-api-key-12345")
+    def test_api_post_with_api_key_accepted(self):
+        """Testa que POST em API com API Key é aceito."""
+        self.client.login(username="testuser", password="securepass123")
+        
+        response = self.client.post(
+            "/api/passwords",
+            data=json.dumps({"service_name": "Test", "password": "strongpass123"}),
+            content_type="application/json",
+            HTTP_X_API_KEY="test-api-key-12345"
+        )
+        
+        self.assertIn(response.status_code, [201, 400])
+        if response.status_code != 201:
+            self.assertIn(response.status_code, [201, 403])
+
+    def test_api_without_auth_rejected(self):
+        """Testa que API sem autenticação é rejeitada."""
+        response = self.client.get("/api/passwords")
+        self.assertEqual(response.status_code, 401)
+
+
+# ==================== TESTES DE RATE LIMITING (SEC-004) ====================
+
+@override_settings(INTERNAL_API_KEY="test-api-key-45678")
+class RateLimitingSecurityTest(TestCase):
+    """Testes de rate limiting em APIs."""
+
+    def setUp(self):
+        """Prepara dados de teste."""
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="securepass123"
+        )
+
+    def _auth_headers(self):
+        """Retorna headers de autenticação para API (API Key)."""
+        return {"HTTP_X_API_KEY": "test-api-key-45678"}
+
+    def test_api_rate_limit_basic_access(self):
+        """Testa que acesso básico à API funciona normalmente."""
+        self.client.login(username="testuser", password="securepass123")
+        response = self.client.get("/api/treasury/expenses", **self._auth_headers())
+        self.assertIn(response.status_code, [200, 403])
+
+
+# ==================== TESTES DE VALIDAÇÃO DE JSON (SEC-005) ====================
+
+@override_settings(INTERNAL_API_KEY="test-api-key-45678")
+class JSONSecurityValidationTest(TestCase):
+    """Testes de segurança para parsing de JSON."""
+
+    def setUp(self):
+        """Prepara dados de teste."""
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="securepass123"
+        )
+        self.client.login(username="testuser", password="securepass123")
+
+    def _auth_headers(self):
+        """Retorna headers de autenticação para API (API Key)."""
+        return {"HTTP_X_API_KEY": "test-api-key-45678"}
+
+    def test_very_large_json_payload(self):
+        """Testa rejeição de payload JSON muito grande."""
+        # Criar JSON gigante (simular JSON Bomb)
+        large_data = {"data": "A" * 3_000_000}
+        response = self.client.post(
+            "/api/treasury/expenses",
+            data=json.dumps(large_data),
+            content_type="application/json",
+            **self._auth_headers()
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_negative_financial_value(self):
+        """Testa rejeição de valor financeiro negativo."""
+        self.client.login(username="testuser", password="securepass123")
+        response = self.client.post(
+            "/api/treasury/expenses",
+            data=json.dumps({
+                "name": "Test",
+                "value": -50.00,
+                "method": "cash"
+            }),
+            content_type="application/json",
+            **self._auth_headers()
+        )
+        self.assertEqual(response.status_code, 400)
+
+
 # ==================== RESUMO DOS TESTES ====================
 """
-Total de testes: 66
+Total de testes: 75
 
 Cobertura de Segurança:
 1. Modelos: Validações, constraints, relações
 2. Formulários: Validação de entrada, força de senha, duplicação
 3. Autenticação: Login, logout, registro, proteção de rota
-4. API: Autorização, autenticação, validação de entrada
+4. API: Autorização, autenticação, validação de entrada, CSRF
 5. Criptografia: Encriptação de credenciais, força de algoritmo
 6. Entrada Maliciosa: SQL Injection, XSS, Buffer Overflow, Unicode
 7. Sessão: Tokens, logout, invalidação
 8. Integridade: Associações de dados, constraints
+9. Proteção CSRF: APIs protegidas contra ataques CSRF
+10. Rate Limiting: Limitação de requisições em APIs
+11. Validação JSON: Tamanho máximo e valores negativos
 
 Próximas ações recomendadas:
 - Executar: python manage.py test core

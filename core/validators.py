@@ -5,6 +5,8 @@ from dateutil.relativedelta import relativedelta
 
 def validate_positive_value(value):
     """Validate that a value is positive."""
+    if not isinstance(value, (int, float)):
+        raise ValidationError('O valor deve ser um número.')
     if value <= 0:
         raise ValidationError('O valor deve ser positivo.')
 
