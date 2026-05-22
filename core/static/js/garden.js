@@ -97,7 +97,7 @@
     const pwdEl = card.querySelector('.pwd-display');
     if (pwdEl.textContent === '••••••••') {
       try {
-        const res = await apiRequest(`/passwords/${btn.dataset.id}`);
+        const res = await apiRequest(`/passwords/${btn.dataset.id}/reveal`);
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
           throw new Error(err.detail || 'Erro ao carregar senha');
