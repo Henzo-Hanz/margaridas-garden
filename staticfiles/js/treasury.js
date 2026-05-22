@@ -306,7 +306,7 @@
       document.getElementById("expense-name").value = "";
       document.getElementById("expense-value").value = "";
       document.getElementById("expense-date").value = getTodayDate();
-      document.getElementById("expense-method").value = "card";
+      document.getElementById("expense-method").value = "debit";
       document.getElementById("expense-notes").value = "";
       editingExpenseId = null;
       document.querySelector("#expenses-tab .btn-primary").textContent =

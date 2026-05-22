@@ -6,12 +6,17 @@ rate limiting e validacao de entrada.
 
 As APIs usam autenticacao por sessao (cookies), portanto
 requerem protecao CSRF para evitar ataques CSRF via navegador.
+
+As validacoes de CSRF sao feitas de duas formas:
+1. Pelos middlewares CsrfViewMiddleware (token) e
+   ModernCsrfViewMiddleware (Sec-Fetch-Site/Origin)
+2. Pelo decorator api_csrf_or_token_auth (double-submit cookie direto
+   ou API Key para integracoes externas)
 """
 
 import functools
 import json
 import secrets
-from django.middleware.csrf import CsrfViewMiddleware
 from django.http import JsonResponse
 from django.conf import settings
 from django.utils.deprecation import MiddlewareMixin
@@ -218,9 +223,11 @@ def api_csrf_or_token_auth(view_func):
                 status=403
             )
 
-        # Opcao 2: Verifica CSRF token (para requisicoes AJAX)
-        csrf_token = request.headers.get('X-CSRFToken', '')
-        if not csrf_token:
+        # Opcao 2: Valida CSRF via double-submit cookie direto
+        cookie_token = request.META.get('CSRF_COOKIE', '')
+        header_token = request.META.get('HTTP_X_CSRFTOKEN', '')
+
+        if not cookie_token or not header_token:
             return JsonResponse(
                 {
                     "detail": "CSRF token ou API Key necessario. "
@@ -231,25 +238,12 @@ def api_csrf_or_token_auth(view_func):
                 status=403
             )
 
-        # Valida o CSRF token usando o process_view do middleware
-        # O CsrfViewMiddleware verifica se o token e valido
-        try:
-            csrf_middleware = CsrfViewMiddleware(lambda req: None)
-            # process_view retorna None se o token for valido
-            # ou um HttpResponse se o token for invalido
-            result = csrf_middleware.process_view(
-                request, view_func, args, kwargs
-            )
-            if result is None:
-                # Token valido
-                return view_func(request, *args, **kwargs)
-            # Token invalido - process_view ja retornou uma resposta
-            return result
-        except Exception:
-            # Em caso de erro na verificacao, rejeita a requisicao
+        if not secrets.compare_digest(cookie_token, header_token):
             return JsonResponse(
                 {"detail": "CSRF token invalido"},
                 status=403
             )
+
+        return view_func(request, *args, **kwargs)
 
     return wrapper

@@ -42,7 +42,6 @@ from .validators import (
     validate_notes_length, 
     validate_password_strength,
     validate_positive_value,
-    validate_not_future_date,
     validate_reasonable_financial_value,
     validate_expense_income_name
 )
@@ -473,7 +472,6 @@ def api_create_expense(request):
     try:
         validate_expense_income_name(name)
         validate_positive_value(value)
-        validate_not_future_date(date)
         validate_notes_length(notes, 350)  # Match template maxlength for expenses
         # Validate method is in choices
         if method not in dict(Expense.METHOD_CHOICES):
@@ -535,9 +533,8 @@ def api_update_expense(request, expense_id):
     if "date" in data and data["date"] is not None:
         try:
             date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
-            validate_not_future_date(date)
             expense.date = date
-        except (ValueError, AttributeError, ValidationError) as e:
+        except (ValueError, AttributeError) as e:
             return JsonResponse({"detail": str(e)}, status=400)
     
     if "method" in data and data["method"] is not None:
@@ -654,7 +651,6 @@ def api_create_income(request):
     try:
         validate_expense_income_name(name)
         validate_positive_value(value)
-        validate_not_future_date(date)
         validate_notes_length(notes, 200)  # Match template maxlength for incomes (no maxlength in template, using credential standard)
     except ValidationError as e:
         return JsonResponse({"detail": str(e)}, status=400)
@@ -711,9 +707,8 @@ def api_update_income(request, income_id):
     if "date" in data and data["date"] is not None:
         try:
             date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
-            validate_not_future_date(date)
             income.date = date
-        except (ValueError, AttributeError, ValidationError) as e:
+        except (ValueError, AttributeError) as e:
             return JsonResponse({"detail": str(e)}, status=400)
     
     if "notes" in data:
@@ -770,6 +765,28 @@ def api_incomes_router(request, income_id=None):
             return api_delete_income(request, income_id)
         else:
             return JsonResponse({"detail": "Método não permitido"}, status=405)
+
+
+# ==================== HELPERS DE PERIODO ====================
+
+def _get_period_days(period: str) -> int:
+    _map = {
+        "1m": 30,
+        "3m": 90,
+        "6m": 180,
+        "12m": 365,
+    }
+    return _map.get(period, 180)
+
+
+def _get_period_months(period: str) -> int:
+    _map = {
+        "1m": 1,
+        "3m": 3,
+        "6m": 6,
+        "12m": 12,
+    }
+    return _map.get(period, 6)
 
 
 # ==================== TREASURY - ANALYTICS API ====================

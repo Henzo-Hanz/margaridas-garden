@@ -17,6 +17,7 @@ class User(AbstractUser):
 # o uso de outros métodos, que não estejam definidos no METHOD_CHOICES, ou seja inválidos
 class Expense(models.Model):
     METHOD_CHOICES = [
+        ("credit", "Crédito"),
         ("cash", "Dinheiro"),
         ("transfer", "Transferência"),
         ("debit", "Débito"),
