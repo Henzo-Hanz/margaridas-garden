@@ -1,18 +1,61 @@
 """
-Utilitarios de seguranca para APIs.
+Utilitarios de seguranca para APIs do Margarida's Garden.
 
-Fornece decorators e middlewares para protecao contra CSRF,
-rate limiting e validacao de entrada.
+Fornece decorators e funcoes para:
+    - Protecao CSRF via double-submit cookie ou API Key
+    - Rate limiting por acao (cache-based)
+    - Validacao de entrada JSON (tamanho e profundidade)
 
-As APIs usam autenticacao por sessao (cookies), portanto
-requerem protecao CSRF para evitar ataques CSRF via navegador.
-
-As validacoes de CSRF sao feitas de duas formas:
-1. Pelos middlewares CsrfViewMiddleware (token) e
-   ModernCsrfViewMiddleware (Sec-Fetch-Site/Origin)
-2. Pelo decorator api_csrf_or_token_auth (double-submit cookie direto
-   ou API Key para integracoes externas)
+Arquitetura de seguranca:
+    1. CsrfViewMiddleware (Django nativo) - protecao basica
+    2. ModernCsrfViewMiddleware - protecao via Sec-Fetch-Site/Origin
+    3. api_csrf_or_token_auth - double-submit cookie + API Key
+    4. api_rate_limit - controle de taxa por acao/IP/usuario
 """
+
+import functools
+import json
+import secrets
+from django.http import JsonResponse
+from django.conf import settings
+from django.utils.deprecation import MiddlewareMixin
+from django.core.cache import cache
+
+
+# ============================================================================
+# CONSTANTES DE SEGURANCA
+# ============================================================================
+
+MAX_JSON_BODY_SIZE = 1024 * 1024
+"""Tamanho maximo do corpo JSON em bytes (1 MB). CWE-400: DoS via JSON."""
+
+MAX_BASE64_PAYLOAD_SIZE = 2_786_535
+"""Tamanho maximo do payload base64 (~2.67 MB)."""
+
+MAX_JSON_DEPTH = 10
+"""Profundidade maxima permitida para JSON aninhado. CWE-674."""
+
+CSRF_COOKIE_NAME = 'csrftoken'
+"""Nome padrao do cookie CSRF do Django."""
+
+
+# ============================================================================
+# VALIDACAO DE CORPO JSON SEGURO
+# ============================================================================
+
+def _check_json_depth(obj: any, current_depth: int = 0) -> None:
+    """Verifica se a profundidade do JSON excede o limite seguro.
+
+    Previne ataques de DoS via JSON com recursao profunda (JSON Bomb).
+    CWE-674: Uncontrolled Recursion.
+
+    Args:
+        obj: Objeto Python (dict, list, str, int, etc) a verificar.
+        current_depth: Profundidade atual na recursao.
+
+    Raises:
+        ValueError: Se a profundidade exceder MAX_JSON_DEPTH.
+    """
 
 import functools
 import json
@@ -74,19 +117,18 @@ def _check_json_depth(obj: any, current_depth: int = 0) -> None:
 
 
 def parse_json_body_safe(request) -> dict | None:
-    """
-    Parse seguro do corpo JSON da requisicao.
-    
+    """Parse seguro do corpo JSON da requisicao.
+
     Mitiga vulnerabilidades:
-    - JSON Bomb (excesso de tamanho)
-    - Stack overflow via recursao profunda
-    - Consumo de memoria descontrolado
-    
+        - JSON Bomb (excesso de tamanho) - verifica Content-Length
+        - Stack overflow via recursao profunda - verifica MAX_JSON_DEPTH
+        - Consumo de memoria descontrolado
+
     Args:
-        request: HttpRequest do Django
-        
+        request: HttpRequest do Django.
+
     Returns:
-        dict: Dados JSON parseados, ou None se invalido
+        dict: Dados JSON parseados, ou None se invalido ou muito grande.
     """
     # Verificar Content-Length antes de tocar no body
     content_length = request.META.get('CONTENT_LENGTH')
@@ -111,17 +153,23 @@ def parse_json_body_safe(request) -> dict | None:
 # ============================================================================
 
 def api_rate_limit(action: str = "api"):
-    """
-    Decorador de rate limiting para APIs usando o cache do Django.
-    
-    Exemplo de uso:
+    """Decorador de rate limiting para APIs usando o cache do Django.
+
+    Identifica o requisitante por user.id (se autenticado) ou IP.
+    Cada acao tem seu proprio contador independente.
+
+    Exemplo::
+
         @api_rate_limit(action="list_credentials")
         def api_list_credentials(request):
             ...
-    
+
     Args:
-        action: Nome da acao para particionamento do rate limiter.
-                Ex: "list_credentials", "create_expense", etc.
+        action (str): Nome da acao para particionamento do rate limiter.
+            Ex: "list_credentials", "create_expense", "analytics".
+
+    Returns:
+        function: Decorator que retorna 429 se limite excedido.
     """
     def decorator(view_func):
         @functools.wraps(view_func)
@@ -174,25 +222,32 @@ def api_rate_limit(action: str = "api"):
 # ============================================================================
 
 def api_csrf_or_token_auth(view_func):
-    """
-    Decorador para protecao CSRF em APIs com sessao.
-    
-    Exige um dos dois:
-    1. X-CSRFToken no header (para requisicoes AJAX com autenticacao por sessao)
-    2. X-API-Key no header (para integracoes/servicos externos)
-    
-    Este decorador SUBSTITUI o @csrf_exempt. Nao deve ser usado
-    junto com @csrf_exempt, pois o @csrf_exempt desativa a
-    protecao CSRF, e este decorador a REATIVA com verificacao por token.
-    
+    """Decorador para protecao CSRF em APIs com autenticacao por sessao.
+
+    Exige um dos seguintes metodos de autenticacao:
+        1. X-CSRFToken no header (requisicoes AJAX com sessao)
+        2. X-API-Key no header (integracoes/servicos externos)
+
+    Metodos seguros (GET, HEAD, OPTIONS) nao exigem token CSRF,
+    apenas autenticacao.
+
+    Importante: Este decorador SUBSTITUI o @csrf_exempt. Nao usar juntos.
+
     Mitiga:
-    - CSRF (Cross-Site Request Forgery) em APIs com autenticacao por sessao
-    - Acesso nao autorizado por servicos sem credenciais validas
-    
-    Exemplo de uso:
+        - CSRF (Cross-Site Request Forgery) em APIs com sessao
+        - Acesso nao autorizado sem credenciais validas
+
+    Exemplo::
+
         @api_csrf_or_token_auth
         def api_list_credentials(request):
             ...
+
+    Args:
+        view_func: Funcao view a ser protegida.
+
+    Returns:
+        function: Wrapper que valida autenticacao + CSRF ou API Key.
     """
     @functools.wraps(view_func)
     def wrapper(request, *args, **kwargs):

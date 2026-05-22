@@ -2729,7 +2729,14 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   background-color: #e0e0e0;
 }
 
-@media (max-width: 640px) {
+  @media (max-width: 660px) {
+  .profile-menu {
+    right: 0;
+    width: min(19rem, calc(100vw - 1.5rem));
+  }
+}
+
+  @media (max-width: 640px) {
   .treasury-top-nav {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 0.85rem;
@@ -2754,11 +2761,6 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 
   .treasury-logout {
     display: none;
-  }
-
-  .profile-menu {
-    right: 0;
-    width: min(19rem, calc(100vw - 1.5rem));
   }
 
   .tab-buttons .tab-btn {

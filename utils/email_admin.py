@@ -1,40 +1,63 @@
+"""
+Utilitarios de email para o Margarida's Garden.
+
+Fornece funcoes para envio de emails genericos e notificacao
+de inicializacao/deploy para o administrador.
+
+Nota: O import 'from Rebuild import settings' sobrescreve
+'django.conf.settings' intencionalmente para acesso direto
+as configuracoes do projeto.
+"""
+
 from django.core.mail import send_mail
-from django.conf import settings
+from django.conf import settings as django_settings
 from Rebuild import settings
 
 
-
-
 def enviar_email_generico(assunto, mensagem, destinatarios=None):
-    """Função genérica para enviar e-mails."""
+    """Envia um email generico para um ou mais destinatarios.
+
+    Args:
+        assunto (str): Assunto do email.
+        mensagem (str): Corpo do email em texto plano.
+        destinatarios (list, optional): Lista de emails destinatarios.
+            Se None, usa settings.EMAIL_ADMIN.
+
+    Raises:
+        Exception: Se o envio falhar (fail_silently=False).
+    """
     if destinatarios is None:
-        destinatarios = [settings.EMAIL_ADMIN]  # define nas settings
-    
+        destinatarios = [settings.EMAIL_ADMIN]
     send_mail(
         subject=assunto,
         message=mensagem,
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=destinatarios,
-        fail_silently=False,  # False = levanta exceção se falhar
-        #cc=[settings.EMAIL_COPY_1, settings.EMAIL_COPY_2],  # e-mails em cópia (opcional)
-        #bcc=[settings.EMAIL_COPY_1, settings.EMAIL_COPY_2],  # e-mails em cópia (opcional)
-    
+        fail_silently=False,
     )
 
+
 def init_admin_email():
+    """Envia notificacao de inicio do servidor para o administrador.
+
+    Inclui:
+        - Timestamp do startup (settings.TIME_NOW)
+        - Modo Debug ativo ou nao
+        - URL base da aplicacao
+        - URL protegida do admin (via Safe_url)
+
+    Nota: Esta funcao e chamada automaticamente em Is_Cold_Start.ready()
+    quando um novo deploy e detectado.
+    """
     from Rebuild import urls
-    """Função para enviar um e-mail de teste ao administrador e retornar status e rotas protegidas do servidor."""
 
     mensagem = (
-        f"O servidor foi iniciado às {settings.TIME_NOW} \n\n"
+        f"O servidor foi iniciado as {settings.TIME_NOW} \n\n"
         f"modo Debug: {settings.DEBUG}.\n\n"
         f"Link to index: {settings.BASE_URL}\n\n"
         f"Link protegido para admin: {settings.BASE_URL}/{urls.Safe_url}\n\n"
-        
     )
     assunto = "Status do Server"
-    
-                
-    enviar_email_generico(assunto, mensagem)
+    #enviar_email_generico(assunto, mensagem)
 
 

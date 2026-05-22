@@ -1,42 +1,26 @@
 """
-URL configuration for Rebuild project.
+URLs raiz do projeto Rebuild (Margarida's Garden).
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.0/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+Inclui:
+    - Admin personalizado (honeypoted_admin) em /admin/
+    - Hijack (impersonacao de usuarios) em /hijack/
+    - Todas as URLs do app core (incluindo APIs e pages)
+
+Nota: Safe_url gera uma URL secreta para o admin, mas atualmente
+nao esta sendo utilizada (admin permanece em /admin/).
 """
 
-# import do django-admin padrão 
-#from django.contrib import admin
-
 from django.urls import path, include
-
-#admin personalizado com honeypot 
 from core.views import admin_site
-
 import secrets
-#isso é necessário pois por não ser uma config built-in do django,
-#ela não pode ser importada diretamente no settings, então importamos aqui
-#e depois passamos para a url 
-Safe_url = secrets.token_urlsafe(128)   
 
-
+Safe_url = secrets.token_urlsafe(128)
+"""URL unica para acesso ao admin (nao implementada - admin em /admin/)."""
 
 urlpatterns = [
-    #path(f'{Safe_url}', admin_site.urls),
     path('admin/', admin_site.urls),
     path('hijack/', include('hijack.urls')),
-    # importa todas as urls de rebuild/core (a aplicação), ou seja, apenas importa urls de cada projeto
-    path("",include("core.urls")),
+    path("", include("core.urls")),
 ]
 
 handler404 = "core.views.handler404"

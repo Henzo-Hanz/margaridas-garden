@@ -1,21 +1,66 @@
+"""
+Modelos de dados do Margarida's Garden.
+
+Define a estrutura do banco de dados e os relacionamentos
+entre usuarios, credenciais, despesas e receitas.
+
+Modelos:
+    User:       Usuario com autenticacao por email (unique).
+    Expense:    Despesa financeira com metodo de pagamento.
+    Income:     Receita financeira.
+    Credential: Credencial com senha criptografada (Fernet).
+    SiteConfig: Chave/valor para config de deploy.
+"""
+
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
 
 
-# Create your models here.
-
-# model de usuário, que herda do AbstractUser do django, para adicionar campos personalizados
 class User(AbstractUser):
+    """Modelo de usuario personalizado com email unico.
+
+    Herda de AbstractUser do Django e define email como campo
+    unico para autenticacao alternativa ao username.
+
+    Attributes:
+        email: Email do usuario (unique, usado no login).
+        password: Hash da senha (AbstractUser ja fornece este campo,
+                  a redefinicao aqui e redundante mas mantida para
+                  compatibilidade com migracoes existentes).
+
+    Note:
+        O campo 'username' herdado de AbstractUser continua existindo,
+        mas o login e feito prioritariamente por email via LoginForm.
+    """
+
     email = models.EmailField(unique=True)
     password = models.CharField(max_length=128)
+
     def __str__(self):
         return self.username
 
-# model de despesas, que serão relacionadas ao usuário logado
-# define como irá guardar cada expense e quais as opções de método de pagamento, impossibilitando 
-# o uso de outros métodos, que não estejam definidos no METHOD_CHOICES, ou seja inválidos
+
 class Expense(models.Model):
+    """Modelo de despesa financeira vinculada a um usuario.
+
+    Registra saidas financeiras com metodo de pagamento, valor e data.
+    Cada despesa pertence exclusivamente a um usuario (ForeignKey),
+    garantindo isolamento de dados entre usuarios.
+
+    Attributes:
+        METHOD_CHOICES: Metodos de pagamento aceitos.
+            Opcoes: credit, cash, transfer, debit, pix, bill.
+        user: Usuario proprietario da despesa.
+        name: Descricao da despesa (max 200 caracteres).
+        value: Valor monetario. Nota: FloatField pode causar erros
+               de arredondamento - recomendado migrar para DecimalField.
+        date: Data da ocorrencia (nao de criacao).
+        method: Metodo de pagamento (limitado a METHOD_CHOICES).
+        notes: Observacoes opcionais (max 350 caracteres no template).
+        created_at: Timestamp de criacao (auto-adicionado).
+    """
+
     METHOD_CHOICES = [
         ("credit", "Crédito"),
         ("cash", "Dinheiro"),
@@ -33,7 +78,6 @@ class Expense(models.Model):
     notes = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    # define a ordem de exibição das despesas, do mais recente para o mais antigo
     class Meta:
         ordering = ["-date"]
 
@@ -41,10 +85,21 @@ class Expense(models.Model):
         return f"{self.name} - R${self.value}"
 
 
-# model de receitas, que serão relacionadas ao usuário logado
-# define como irá guardar cada income e quais as opções de método de pagamento, impossibilitando 
-# o uso de outros métodos, que não estejam definidos no METHOD_CHOICES, ou seja inválidos
 class Income(models.Model):
+    """Modelo de receita financeira vinculada a um usuario.
+
+    Similar a Expense, sem metodo de pagamento (renda
+    nao possui distincao de metodo).
+
+    Attributes:
+        user: Usuario proprietario da receita.
+        name: Descricao da receita (max 200 caracteres).
+        value: Valor monetario (FloatField - mesma limitacao de Expense).
+        date: Data do recebimento.
+        notes: Observacoes opcionais.
+        created_at: Timestamp de criacao (auto-adicionado).
+    """
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="incomes")
     name = models.CharField(max_length=200)
     value = models.FloatField()
@@ -52,18 +107,35 @@ class Income(models.Model):
     notes = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    # define a ordem de exibição das receitas, do mais recente para o mais antigo
     class Meta:
         ordering = ["-date"]
-    
+
     def __str__(self):
         return f"{self.name} - R${self.value}"
 
 
-# model de credenciais, que serão relacionadas ao usuário logado
-# define como irá guardar cada credential,e ja retorna criptografado,mas a senha em si, só é descriptografada quando chamada
-# porém a segurança pode ser melhorada
 class Credential(models.Model):
+    """Modelo de credencial (senha) com criptografia.
+
+    Armazena senhas de servicos externos de forma criptografada
+    usando Fernet (symmetric encryption). A senha em texto plano
+    so e acessivel via endpoint /reveal com autenticacao.
+
+    Attributes:
+        user: Usuario proprietario da credencial.
+        service_name: Nome do servico (ex: "Gmail", "GitHub").
+        username: Nome de usuario no servico (opcional).
+        encrypted_password: Senha criptografada (Fernet).
+        notes: Observacoes opcionais.
+        created_at: Timestamp de criacao (auto-adicionado).
+
+    Note:
+        A sena em texto plano nunca e armazenada. A criptografia
+        e feita em security.encrypt_password() antes do save.
+        A chave de criptografia vem de CREDENTIALS_ENCRYPT_KEY
+        ou SECRET_KEY (fallback).
+    """
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="credentials")
     service_name = models.CharField(max_length=200)
     username = models.CharField(max_length=200, blank=True, null=True)
@@ -77,10 +149,19 @@ class Credential(models.Model):
     def __str__(self):
         return f"{self.service_name} ({self.username})"
 
-# class responsável por guardar o status de deploy do provedor, pois, sem essa info
-# alguns provedores serverless podem fazer o envio de init admin a cada requisição 
 
 class SiteConfig(models.Model):
+    """Configuracao chave-valor para estado do deploy.
+
+    Usada para rastrear o ultimo deploy notificado e evitar
+    envio duplicado de email de inicializacao em ambientes
+    serverless (ex: Vercel) que podem reiniciar frequentemente.
+
+    Attributes:
+        chave: Identificador unico da configuracao.
+        valor: Valor associado a chave.
+    """
+
     chave = models.CharField(max_length=100, unique=True)
     valor = models.TextField()
 

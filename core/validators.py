@@ -1,10 +1,27 @@
+"""
+Validadores customizados para campos do Margarida's Garden.
+
+Fornece funcoes de validacao para nomes, valores financeiros,
+senhas e observacoes utilizadas nas views e formularios da aplicacao.
+
+Nota: validate_not_future_date e validate_reasonable_financial_value
+estao definidas mas nao sao utilizadas atualmente no codigo.
+"""
+
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from dateutil.relativedelta import relativedelta
 
 
 def validate_positive_value(value):
-    """Validate that a value is positive."""
+    """Valida que um valor numerico e positivo (> 0).
+
+    Args:
+        value: Valor a ser validado (int ou float).
+
+    Raises:
+        ValidationError: Se o valor nao for numerico ou for <= 0.
+    """
     if not isinstance(value, (int, float)):
         raise ValidationError('O valor deve ser um número.')
     if value <= 0:
@@ -12,27 +29,62 @@ def validate_positive_value(value):
 
 
 def validate_not_future_date(value):
-    """Validate that a date is not in the future."""
+    """Valida que uma data nao esta no futuro.
+
+    Args:
+        value: Data a ser validada (datetime).
+
+    Raises:
+        ValidationError: Se a data for futura em relacao a agora.
+
+    Note:
+        Nao utilizada atualmente. Mantida para uso futuro.
+    """
     if value > timezone.now():
         raise ValidationError('Data não pode ser futura.')
 
 
 def validate_reasonable_financial_value(value):
-    """Validate that a financial value is within reasonable bounds."""
+    """Valida que um valor financeiro esta dentro de limites aceitaveis.
+
+    Args:
+        value: Valor a ser validado (float).
+
+    Raises:
+        ValidationError: Se o valor for < 0.01 ou > 1.000.000.
+
+    Note:
+        Nao utilizada atualmente. Mantida para uso futuro.
+    """
     if value < 0.01:
         raise ValidationError('O valor deve ser maior que zero.')
-    if value > 1000000:  # 1 million limit
+    if value > 1000000:
         raise ValidationError('O valor é demasiado grande.')
 
 
 def validate_notes_length(notes, max_length=200):
-    """Validate that notes don't exceed maximum length."""
+    """Valida que observacoes nao excedem o comprimento maximo.
+
+    Args:
+        notes (str): Texto das observacoes.
+        max_length (int, opcional): Tamanho maximo permitido. Padrao: 200.
+
+    Raises:
+        ValidationError: Se as observacoes excederem o limite.
+    """
     if notes and len(notes) > max_length:
         raise ValidationError(f'Observações não podem ter mais de {max_length} caracteres.')
 
 
 def validate_service_name(service_name):
-    """Validate service name for credentials."""
+    """Valida o nome de um servico para credenciais.
+
+    Args:
+        service_name (str): Nome do servico.
+
+    Raises:
+        ValidationError: Se vazio ou exceder 200 caracteres.
+    """
     if not service_name or len(service_name.strip()) == 0:
         raise ValidationError('Nome do serviço é obrigatório.')
     if len(service_name) > 200:
@@ -40,13 +92,27 @@ def validate_service_name(service_name):
 
 
 def validate_username(username):
-    """Validate username for credentials."""
+    """Valida o nome de usuario para credenciais.
+
+    Args:
+        username (str, optional): Nome de usuario.
+
+    Raises:
+        ValidationError: Se exceder 200 caracteres (None e aceito).
+    """
     if username is not None and len(username) > 200:
         raise ValidationError('Nome de usuário não pode ter mais de 200 caracteres.')
 
 
 def validate_expense_income_name(name):
-    """Validate name for expenses and incomes."""
+    """Valida o nome/descricao de despesas e receitas.
+
+    Args:
+        name (str): Nome da despesa ou receita.
+
+    Raises:
+        ValidationError: Se vazio ou exceder 200 caracteres.
+    """
     if not name or len(name.strip()) == 0:
         raise ValidationError('Nome/descrição é obrigatório.')
     if len(name) > 200:
@@ -54,7 +120,17 @@ def validate_expense_income_name(name):
 
 
 def validate_password_strength(password):
-    """Validate password strength."""
+    """Valida a forca da senha (comprimento minimo).
+
+    Args:
+        password (str): Senha em texto plano.
+
+    Raises:
+        ValidationError: Se a senha tiver menos de 8 caracteres.
+
+    Note:
+        Validacao basica. Para maior seguranca, considere adicionar
+        requisitos de complexidade (maiusculas, numeros, simbolos).
+    """
     if len(password) < 8:
         raise ValidationError('Senha deve ter pelo menos 8 caracteres.')
-    # Additional strength checks could be added here

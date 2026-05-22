@@ -1,93 +1,160 @@
 """
-Módulo de Rate Limiting para proteção contra Brute Force e DoS.
-Utiliza o cache do Django (LocMemCache por padrão, 
-Redis recomendado para produção).
+Rate Limiting para protecao contra Brute Force e DoS.
 
-SEC-002: MITIGAÇÃO DE BRUTE FORCE E CREDENTIAL STUFFING
+Utiliza o cache do Django (LocMemCache por padrao,
+Redis recomendado para producao multiplos workers).
+
+SEC-002: MITIGACAO DE BRUTE FORCE E CREDENTIAL STUFFING
+
+Aplicacoes:
+    - Login: ate 5 tentativas a cada 15 minutos por IP
+    - API: ate 100 requisicoes por minuto por usuario/IP
+
+Nota sobre deployment:
+    LocMemCache nao funciona entre multiplos workers do Gunicorn.
+    Para producao com escalabilidade, configure Redis ou Memcached.
 """
 
 import hashlib
 from django.core.cache import cache
 from django.conf import settings
 
+
 class RateLimiter:
-    """Gerenciador de rate limiting por IP e chave customizada."""
-    
+    """Gerenciador de rate limiting baseado em cache.
+
+    Controla o numero de tentativas/requisicoes por identificador
+    (IP, email, user ID) usando o cache do Django como backend.
+
+    Attributes:
+        key_prefix: Prefixo para chaves de cache (evita colisao).
+        default_limit: Numero maximo de tentativas permitidas.
+        timeout: Janela de tempo em segundos para expiracao.
+    """
+
     def __init__(self, key_prefix="rl", default_limit=5, timeout=900):
+        """Inicializa o RateLimiter.
+
+        Args:
+            key_prefix (str): Prefixo para chaves de cache.
+            default_limit (int): Limite de tentativas.
+            timeout (int): TTL do cache em segundos.
+        """
         self.key_prefix = key_prefix
         self.default_limit = default_limit
         self.timeout = timeout
-    
+
     def _get_key(self, identifier):
-        """Gera uma chave de cache única e segura."""
-        # Usa hash para evitar key injection no cache
+        """Gera uma chave de cache unica e segura via hash.
+
+        Usa SHA-256 para evitar key injection no cache.
+
+        Args:
+            identifier: Identificador (IP, email, etc.).
+
+        Returns:
+            str: Chave de cache no formato "prefixo:hash".
+        """
         identifier_hash = hashlib.sha256(str(identifier).encode()).hexdigest()[:16]
         return f"{self.key_prefix}:{identifier_hash}"
-    
+
     def is_allowed(self, identifier):
-        """Verifica se o identificador (IP, email, etc.) pode prosseguir."""
+        """Verifica se o identificador pode prosseguir.
+
+        Args:
+            identifier: Identificador a verificar.
+
+        Returns:
+            bool: True se abaixo do limite, False se bloqueado.
+        """
         key = self._get_key(identifier)
         count = cache.get(key, 0)
-        
         if count >= self.default_limit:
-            # Tentativa bloqueada - log para análise
             return False
         return True
-    
+
     def hit(self, identifier, increment=1):
-        """Registra uma tentativa."""
+        """Registra uma tentativa (incrementa o contador).
+
+        Args:
+            identifier: Identificador a registrar.
+            increment (int): Quantidade a incrementar. Padrao: 1.
+        """
         key = self._get_key(identifier)
         try:
             current = cache.get(key, 0)
             cache.set(key, current + increment, self.timeout)
         except Exception:
-            # Em caso de falha no cache, não bloqueia o login
             pass
-    
+
     def get_remaining(self, identifier):
-        """Retorna tentativas restantes."""
+        """Retorna o numero de tentativas restantes.
+
+        Args:
+            identifier: Identificador a consultar.
+
+        Returns:
+            int: Tentativas restantes (minimo 0).
+        """
         key = self._get_key(identifier)
         count = cache.get(key, 0)
         return max(0, self.default_limit - count)
-    
+
     def reset(self, identifier):
-        """Reseta o contador para um identificador."""
+        """Reseta o contador para um identificador.
+
+        Args:
+            identifier: Identificador a resetar.
+        """
         key = self._get_key(identifier)
         cache.delete(key)
 
-# Instância para rate limiting de login (5 tentativas a cada 15 min)
+
 login_ratelimiter = RateLimiter(
     key_prefix="login",
-    default_limit=getattr(settings, "LOGIN_RATE_LIMIT", 5),  
-    timeout=getattr(settings, "LOGIN_RATE_TIMEOUT", 900)  # 15 min
+    default_limit=getattr(settings, "LOGIN_RATE_LIMIT", 5),
+    timeout=getattr(settings, "LOGIN_RATE_TIMEOUT", 900)
 )
+"""Instancia global de RateLimiter para login: 5 tentativas / 15 min."""
 
-# Instância para rate limiting geral de APIs (100 req/min)
 api_ratelimiter = RateLimiter(
     key_prefix="api",
     default_limit=getattr(settings, "API_RATE_LIMIT", 100),
     timeout=getattr(settings, "API_RATE_TIMEOUT", 60)
 )
+"""Instancia global de RateLimiter para APIs: 100 requisicoes / min."""
 
 
 def check_login_rate_limit(request):
-    """Verifica se o IP/email pode tentar login."""
-    # Prioriza IP real (considerando proxies)
+    """Verifica se o IP do cliente pode tentar login.
+
+    Considera o header X-Forwarded-For para ambientes com proxy/reverso.
+
+    Args:
+        request: HttpRequest do Django.
+
+    Returns:
+        tuple: (bool, str | None) - (permitido, mensagem_de_erro).
+    """
     ip = request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR', '0.0.0.0'))
-    ip = ip.split(',')[0].strip()  # Pega o primeiro IP se for uma lista
-    
+    ip = ip.split(',')[0].strip()
     if not login_ratelimiter.is_allowed(ip):
         return False, "Muitas tentativas. Aguarde 15 minutos antes de tentar novamente."
-    
     return True, None
 
 
 def record_login_attempt(request, success=False):
-    """Registra o resultado de uma tentativa de login."""
+    """Registra o resultado de uma tentativa de login.
+
+    Reseta o contador em caso de sucesso; incrementa em caso de falha.
+
+    Args:
+        request: HttpRequest do Django.
+        success (bool): True se o login foi bem-sucedido.
+    """
     ip = request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR', '0.0.0.0'))
     ip = ip.split(',')[0].strip()
-    
     if success:
-        login_ratelimiter.reset(ip)  # Limpa em caso de sucesso
+        login_ratelimiter.reset(ip)
     else:
         login_ratelimiter.hit(ip)

@@ -1,41 +1,54 @@
-# serve para renderizar os htmls
+"""
+Views do Margarida's Garden.
+
+Gerencia todas as rotas HTTP e endpoints JSON da aplicacao:
+
+Page Views
+    - index, login, cadastro, dashboard, treasury, garden, logout
+    - Autenticacao: Django backend (formulario) ou OAuth2 (social-auth)
+
+Credential API (Garden)
+    - CRUD completo: list, create, get, update, delete, reveal
+    - Dados criptografados via Fernet (symmetric encryption)
+    - Roteamento unificado via api_credentials_router
+
+Treasury API (Financas)
+    - CRUD de despesas (Expenses) e receitas (Incomes)
+    - Analytics: sumario, por metodo, mensal, download CSV, projecao patrimonial
+    - Projecao baseada na media movel dos ultimos 6 meses
+
+Password Reset
+    - Views customizadas herdando PasswordResetView do Django
+    - Validacao de existencia de email antes do envio
+
+Seguranca
+    - Rotas de pagina: @login_required + @ensure_csrf_cookie
+    - Rotas de API:  @api_csrf_or_token_auth + @api_rate_limit
+    - Login: timing-safe authentication (SEC-001) + rate limiting (SEC-002)
+    - Logout: revogacao de token OAuth2 do GitHub
+    - Validacao de entrada em todas as operacoes de escrita
+"""
+
 from django.shortcuts import render, redirect
-# importa os models forms para usar nas views
 from .forms import UserForm, LoginForm
-# importa os models para usar nas views
 from .models import User, Expense, Income, Credential
-# importa do arquivo security.py as funções para trabalhar com criptografia de credemciais 
 from .security import encrypt_password, decrypt_password
-# importa funções do django para trabalhar com autenticação do próprio django
 from django.contrib.auth import login as auth_login, logout as auth_logout
-# serve para obrigar o login e para proteger rotas
 from django.contrib.auth.decorators import login_required
-# importa os respectivos responses necessários para as views, para renderiar hhtps e warnings e enviar jsons para as apis consumirem
 from django.http import JsonResponse, HttpResponse
-# importa para trabalhar com o token padrão do django
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
-# importa para pegar a data atual e usar em treasury
 from datetime import datetime, timedelta
 from django.utils import timezone
 from django.middleware.csrf import get_token
-# usado para trabalhar (obviamente) com json
 import json
-# usado para trabalhar com base64
 import base64
-# usado para trabalhar com requests,atualmente, é unicamente usado para revogar o token do github, para não persistir o login, possibilitando a escolha de dados e users com mais facilidade
 import requests
-# importa para trabalhar com o social auth do django e o seu model de user
 from social_django.models import UserSocialAuth
-# importa para trabalhar com as configurações do django, para poder pegar as chaves de api e etc antes de uma env
 from django.conf import settings
-# usado para herdar o formluário padrão de django contrib auth e ter um comportamento semelhante ao da rota em admin 
 from django.contrib.auth.views import PasswordResetView
-# pacotes para construir um admin site customizado
 from django.contrib.admin import AdminSite
-# honeypot para proteção de formulários públicos
 from honeypot.decorators import check_honeypot
 from django.core.exceptions import ValidationError
-# importa validações customizadas
 from .validators import (
     validate_service_name, 
     validate_username, 
@@ -44,6 +57,13 @@ from .validators import (
     validate_positive_value,
     validate_reasonable_financial_value,
     validate_expense_income_name
+)
+from .timing_utils import timing_safe_authenticate
+from .ratelimiters import check_login_rate_limit, record_login_attempt
+from .api_security import (
+    api_csrf_or_token_auth,
+    api_rate_limit,
+    parse_json_body_safe,
 )
 # --- IMPORTS DE SEGURANCA (SEC-001, SEC-002) ---
 from .timing_utils import timing_safe_authenticate
@@ -59,95 +79,160 @@ from .api_security import (
 
 # ==================== PAGE VIEWS ====================
 
-# apenas serve para passar as cores das flores para o index.html
 def index(request):
+    """Pagina inicial (landing page) do Margarida's Garden.
+
+    Renderiza a pagina com animacoes de nuvens, flores e saudacao
+    ao usuario (autenticado ou nao).
+
+    Args:
+        request: HttpRequest do Django.
+
+    Returns:
+        HttpResponse renderizado com index.html.
+    """
     context = {
         "flower_colors": ["pink", "purple", "rose", "yellow", "lavender", "peach"],
     }
     return render(request, "index.html", context)
 
 
-# serve para fazer o login, pega os dados do form e verifica se o usuário existe e se a senha está correta,
-# se estiver tudo certo, redireciona para o dashboard, se não, mostra um erro.
-
-# somente valida desta maneira se usar o beckend django, se usar o social auth, ele valida no OAuth2 do serviço selecionado
-# e não usa esse form, usa o form do social auth
 @check_honeypot
 def login(request):
+    """Autentica o usuario via formulario (Django backend).
+
+    Fluxo de seguranca (em ordem):
+        1. Honeypot (bot detection) - via @check_honeypot
+        2. Rate limiting (SEC-002) - max 5 tentativas / 15min por IP
+        3. Timing-safe authentication (SEC-001) - previne enumeracao de usuarios
+
+    O login via OAuth2 (Google, GitHub, Steam, Discord) e tratado pelo
+    pipeline do social-auth e nao passa por esta view.
+
+    Args:
+        request: HttpRequest com metodo POST contendo 'email' e 'password'.
+
+    Returns:
+        HttpResponseRedirect para '/dashboard' em caso de sucesso,
+        ou renderizacao de 'login.html' com mensagem de erro.
+
+    Note:
+        Nenhuma excecao e levantada intencionalmente. Erros sao retornados
+        como mensagens no template para evitar vazamento de informacao.
+    """
     error = None
     if request.method == "POST":
         form = LoginForm(request.POST)
         if form.is_valid():
             email = form.cleaned_data["email"]
             password = form.cleaned_data["password"]
-            
-            # SEC-002: Rate limiting
             is_allowed, rate_limit_msg = check_login_rate_limit(request)
             if not is_allowed:
                 error = rate_limit_msg
             else:
-                # SEC-001: Timing-safe authentication to prevent user enumeration
                 user = timing_safe_authenticate(email, password)
-                
                 if user is not None:
-                    # Autenticação bem-sucedida
                     record_login_attempt(request, success=True)
                     auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
                     return redirect("/dashboard")
                 else:
-                    # Autenticação falhou (timing constante, não sabemos se é senha ou usuário)
                     record_login_attempt(request, success=False)
                     error = "Credenciais inválidas."
     else:
         form = LoginForm()
     return render(request, "login.html", {"error": error, "form": form})
 
-# serve para cadastrar um novo usuário, 
-# pega os dados do form e cria um novo usuário, se estiver tudo certo, 
-# redireciona para o login, se não, mostra um erro
+
 @check_honeypot
 def cadastro(request):
-    
+    """Registra um novo usuario no sistema.
+
+    Valida os dados via UserForm, incluindo verificacao de:
+        - Unicidade de email
+        - Comprimento minimo de senha (8 caracteres)
+        - (Opcional) Validacao DNS do dominio do email
+
+    Args:
+        request: HttpRequest com metodo POST contendo
+                 'username', 'email' e 'password'.
+
+    Returns:
+        HttpResponseRedirect para '/login/' em caso de sucesso,
+        ou renderizacao de 'cadastro.html' com erros de validacao.
+    """
     if request.method == "POST":
         form = UserForm(request.POST)
         if form.is_valid():
             form.save()
             return redirect("/login/")
-        # Form com erros — re-renderiza com os erros
         return render(request, "cadastro.html", {"form": form})
     else:
         form = UserForm()
     return render(request, "cadastro.html", {"form": form})
 
-# rederiza a escolha dos serviços disponíveis para o usuário, rota protegida
-# pois, se feito o uso por um anonymous_user, ele deve ser redirecionado para o login, pois não 
-# terá como ter acesso à dados e a segurança de acesso à eles
+
 @login_required(login_url="/login/")
 @ensure_csrf_cookie
 def dashboard(request):
-    return render(
-        request,
-        "dashboard.html",
-    )
+    """Painel principal apos login, com acesso aos servicos disponiveis.
 
-# página do tesouro, e serviço de gerenciamento de finanças, rota protegida
+    Rota protegida: redireciona para /login/ se nao autenticado.
+
+    Args:
+        request: HttpRequest do Django (requer usuario autenticado).
+
+    Returns:
+        HttpResponse renderizado com dashboard.html.
+    """
+    return render(request, "dashboard.html")
+
+
 @login_required(login_url="/login/")
 @ensure_csrf_cookie
 def treasury(request):
+    """Pagina de gerenciamento financeiro (Tesouro).
+
+    Rota protegida. Oferece CRUD de despesas e receitas,
+    alem de graficos e analises financeiras.
+
+    Args:
+        request: HttpRequest do Django (requer usuario autenticado).
+
+    Returns:
+        HttpResponse renderizado com treasury.html.
+    """
     return render(request, "treasury.html")
 
-# página do jardim, e serviço de gerenciamento de senhas, rota protegida
+
 @login_required(login_url="/login/")
 @ensure_csrf_cookie
 def garden(request):
+    """Pagina de gerenciamento de senhas (Jardim).
+
+    Rota protegida. Oferece CRUD de credenciais com
+    criptografia Fernet e revelacao sob demanda.
+
+    Args:
+        request: HttpRequest do Django (requer usuario autenticado).
+
+    Returns:
+        HttpResponse renderizado com garden.html.
+    """
     return render(request, "garden.html")
 
 
-# função de logout, que serve para deslogar o usuário,tem um case específico para o github, para revogar o token de acesso
-# e assim não persistir o login, possibilitando a escolha de dados e users com mais facilidade
 def logout(request):
+    """Desconecta o usuario e revoga token OAuth2 do GitHub.
 
-    '''revoke_github_token'''
+    Caso o usuario tenha feito login via GitHub, revoga o access_token
+    na API do GitHub para forcar nova autorizacao no proximo login.
+
+    Args:
+        request: HttpRequest do Django.
+
+    Returns:
+        HttpResponseRedirect para a pagina inicial ('index').
+    """
     try:
         if is_social_logged(request.user, "github"):
             social = request.user.social_auth.get(provider="github")
@@ -177,20 +262,36 @@ def logout(request):
 # ==================== HELPER ====================
 
 def is_social_logged(user, provider):
-    '''
-    Verifica se o usuário está logado com uma conta social específica.
-    '''
+    """Verifica se o usuario esta logado com uma conta social especifica.
+
+    Args:
+        user: Instancia do modelo User.
+        provider: Nome do provedor OAuth2 (ex: 'github', 'google').
+
+    Returns:
+        bool: True se o usuario possui vinculacao com o provedor.
+    """
     return UserSocialAuth.objects.filter(user=user, provider=provider).exists()
 
 
 def _login_required_api(view_func):
-    """Decorator for API views that returns 401 JSON instead of redirect."""
+    """Decorator para views de API que retorna 401 JSON em vez de redirect.
 
+    Diferente do @login_required do Django (que redireciona para pagina
+    de login), este decorator retorna uma resposta JSON 401 para que
+    o frontend possa tratar adequadamente.
+
+    Args:
+        view_func: Funcao view a ser decorada.
+
+    Returns:
+        function: Wrapper que verifica autenticacao e retorna 401 JSON
+                  se o usuario nao estiver autenticado.
+    """
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return JsonResponse({"detail": "Autenticação necessária"}, status=401)
         return view_func(request, *args, **kwargs)
-
     return wrapper
 
 
@@ -198,10 +299,17 @@ def _login_required_api(view_func):
 
 @ensure_csrf_cookie
 def api_csrf_token(request):
-    """GET /api/csrf - Retorna o CSRF token para o frontend.
-    
-    O frontend usa este endpoint para obter o X-CSRFToken
-    antes de fazer requisições POST/PUT/DELETE às APIs.
+    """Retorna o token CSRF para o frontend.
+
+    O frontend consome este endpoint (GET /api/csrf) para obter
+    o X-CSRFToken antes de fazer requisicoes POST/PUT/DELETE
+    as APIs protegidas.
+
+    Args:
+        request: HttpRequest do Django.
+
+    Returns:
+        JsonResponse contendo {"csrfToken": "..."}.
     """
     token = get_token(request)
     return JsonResponse({"csrfToken": token})
@@ -210,11 +318,25 @@ def api_csrf_token(request):
 # ==================== CREDENTIALS API (Garden) ====================
 
 
-# api para listar as credenciais de cada usuário,não tem acesso a dados de outros usuários (e nem deve), rota protegida
 @api_csrf_or_token_auth
 @api_rate_limit(action='list_credentials')
 def api_list_credentials(request):
-    """GET /api/passwords - Lista todas as credenciais do usuário."""
+    """Lista todas as credenciais do usuario autenticado.
+
+    Isolation: Filtra por request.user, garantindo que cada usuario
+    veja apenas suas proprias credenciais.
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+
+    Query Params:
+        show_password (str): Se "true", inclui a senha descriptografada.
+                             Padrao: "false".
+
+    Returns:
+        JsonResponse: Lista de objetos contendo id, service_name, username,
+                      password (oculta ou revelada), notes e created_at.
+    """
     show_password = request.GET.get("show_password", "false").lower() == "true"
     creds = Credential.objects.filter(user=request.user)
     result = []
@@ -233,11 +355,29 @@ def api_list_credentials(request):
     return JsonResponse(result, safe=False)
 
 
-# api para criar uma credencial e associa-la ao usuário logado, rota protegida
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_credential')
 def api_create_credential(request):
-    """POST /api/passwords - Cria nova credencial."""
+    """Cria uma nova credencial (senha) para o usuario autenticado.
+
+    A senha e criptografada via Fernet antes do armazenamento.
+    O campo 'password' nunca e retornado na resposta por seguranca.
+
+    Args:
+        request: HttpRequest com corpo JSON contendo:
+            - service_name (str, obrigatorio): Nome do servico.
+            - password (str, obrigatorio): Senha em texto plano.
+            - username (str, opcional): Nome de usuario no servico.
+            - notes (str, opcional): Observacoes.
+
+    Returns:
+        JsonResponse: 201 com dados da credencial (sem a senha),
+                      ou 400 se dados invalidos.
+
+    Raises:
+        ValidationError: Se service_name, password ou notes nao passarem
+                        nas validacoes customizadas.
+    """
     data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
@@ -268,10 +408,6 @@ def api_create_credential(request):
         encrypted_password=encrypt_password(password),
         notes=notes,
     )
-    # Nao retornar a senha em texto plano por questoes de seguranca
-    # Se necessario mostrar a senha uma vez, usar endpoint separado com token temporario
-    # Nao retornar a senha em texto plano por questoes de seguranca
-    # Se necessario mostrar a senha uma vez, usar endpoint separado com token temporario
     return JsonResponse(
         {
             "id": cred.id,
@@ -284,12 +420,22 @@ def api_create_credential(request):
     )
 
 
-# api para obter uma credencial em texto plano, descriptografada,portanto
-# deve-se garantir que o usuário é o dono da credencial, rota protegida.
 @api_csrf_or_token_auth
 @api_rate_limit(action='read_credential')
 def api_get_credential(request, credential_id):
-    """GET /api/passwords/<id> - Obtém uma credencial por ID (senha não retornada por padrão)."""
+    """Obtem uma credencial especifica por ID.
+
+    A senha NAO e retornada neste endpoint. Use o endpoint
+    /reveal para obter a senha em texto plano explicitamente.
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+        credential_id (int): ID da credencial a ser obtida.
+
+    Returns:
+        JsonResponse: Dados da credencial sem a senha,
+                      ou 404 se nao encontrada.
+    """
     try:
         cred = Credential.objects.get(id=credential_id, user=request.user)
     except Credential.DoesNotExist:
@@ -307,11 +453,22 @@ def api_get_credential(request, credential_id):
     )
 
 
-# api para atualizar uma credencial, rota protegida.
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_credential')
 def api_update_credential(request, credential_id):
-    """PUT /api/passwords/<id> - Atualiza uma credencial."""
+    """Atualiza os campos de uma credencial existente.
+
+    Apenas os campos fornecidos no corpo JSON serao alterados.
+    Se 'password' for fornecida, sera criptografada antes de salvar.
+
+    Args:
+        request: HttpRequest com corpo JSON contendo campos a atualizar.
+        credential_id (int): ID da credencial a ser atualizada.
+
+    Returns:
+        JsonResponse: Dados atualizados da credencial,
+                      ou 404 se nao encontrada, ou 400 se dados invalidos.
+    """
     data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
@@ -364,12 +521,24 @@ def api_update_credential(request, credential_id):
     )
 
 
-# api para revelar a senha de uma credencial de forma segura (requer PIN master - para futura implementação)
-# Por agora, autenticação básica é suficiente, mas idealmente exigiria 2FA ou PIN master.
 @api_csrf_or_token_auth
 @api_rate_limit(action='reveal_credential')
 def api_reveal_credential_password(request, credential_id):
-    """GET /api/passwords/<id>/reveal - Retorna a senha em texto plano apenas se requisitado explicitamente."""
+    """Revela a senha de uma credencial em texto plano.
+
+    Endpoint separado para que a revelacao seja explicita e
+    registravel (futuro: exigir PIN master ou 2FA).
+
+    Security note: Atualmente protegido apenas por sessao + CSRF.
+    Idealmente exigiria 2FA ou PIN master para maior seguranca.
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+        credential_id (int): ID da credencial.
+
+    Returns:
+        JsonResponse: {"id", "service_name", "password"} ou 404.
+    """
     try:
         cred = Credential.objects.get(id=credential_id, user=request.user)
     except Credential.DoesNotExist:
@@ -384,11 +553,19 @@ def api_reveal_credential_password(request, credential_id):
     )
 
 
-# api para deletar uma credencial, rota protegida.
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_credential')
 def api_delete_credential(request, credential_id):
-    """DELETE /api/passwords/<id> - Remove uma credencial."""
+    """Remove uma credencial do usuario autenticado.
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+        credential_id (int): ID da credencial a ser removida.
+
+    Returns:
+        JsonResponse: 204 (sem corpo) em caso de sucesso,
+                      ou 404 se nao encontrada.
+    """
     try:
         cred = Credential.objects.get(id=credential_id, user=request.user)
     except Credential.DoesNotExist:
@@ -398,11 +575,26 @@ def api_delete_credential(request, credential_id):
     return JsonResponse({}, status=204)
 
 
-# router para /api/passwords e /api/passwords/<id>,é o que possibilita o CRUD completo das credenciais, rota protegida.
 @api_csrf_or_token_auth
 @api_rate_limit(action='credentials')
 def api_credentials_router(request, credential_id=None):
-    """Router para /api/passwords e /api/passwords/<id>."""
+    """Roteador unificado para o CRUD de credenciais.
+
+    Mapeia metodo HTTP + presenca de ID para a funcao especifica:
+        GET    /api/passwords      -> api_list_credentials
+        POST   /api/passwords      -> api_create_credential
+        GET    /api/passwords/<id> -> api_get_credential
+        PUT    /api/passwords/<id> -> api_update_credential
+        DELETE /api/passwords/<id> -> api_delete_credential
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+        credential_id (int, optional): ID da credencial para operacoes
+                                       em recurso especifico.
+
+    Returns:
+        JsonResponse: Resultado da operacao ou 405 se metodo nao permitido.
+    """
     if credential_id is None:
         # /api/passwords
         if request.method == "GET":
@@ -429,7 +621,15 @@ def api_credentials_router(request, credential_id=None):
 @api_csrf_or_token_auth
 @api_rate_limit(action='list_expenses')
 def api_list_expenses(request):
-    """GET /api/treasury/expenses - Lista todas as despesas do usuário."""
+    """Lista todas as despesas do usuario autenticado.
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+
+    Returns:
+        JsonResponse: Lista de objetos com name, value, date, method,
+                      notes e created_at de cada despesa.
+    """
     expenses = Expense.objects.filter(user=request.user)
     result = []
     for exp in expenses:
@@ -450,7 +650,21 @@ def api_list_expenses(request):
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_expense')
 def api_create_expense(request):
-    """POST /api/treasury/expenses - Cria uma nova despesa."""
+    """Cria uma nova despesa para o usuario autenticado.
+
+    Args:
+        request: HttpRequest com corpo JSON contendo:
+            - name (str, obrigatorio): Nome da despesa.
+            - value (float, obrigatorio): Valor positivo.
+            - method (str, opcional): Metodo de pagamento.
+              Padrao: "credit". Opcoes: credit, cash, transfer, debit, pix, bill.
+            - date (str, opcional): Data ISO 8601. Padrao: agora.
+            - notes (str, opcional): Observacoes (max 350 caracteres).
+
+    Returns:
+        JsonResponse: 201 com dados da despesa criada,
+                      ou 400 se dados invalidos.
+    """
     data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
@@ -504,7 +718,16 @@ def api_create_expense(request):
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_expense')
 def api_update_expense(request, expense_id):
-    """PUT /api/treasury/expenses/<id> - Atualiza uma despesa."""
+    """Atualiza uma despesa existente do usuario autenticado.
+
+    Args:
+        request: HttpRequest com corpo JSON contendo campos a atualizar.
+        expense_id (int): ID da despesa a ser atualizada.
+
+    Returns:
+        JsonResponse: Dados atualizados da despesa,
+                      ou 404 se nao encontrada, ou 400 se dados invalidos.
+    """
     data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
@@ -570,7 +793,15 @@ def api_update_expense(request, expense_id):
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_expense')
 def api_delete_expense(request, expense_id):
-    """DELETE /api/treasury/expenses/<id> - Deleta uma despesa."""
+    """Remove uma despesa do usuario autenticado.
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+        expense_id (int): ID da despesa a ser removida.
+
+    Returns:
+        JsonResponse: Mensagem de confirmacao ou 404 se nao encontrada.
+    """
     try:
         expense = Expense.objects.get(id=expense_id, user=request.user)
     except Expense.DoesNotExist:
@@ -583,7 +814,26 @@ def api_delete_expense(request, expense_id):
 @api_csrf_or_token_auth
 @api_rate_limit(action='expenses')
 def api_expenses_router(request, expense_id=None):
-    """Router para /api/treasury/expenses e /api/treasury/expenses/<id>."""
+    """Roteador unificado para o CRUD de despesas.
+
+    Mapeia metodo HTTP + presenca de ID para:
+        GET    /api/treasury/expenses      -> api_list_expenses
+        POST   /api/treasury/expenses      -> api_create_expense
+        GET    /api/treasury/expenses/<id> -> api_list_expenses (fallback)
+        PUT    /api/treasury/expenses/<id> -> api_update_expense
+        DELETE /api/treasury/expenses/<id> -> api_delete_expense
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+        expense_id (int, optional): ID para operacao em recurso especifico.
+
+    Returns:
+        JsonResponse: Resultado da operacao ou 405 se metodo nao permitido.
+
+    Note:
+        GET com ID redireciona para listagem (nao utilizado pelo frontend
+        atual). Isso pode ser alterado para retornar um unico registro.
+    """
     if expense_id is None:
         if request.method == "GET":
             return api_list_expenses(request)
@@ -610,7 +860,15 @@ def api_expenses_router(request, expense_id=None):
 @api_csrf_or_token_auth
 @api_rate_limit(action='list_incomes')
 def api_list_incomes(request):
-    """GET /api/treasury/incomes - Lista todas as receitas do usuário."""
+    """Lista todas as receitas do usuario autenticado.
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+
+    Returns:
+        JsonResponse: Lista de objetos com name, value, date,
+                      notes e created_at de cada receita.
+    """
     incomes = Income.objects.filter(user=request.user)
     result = []
     for inc in incomes:
@@ -630,7 +888,19 @@ def api_list_incomes(request):
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_income')
 def api_create_income(request):
-    """POST /api/treasury/incomes - Cria uma nova receita."""
+    """Cria uma nova receita para o usuario autenticado.
+
+    Args:
+        request: HttpRequest com corpo JSON contendo:
+            - name (str, obrigatorio): Nome da receita.
+            - value (float, obrigatorio): Valor positivo.
+            - date (str, opcional): Data ISO 8601. Padrao: agora.
+            - notes (str, opcional): Observacoes.
+
+    Returns:
+        JsonResponse: 201 com dados da receita criada,
+                      ou 400 se dados invalidos.
+    """
     data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
@@ -678,7 +948,16 @@ def api_create_income(request):
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_income')
 def api_update_income(request, income_id):
-    """PUT /api/treasury/incomes/<id> - Atualiza uma receita."""
+    """Atualiza uma receita existente do usuario autenticado.
+
+    Args:
+        request: HttpRequest com corpo JSON contendo campos a atualizar.
+        income_id (int): ID da receita a ser atualizada.
+
+    Returns:
+        JsonResponse: Dados atualizados da receita,
+                      ou 404 se nao encontrada, ou 400 se dados invalidos.
+    """
     data = parse_json_body_safe(request)
     if not data:
         return JsonResponse({"detail": "Dados inválidos"}, status=400)
@@ -735,7 +1014,15 @@ def api_update_income(request, income_id):
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_income')
 def api_delete_income(request, income_id):
-    """DELETE /api/treasury/incomes/<id> - Deleta uma receita."""
+    """Remove uma receita do usuario autenticado.
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+        income_id (int): ID da receita a ser removida.
+
+    Returns:
+        JsonResponse: Mensagem de confirmacao ou 404 se nao encontrada.
+    """
     try:
         income = Income.objects.get(id=income_id, user=request.user)
     except Income.DoesNotExist:
@@ -748,7 +1035,26 @@ def api_delete_income(request, income_id):
 @api_csrf_or_token_auth
 @api_rate_limit(action='incomes')
 def api_incomes_router(request, income_id=None):
-    """Router para /api/treasury/incomes e /api/treasury/incomes/<id>."""
+    """Roteador unificado para o CRUD de receitas.
+
+    Mapeia metodo HTTP + presenca de ID para:
+        GET    /api/treasury/incomes      -> api_list_incomes
+        POST   /api/treasury/incomes      -> api_create_income
+        GET    /api/treasury/incomes/<id> -> api_list_incomes (fallback)
+        PUT    /api/treasury/incomes/<id> -> api_update_income
+        DELETE /api/treasury/incomes/<id> -> api_delete_income
+
+    Args:
+        request: HttpRequest do Django (requer autenticacao).
+        income_id (int, optional): ID para operacao em recurso especifico.
+
+    Returns:
+        JsonResponse: Resultado da operacao ou 405 se metodo nao permitido.
+
+    Note:
+        GET com ID redireciona para listagem (nao utilizado pelo frontend
+        atual). Isso pode ser alterado para retornar um unico registro.
+    """
     if income_id is None:
         if request.method == "GET":
             return api_list_incomes(request)
@@ -770,6 +1076,14 @@ def api_incomes_router(request, income_id=None):
 # ==================== HELPERS DE PERIODO ====================
 
 def _get_period_days(period: str) -> int:
+    """Converte um codigo de periodo para numero de dias.
+
+    Args:
+        period (str): Codigo do periodo ("1m", "3m", "6m", "12m").
+
+    Returns:
+        int: Numero de dias correspondente. Padrao: 180 (6 meses).
+    """
     _map = {
         "1m": 30,
         "3m": 90,
@@ -780,6 +1094,14 @@ def _get_period_days(period: str) -> int:
 
 
 def _get_period_months(period: str) -> int:
+    """Converte um codigo de periodo para numero de meses.
+
+    Args:
+        period (str): Codigo do periodo ("1m", "3m", "6m", "12m").
+
+    Returns:
+        int: Numero de meses correspondente. Padrao: 6.
+    """
     _map = {
         "1m": 1,
         "3m": 3,
@@ -795,7 +1117,15 @@ def _get_period_months(period: str) -> int:
 @api_csrf_or_token_auth
 @api_rate_limit(action='analytics')
 def api_analytics_summary(request):
-    """GET /api/treasury/analytics/summary?period= - Resumo financeiro."""
+    """Resumo financeiro do periodo: total despesas, receitas e saldo.
+
+    Args:
+        request: HttpRequest com query param 'period' (opcional).
+                 Padrao: "6m".
+
+    Returns:
+        JsonResponse: {"period", "expenses_total", "incomes_total", "balance"}.
+    """
     period = request.GET.get("period", "6m")
     period_days = _get_period_days(period)
     now = timezone.now()
@@ -820,7 +1150,16 @@ def api_analytics_summary(request):
 @api_csrf_or_token_auth
 @api_rate_limit(action='analytics')
 def api_analytics_by_method(request):
-    """GET /api/treasury/analytics/by-method?period= - Despesas por método de pagamento."""
+    """Agrupa despesas por metodo de pagamento no periodo.
+
+    Args:
+        request: HttpRequest com query param 'period' (opcional).
+                 Padrao: "6m".
+
+    Returns:
+        JsonResponse: Dict onde cada chave e um metodo de pagamento
+                      e o valor e o total gasto naquele metodo.
+    """
     period = request.GET.get("period", "6m")
     period_days = _get_period_days(period)
     now = timezone.now()
@@ -841,7 +1180,19 @@ def api_analytics_by_method(request):
 @api_csrf_or_token_auth
 @api_rate_limit(action='analytics')
 def api_analytics_monthly(request):
-    """GET /api/treasury/analytics/monthly?period= - Análise mensal."""
+    """Analise mensal de despesas, receitas e saldo no periodo.
+
+    Agrega os dados por mes (formato "YYYY-MM") e retorna
+    despesas, receitas e saldo para cada mes no periodo.
+
+    Args:
+        request: HttpRequest com query param 'period' (opcional).
+                 Padrao: "12m".
+
+    Returns:
+        JsonResponse: Dict ordenado onde cada chave e "YYYY-MM"
+                      e o valor e {"expenses", "incomes", "balance"}.
+    """
     period = request.GET.get("period", "12m")
     period_months = _get_period_months(period)
     now = timezone.now()
@@ -883,7 +1234,25 @@ def api_analytics_monthly(request):
 @api_csrf_or_token_auth
 @api_rate_limit(action='analytics_download')
 def api_analytics_download(request):
-    """POST /api/treasury/analytics/download - Recebe base64 da imagem e retorna como download."""
+    """Recebe uma imagem em base64 e retorna como arquivo para download.
+
+    Fluxo: frontend gera um grafico (Chart.js), converte para base64,
+    envia para este endpoint que valida e retorna como HttpResponse
+    com header Content-Disposition para download.
+
+    Validacoes:
+        - Tamanho maximo do payload: verifica Content-Length
+        - Tamanho maximo da imagem decodificada: 2 MB
+        - Magic bytes: apenas PNG e JPEG sao aceitos
+
+    Args:
+        request: HttpRequest com corpo JSON contendo campo 'image'
+                 (string base64, opcionalmente com prefixo data URI).
+
+    Returns:
+        HttpResponse: Arquivo de imagem para download (content-type: image/png),
+                      ou JsonResponse 400/413 se dados invalidos ou muito grandes.
+    """
     if request.method != "POST":
         return JsonResponse({"detail": "Método não permitido"}, status=405)
 
@@ -931,7 +1300,25 @@ def api_analytics_download(request):
 @api_csrf_or_token_auth
 @api_rate_limit(action='analytics')
 def api_analytics_patrimony(request):
-    """GET /api/treasury/analytics/patrimony - Sempre retorna 12 meses a partir do mês atual."""
+    """Projecao patrimonial de 12 meses a partir do mes atual.
+
+    Para meses passados/atuais: usa dados reais do banco.
+    Para meses futuros: projeta baseado na media dos ultimos 6 meses.
+
+    A projecao calcula:
+        - Media mensal de despesas e receitas dos ultimos 6 meses
+        - Saldo liquido mensal projetado
+        - Saldo acumulado ao longo dos 12 meses
+
+    Returns:
+        JsonResponse: Dict contendo:
+            - "months": Dict de 12 meses com dados reais e projecoes.
+            - "statistics": Metricas consolidadas (medias, saldo, projecao).
+
+    Note:
+        Realiza N+1 queries (uma por mes para dados reais).
+        Otimizacao futura: usar agregacao por mes com annotate().
+    """
     from dateutil.relativedelta import relativedelta
 
     now = timezone.now()
@@ -1011,47 +1398,106 @@ def api_analytics_patrimony(request):
     })
     
 
-#cria uma view customizada para o reset de senha, herdando do PasswordResetView do django,
-# para ter um comportamento semelhante ao da rota em admin, 
-# e adiciona uma validação para verificar se o email existe e está ativo antes de enviar o email de reset.
 @check_honeypot
 class CustomPasswordResetView(PasswordResetView):
+    """View customizada para reset de senha.
+
+    Herda de PasswordResetView do Django e adiciona verificacao
+    de existencia de email ativo antes de enviar o email de reset.
+
+    Attributes:
+        template_name: Template usado para o formulario de email.
+    """
+
     template_name = 'EmailReset.html'
 
     def form_valid(self, form):
-        email = form.cleaned_data.get("email")
+        """Valida se o email existe e o usuario esta ativo antes de enviar.
 
+        Args:
+            form: PasswordResetForm com campo 'email'.
+
+        Returns:
+            HttpResponse: Redirecionamento ou formulario com erro.
+        """
+        email = form.cleaned_data.get("email")
         if not User.objects.filter(email=email, is_active=True).exists():
             form.add_error("email", "Nenhuma conta cadastrada com este e-mail.")
             return self.form_invalid(form)
-
         return super().form_valid(form)
 
 
 @check_honeypot
 class email_existence_assert(PasswordResetView):
-    """POST /password_reset/ - Verifica se email existe para reset de senha."""
-    template_name = 'EmailReset.html'
-    def form_valid(self, form):
-        email = form.cleaned_data.get("email")
+    """View auxiliar de reset de senha com verificacao de existencia.
 
+    Nota: Duplicata funcional de CustomPasswordResetView.
+    Ambas realizam a mesma validacao antes de enviar o email.
+
+    Attributes:
+        template_name: Template usado para o formulario de email.
+    """
+
+    template_name = 'EmailReset.html'
+
+    def form_valid(self, form):
+        """Valida se o email existe e o usuario esta ativo antes de enviar.
+
+        Args:
+            form: PasswordResetForm com campo 'email'.
+
+        Returns:
+            HttpResponse: Redirecionamento ou formulario com erro.
+        """
+        email = form.cleaned_data.get("email")
         if not User.objects.filter(email=email, is_active=True).exists():
             form.add_error("email", "Nenhuma conta cadastrada com este e-mail.")
             return self.form_invalid(form)
-
         return super().form_valid(form)
 
 
-# instancia o site customizado sem proteção honeypot
-# O admin é protegido por autenticação e CSRF do Django
-# Honeypot é mais apropriado para formulários públicos
 admin_site = AdminSite(name='honeypoted_admin')
-    
+"""Admin site personalizado do Margarida's Garden.
+
+Nota: Apesar do nome 'honeypoted_admin', este admin NAO utiliza
+protecao honeypot (ela e mais apropriada para formularios publicos).
+O admin e protegido por autenticacao Django + CSRF.
+"""
+
+
 def handler404(request, exception):
+    """Handler personalizado para erro 404 (pagina nao encontrada).
+
+    Args:
+        request: HttpRequest do Django.
+        exception: Excecao que gerou o 404.
+
+    Returns:
+        HttpResponse: Renderizacao de 404.html com status 404.
+    """
     return render(request, "404.html", status=404)
 
+
 def handler500(request):
+    """Handler personalizado para erro 500 (erro interno do servidor).
+
+    Args:
+        request: HttpRequest do Django.
+
+    Returns:
+        HttpResponse: Renderizacao de 500.html com status 500.
+    """
     return render(request, "500.html", status=500)
 
+
 def handler403(request, exception):
+    """Handler personalizado para erro 403 (acesso proibido).
+
+    Args:
+        request: HttpRequest do Django.
+        exception: Excecao que gerou o 403.
+
+    Returns:
+        HttpResponse: Renderizacao de 403.html com status 403.
+    """
     return render(request, "403.html", status=403)

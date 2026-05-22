@@ -1,14 +1,14 @@
 """
-ASGI config for Rebuild project.
+ASGI config para o projeto Rebuild (Margarida's Garden).
 
-It exposes the ASGI callable as a module-level variable named ``application``.
+Ponto de entrada para servidores ASGI (Daphne, Uvicorn).
+Expoe o callable 'application' para servidores assincronos.
 
-For more information on this file, see
-https://docs.djangoproject.com/en/6.0/howto/deployment/asgi/
+Para mais informacoes:
+    https://docs.djangoproject.com/en/6.0/howto/deployment/asgi/
 """
 
 import os
-
 from django.core.asgi import get_asgi_application
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'Rebuild.settings')
