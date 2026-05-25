@@ -308,6 +308,7 @@
       document.getElementById("expense-date").value = getTodayDate();
       document.getElementById("expense-method").value = "debit";
       document.getElementById("expense-notes").value = "";
+      document.getElementById("expense-repeat-times").value = "1";
       editingExpenseId = null;
       document.querySelector("#expenses-tab .btn-primary").textContent =
         "Registrar Despesa";
@@ -319,6 +320,7 @@
       const date = document.getElementById("expense-date").value;
       const method = document.getElementById("expense-method").value;
       const notes = document.getElementById("expense-notes").value.trim();
+      const repeatTimes = parseInt(document.getElementById("expense-repeat-times").value) || 1;
 
       if (!name || !value || !date || value <= 0) {
         alert("Preencha todos os campos obrigatórios");
@@ -349,6 +351,7 @@
               date: new Date(date + "T12:00:00").toISOString(),
               method,
               notes: notes || null,
+              repeat_times: repeatTimes,
             }),
           });
         }
@@ -426,6 +429,7 @@
       document.getElementById("income-value").value = "";
       document.getElementById("income-date").value = getTodayDate();
       document.getElementById("income-notes").value = "";
+      document.getElementById("income-repeat-times").value = "1";
       editingIncomeId = null;
       document.querySelector("#incomes-tab .btn-primary").textContent =
         "Registrar Receita";
@@ -436,6 +440,7 @@
       const value = parseFloat(document.getElementById("income-value").value);
       const date = document.getElementById("income-date").value;
       const notes = document.getElementById("income-notes").value.trim();
+      const repeatTimes = parseInt(document.getElementById("income-repeat-times").value) || 1;
 
       if (!name || !value || !date || value <= 0) {
         alert("Preencha todos os campos obrigatórios");
@@ -464,6 +469,7 @@
               value,
               date: new Date(date + "T12:00:00").toISOString(),
               notes: notes || null,
+              repeat_times: repeatTimes,
             }),
           });
         }

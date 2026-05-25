@@ -1,234 +1,970 @@
-  /* Margarida's Garden - Estilos */
+/* ==================== GLOBAL & VARIABLES ==================== */
 
-/* 
-nota to fix css:
-os modals estão emaranhados.
-tanto os models de tresure com os modals de garden
+:root {
+  /* Pastel sky */
+  --sky-blue: #89defa;
+  --sky-light: #d7f6ff;
+  /* Pastel grass */
+  --grass-green: #5FDD4D;
+  --grass-dark: #4BA639;
+  /* Saturated flowers */
+  --flower-pink: #ff54a9;
+  --flower-yellow: #FFD700;
+  --flower-purple: #9966CC;
+  --flower-rose: #fd0389;
+  --flower-peach: #fd6b36;
+  --flower-lavender: #875dd4;
+  --text-dark: #4a4a4a;
+  --shadow: rgba(0, 0, 0, 0.08);
+  --outline: rgba(0, 0, 0, 0.1);
+}
 
-implement later: css.module de cada um ou simplesmente mudar o nome das classes
-pois isso esta uma verdadeira BAGUNÇA 
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
-vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era com os seguintes rules:
+body {
+  overflow-x: hidden;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--sky-blue) 0%, var(--sky-light) 60%, #D8F0D0 90%, var(--grass-green) 100%);
+  transition: overflow 0.3s ease;
+}
 
-.modal-overlay.hidden {
-    display: none !important;
-    pointer-events: none;
+body.modal-open {
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* Default button styling */
+button, input[type="button"], input[type="submit"] {
+  font-family: "Nunito", sans-serif;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.25rem;
+  transition: all 0.2s ease;
+  min-width: 50px;
+  min-height: 20px;
+  padding: 0.5rem;
+  border: 1px solid var(--grass-green);
+}
+
+/* ==================== INDEX (landing page) — FIRST APPEARANCE ==================== */
+
+.landing-container {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1rem, 4vw, 2rem);
+  padding-bottom: clamp(11rem, 34vh, 17rem);
+}
+
+.greeting {
+  font-size: clamp(1.45rem, 5vw, 2.5rem);
+  color: var(--text-dark);
+  text-align: center;
+  z-index: 10;
+  margin-bottom: 2rem;
+  max-width: min(52rem, 100%);
+  line-height: 1.18;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.greeting .user-name {
+  font-family: "Domine",serif;
+  font-weight: 700;
+  color: #6B9B6B;
+  overflow-wrap: anywhere;
+}
+
+/* Chão verde pastel */
+.ground {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: clamp(10rem, 28vh, 18rem);
+  background: linear-gradient(180deg, #C5E8BD 0%, var(--grass-green) 40%, var(--grass-dark) 100%);
+  border-radius: 50% 50% 0 0 / 15% 15% 0 0;
+  z-index: 1;
+}
+
+/* Nuvens */
+.nuvem {
+  position: absolute;
+  left: 110vw;
+  width: var(--w, 160px);
+  height: var(--h, 52px);
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 40% 60%, #fff 60%, #e8f6ff 100%);
+  filter: drop-shadow(0 6px 12px rgba(120,180,220,0.18));
+  opacity: var(--op, 0.92);
+  top: var(--top, 15%);
+  animation: voar var(--dur, 30s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.nuvem::before {
+  content: '';
+  position: absolute;
+  width: 52%;
+  height: 160%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #fff 55%, #ddf0fa 100%);
+  top: -86%;
+  left: 12%;
+}
+
+.nuvem::after {
+  content: '';
+  position: absolute;
+  width: 36%;
+  height: 111%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #fff 55%, #ddf0fa 100%);
+  top: -55%;
+  left: 48%;
+}
+
+@keyframes voar {
+  from { transform: translateX(0); }
+  to   { transform: translateX(calc(-110vw - var(--w, 160px) - 20px)); }
+}
+
+.nuvem:nth-child(1) { --w: clamp(105px, 18vw, 170px); --h: clamp(34px, 5.8vw, 54px); --top:8%;  --dur:30s; --delay:0s;   --op:0.90; }
+.nuvem:nth-child(2) { --w: clamp(78px, 13vw, 120px);  --h: clamp(26px, 4.4vw, 40px); --top:21%; --dur:24s; --delay:-6s;  --op:0.80; }
+.nuvem:nth-child(3) { --w: clamp(125px, 22vw, 210px); --h: clamp(38px, 6.6vw, 62px); --top:5%;  --dur:38s; --delay:-17s; --op:0.70; }
+.nuvem:nth-child(4) { --w: clamp(88px, 15vw, 145px);  --h: clamp(29px, 5vw, 46px);   --top:28%; --dur:27s; --delay:-10s; --op:0.85; }
+.nuvem:nth-child(5) { --w: clamp(64px, 11vw, 95px);   --h: clamp(22px, 3.7vw, 32px); --top:14%; --dur:20s; --delay:-14s; --op:0.65; }
+
+/* Flores - design simplificado */
+.flowers-container {
+  position: absolute;
+  bottom: clamp(0.75rem, 4vh, 2.5rem);
+  left: 0;
+  right: 0;
+  height: clamp(7rem, 24vh, 16rem);
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(0.25rem, 1.6vw, 1.25rem);
+  padding: 0 clamp(0.5rem, 5vw, 8%);
+}
+
+.flower {
+  width: clamp(40px, 10.5vw, 171px);
+  aspect-ratio: 171 / 255;
+  flex: 0 1 clamp(40px, 10.5vw, 171px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: sway 3.4s linear infinite;
+  transform-origin: center bottom;
+}
+
+.flower:nth-child(1) { animation-delay: 0s; }
+.flower:nth-child(2) { animation-delay: 0.34s; }
+.flower:nth-child(3) { animation-delay: 0.68s; }
+.flower:nth-child(4) { animation-delay: 1.02s; }
+.flower:nth-child(5) { animation-delay: 1.36s; }
+.flower:nth-child(6) { animation-delay: 1.7s; }
+.flower:nth-child(7) { animation-delay: 2.04s; }
+
+@keyframes sway {
+  0% { transform: rotateZ(0deg); }
+  12.5% { transform: rotateZ(-2.5deg);}
+  25% { transform: rotateZ(-5deg); }
+  37.5% { transform: rotateZ(-2.5deg); }
+  50% { transform: rotateZ(0deg); }
+  62.5% { transform: rotateZ(2.5deg); }
+  75% { transform: rotateZ(5deg); }
+  87.5% { transform: rotateZ(2.5deg); }
+  100% { transform: rotateZ(0deg); }
+}
+
+@keyframes stemBend {
+  0% { transform: scaleX(1) skewX(0deg);  }
+  12.5% { transform: scaleX(0.98) skewX(-2deg); }
+  25% { transform: scaleX(0.95) skewX(-3.5deg); }
+  37.5% { transform: scaleX(0.98) skewX(-2deg); }
+  50% { transform: scaleX(1) skewX(0deg); }
+  62.5% { transform: scaleX(0.98) skewX(2deg); }
+  75% { transform: scaleX(0.95) skewX(3.5deg); }
+  87.5% { transform: scaleX(0.98) skewX(2deg); }
+  100% { transform: scaleX(1) skewX(0deg); }
+}
+
+.flower-head {
+  position: relative;
+  width: 96.5%;
+  aspect-ratio: 1;
+  height: auto;
+  flex-shrink: 0;
+  animation: rotateClockwise 45s linear infinite;
+}
+
+.flower-head .petal {
+  position: absolute;
+  width: 34.55%;
+  height: 63.64%;
+  top: 50%;
+  left: 50%;
+  margin-left: -17.27%;
+  margin-top: -31.82%;
+  border-radius: 5% 70% 3% 70%;
+  transform-origin: center center;
+  box-shadow: 0 0 0 1px var(--outline);
+  animation: petalGrowth 60s linear infinite;
+  animation-fill-mode: both;
+}
+
+.flower-head .petal.p1 { 
+  transform: rotate(0deg);
+  animation: petalGrowthLarge 60s linear infinite;
+  animation-delay: 0s;
+}
+.flower-head .petal.p2 { 
+  transform: rotate(72deg);
+  animation: petalGrowthLarge  60s linear infinite;
+  animation-delay: 0s;
+}
+.flower-head .petal.p3 { 
+  height:72.73%;
+  margin-top: -36.36%;
+  top: 47%;
+  transform: rotate(144deg);
+  animation: petalGrowthSmall  60s linear infinite;
+  animation-delay: 0s;
+}
+.flower-head .petal.p4 { 
+  height:72.73%;
+  margin-top: -36.36%;
+  top: 47%;
+  transform: rotate(216deg);
+  animation: petalGrowthSmall  60s linear infinite;
+  animation-delay: 0s;
+}
+.flower-head .petal.p5 { 
+
+  transform: rotate(288deg);
+  animation: petalGrowthSmall  60s linear infinite;
+  animation-delay: 0s;
+}
+.flower-head .petal.p6 { 
+  transform: rotate(295deg);
+  animation: petalGrowthLarge  60s linear infinite;
+  animation-delay: 0s;
+  z-index:-1;
+}
+
+@keyframes rotateClockwise {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes petalGrowthLarge {
+  0% {
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.8) scaleY(0.9);
   }
-
-  .modal {
-    top: 0;
-    left: 0
-    right: 0;
-    bottom: 0;
-    font-family: "Nunito",sans-serif;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 215, 0, 0.02));
-    padding: 2rem;
-    border-radius: 1rem;
-    width: 100%;
-    max-width: 450px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-    border: 2px solid rgba(185, 28, 211, 0.15);
-    display: block;
+  12.5% {
+    opacity: 0.92;
+    filter: saturate(0.98) brightness(0.98);
+    transform: rotate(var(--petal-base)) scaleX(0.95) scaleY(1.02);
   }
-
-  /* Garantir que .modal dentro de .modal-overlay seja visível 
-  .modal-overlay:not(.hidden) .modal {
-    
-    display: flex !important;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
+  25% {
+    opacity: 1;
+    filter: saturate(1) brightness(1);
+    transform: rotate(var(--petal-base)) scaleX(1.1) scaleY(1.12);
   }
-
-  .modal-overlay.hidden .modal {
-    display: none !important;
+  37.5% {
+    opacity: 0.92;
+    filter: saturate(0.98) brightness(0.98);
+    transform: rotate(var(--petal-base)) scaleX(0.95) scaleY(1.02);
   }
-
-  .modal h2 {
-    text-align: center;
-    font-family: "Domine",serif;
-    margin-bottom: 1.5rem;
-    color: var(--grass-dark);
+  50% {
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.8) scaleY(0.9);
   }
-
-  .modal-actions {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 1.5rem;
-    justify-content: flex-end;
+  100% {
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.8) scaleY(0.9);
   }
+}
 
-  .hidden {
-    display: none !important;
+@keyframes petalGrowthSmall {
+  0% {
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.6) scaleY(0.75);
   }
-
-  
-  /* 
-  .modal-overlay {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.4);
-    z-index: 2000;
-    justify-content: center;
-    align-items: center;
-    overflow: auto;
-    padding: 2rem 1rem;
-    box-sizing: border-box;
+  12.5% {
+    opacity: 0.92;
+    filter: saturate(0.98) brightness(0.98);
+    transform: rotate(var(--petal-base)) scaleX(0.75) scaleY(0.85);
   }
-
-*/
-
-.credentials-list span{
-      word-break: break-word;
-      overflow-wrap: break-word;
+  25% {
+    opacity: 1;
+    filter: saturate(1) brightness(1);
+    transform: rotate(var(--petal-base)) scaleX(0.9) scaleY(0.95);
+  }
+  37.5% {
+    opacity: 0.92;
+    filter: saturate(0.98) brightness(0.98);
+    transform: rotate(var(--petal-base)) scaleX(0.75) scaleY(0.85);
+  }
+  50% {
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.6) scaleY(0.75);
+  }
+  100% {
+    opacity: 0.85;
+    filter: saturate(0.95) brightness(0.95);
+    transform: rotate(var(--petal-base)) scaleX(0.6) scaleY(0.75);
+  }
 }
 
-.profile-actions {
-    position: relative;
-    display: flex;
-    align-items: center;
+.flower-head .petal.p1 { --petal-base: 0deg; }
+.flower-head .petal.p2 { --petal-base: 72deg; }
+.flower-head .petal.p3 { --petal-base: 144deg; }
+.flower-head .petal.p4 { --petal-base: 216deg; }
+.flower-head .petal.p5 { --petal-base: 288deg; }
+.flower-head .petal.p6 { --petal-base: 105deg; }
+
+.flower-head.pink .petal { background: var(--flower-pink); }
+.flower-head.yellow .petal { background: var(--flower-yellow); }
+.flower-head.purple .petal { background: var(--flower-purple); }
+.flower-head.rose .petal { background: var(--flower-rose); }
+.flower-head.peach .petal { background: var(--flower-peach); }
+.flower-head.lavender .petal { background: var(--flower-lavender); }
+
+.flower-center {
+  position: absolute;
+  width: 23.64%;
+  height: 23.64%;
+  top: 50%;
+  left: 50%;
+  margin-left: -11.82%;
+  margin-top: -11.82%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 1px var(--outline);
+  z-index: 1;
+  animation: rotateClockwise 1 linear infinite;
 }
 
-.profile-photo {
-    width: 60px;
-    height: 60px;
-    min-width: 60px;
-    min-height: 60px;
-    padding: 0;
-    border-radius: 50%;
-    border: 2px solid var(--grass-green);
-    background: #ffffff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    cursor: pointer;
+.flower-stem {
+  width: 7%;
+  height: 82%;
+  background: linear-gradient(90deg, rgba(129, 202, 129, 0.7), rgba(153, 207, 146, 0.95));
+  border-radius: 2px;
+  margin-top: -45.6%;
+  box-shadow: 0 0 0 1px var(--outline);
+  animation: stemBend 8.5s linear infinite;
+  transform-origin: center bottom;
+  z-index:-1;
 }
 
-.profile-photo img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-    display: block;
+.btn-garden {
+  font-family: "Nunito", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.5rem;
+  background: var(--grass-green);
+  color: white;
+  text-decoration: none;
+  border-radius: 2rem;
+  font-weight: 800;
+  margin-top: 1rem;
+  transition: background 0.3s, transform 0.2s;
+  box-shadow: 0 4px 15px rgba(95, 221, 77, 0.3);
+  border: none;
+  max-width: 100%;
+  min-height: 44px;
+  position: relative;
+  text-align: center;
+  z-index: 10;
 }
 
-.profile-photo:hover,
-.profile-photo:focus-visible {
-    border-color: var(--grass-dark);
-    box-shadow: 0 4px 12px rgba(255, 105, 180, 0.3);
-    transform: translateY(-2px);
-    outline: none;
+.btn-garden:hover {
+  background: var(--grass-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(75, 166, 57, 0.4);
+  z-index:999;
 }
 
-.profile-menu {
-    position: absolute;
-    right: -6rem;
-    top: calc(100% + 0.75rem);
-    width: min(20rem, calc(100vw - 2rem));
-    background: white;
-    border: 1px solid rgba(74, 74, 74, 0.14);
-    border-radius: 0.5rem;
-    box-shadow: 0 18px 44px rgba(45, 45, 65, 0.16);
-    z-index: 3000;
-    overflow: hidden;
+/* ==================== LOGIN (and auth pages: cadastro, EmailReset, define_password, password_reset_complete, password_sucess_reset) — FIRST APPEARANCE ==================== */
+
+.login-container {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow-x: hidden;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: linear-gradient(135deg, #F0F9FC 0%, rgba(255, 215, 0, 0.05) 50%, #E8F5E9 100%);
 }
 
-.profile-menu-header {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    padding: 1rem;
-    border-bottom: 1px solid rgba(74, 74, 74, 0.14);
+.login-back {
+  position: absolute;
+  top: clamp(0.75rem, 4vh, 2rem);
+  left: clamp(0.75rem, 4vw, 2rem);
+  z-index: 20;
+  max-width: calc(100% - 1.5rem);
 }
 
-.profile-menu-avatar {
-    width: 3.9rem;
-    height: 3.9rem;
-    border-radius: 50%;
-    background: #171822;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    font-family: "Nunito", sans-serif;
-    font-size: 1.35rem;
-    font-weight: 800;
-    letter-spacing: 0;
+.login-card {
+  font-family: "Domine",serif;
+  background: white;
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  border-radius: 1rem;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: min(100%, 26rem);
+  border: 2px solid rgba(255, 107, 180, 0.15);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(255, 215, 0, 0.02));
 }
 
-.profile-menu-user {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
+.login-card h1 {
+  color: var(--grass-dark);
+  margin: 0;
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.profile-menu-user strong,
-.profile-menu-user span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.login-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.35rem, 2vw, 0.6rem);
+  margin-bottom: 2rem;
+  min-width: 0;
 }
 
-.profile-menu-user strong {
-    color: #232333;
-    font-family: "Nunito", sans-serif;
-    font-size: 0.98rem;
-    font-weight: 800;
+/* Flor pequena: 32×32px (escala 0.194 da flor original de 165px) */
+.flower-login {
+  flex-shrink: 0;
+  width: clamp(2.2rem, 13vw, 4rem);
+  height: clamp(2.2rem, 13vw, 4rem);
+  position: relative;
 }
 
-.profile-menu-user span {
-    color: #6b6f80;
-    font-family: "Nunito", sans-serif;
-    font-size: 0.82rem;
+.flower-login .flower-head {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: rotateClockwise 45s linear infinite;
 }
 
-.profile-menu-section {
-    padding: 0.45rem 0;
-    border-bottom: 1px solid rgba(74, 74, 74, 0.14);
+/* Pétalas escaladas proporcionalmente à flor original (165px → 32px, fator 0.194) */
+.flower-login .petal {
+  position: absolute;
+  width: 34.7%;
+  height: 63.75%;
+  top: 50%;
+  left: 50%;
+  margin-left: -17.35%;
+  margin-top: -31.875%;
+  border-radius: 5% 70% 3% 70%;
+  transform-origin: center center;
+  box-shadow: 0 0 0 1px var(--outline);
+  animation-fill-mode: both;
 }
 
-.profile-menu-section:last-child {
-    border-bottom: 0;
+.flower-login .petal.p1 { transform: rotate(0deg);   --petal-base: 0deg;   animation: petalGrowthLarge 60s linear infinite; }
+.flower-login .petal.p2 { transform: rotate(72deg);  --petal-base: 72deg;  animation: petalGrowthLarge 60s linear infinite; }
+.flower-login .petal.p3 { transform: rotate(144deg); --petal-base: 144deg; animation: petalGrowthSmall 60s linear infinite; height: 72.8%; margin-top: -36.4%; top: 47%; }
+.flower-login .petal.p4 { transform: rotate(216deg); --petal-base: 216deg; animation: petalGrowthSmall 60s linear infinite; height: 72.8%; margin-top: -36.4%; top: 47%; }
+.flower-login .petal.p5 { transform: rotate(288deg); --petal-base: 288deg; animation: petalGrowthSmall 60s linear infinite; }
+.flower-login .petal.p6 { transform: rotate(295deg); --petal-base: 105deg; animation: petalGrowthLarge 60s linear infinite; z-index: -1; }
+
+/* Cores — mesmos seletores do projeto */
+.flower-login .flower-head.pink     .petal { background: var(--flower-pink); }
+.flower-login .flower-head.yellow   .petal { background: var(--flower-yellow); }
+.flower-login .flower-head.purple   .petal { background: var(--flower-purple); }
+.flower-login .flower-head.rose     .petal { background: var(--flower-rose); }
+.flower-login .flower-head.peach    .petal { background: var(--flower-peach); }
+.flower-login .flower-head.lavender .petal { background: var(--flower-lavender); }
+
+/* Centro proporcional: 39px → 7.6px */
+.flower-login .flower-center {
+  position: absolute;
+  width: 23.75%;
+  height: 23.75%;
+  top: 50%;
+  left: 50%;
+  margin-left: -11.875%;
+  margin-top: -11.875%;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.9);
+  box-shadow: 0 0 0 1px var(--outline);
+  z-index: 1;
+  animation: none;
 }
 
-.profile-menu-item {
-    color: #3f4254;
-    font-family: "Nunito", sans-serif;
-    font-size: 0.94rem;
-    font-weight: 600;
-    padding: 0.72rem 1rem;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
+.social-login-card {
+  background-color: transparent;
+  width: 100%;
+  max-width: 400px;
+  padding: 1rem 0;
+  margin: 1.5rem 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: clamp(0.5rem, 2vw, 0.75rem);
 }
 
-.profile-menu-item:hover,
-.profile-menu-item:focus-visible {
-    background: rgba(95, 221, 77, 0.12);
-    color: var(--grass-dark);
-    outline: none;
+.social-login-card a {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  text-decoration: none;
 }
 
-.profile-menu-item-danger {
-    color: #c93b3b;
+.social-login-card .social-login-btn {
+  --social-icon-size: 68%;
+  width: clamp(3rem, 15vw, 4.25rem);
+  height: clamp(3rem, 15vw, 4.25rem);
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  background: white;
+  color: #333;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  font-family: "Nunito", sans-serif;
+  overflow: hidden;
+  overflow-block: hidden;
+  padding: 0;
 }
 
-.profile-menu-item-danger:hover,
-.profile-menu-item-danger:focus-visible {
-    background: #fff0f0;
-    color: #a92727;
+.social-login-card .social-login-btn:hover {
+  background: #f8f8f8;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-color: #ccc;
 }
 
+.social-login-btn img {
+  width: var(--social-icon-size);
+  height: var(--social-icon-size);
+  max-width: 78%;
+  max-height: 78%;
+  object-fit: contain;
+  display: block;
+  margin: 0;
+  padding: 0;
+}
 
+#google-login { --social-icon-size: 68%; }
+#github-login { --social-icon-size: 68%; }
+#steam-login { --social-icon-size: 74%; }
+#steam-login img {
+  border-radius: 50%;
+  box-shadow: inset 0 0.08rem 0.22rem rgba(255, 255, 255, 0.2),
+    inset 0 -0.12rem 0.34rem rgba(0, 0, 0, 0.18);
+}
+#discord-login { --social-icon-size: 68%; }
 
-/* transition: opacity 0.7s ease, padding 0.3s linear; */
+/* Shared form-group, btn-submit, error-msg (first appearance in login) */
+.form-group {
+  margin-bottom: 1.25rem;
+}
 
+.form-group label {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: var(--text-dark);
+  font-size: 0.9rem;
+  display: block;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: var(--flower-pink);
+  box-shadow: 0 0 0 2px rgba(255, 105, 180, 0.15);
+}
+
+.btn-submit {
+  font-family: "Nunito",sans-serif;
+  width: 100%;
+  padding: 0.75rem;
+  background: var(--grass-green);
+  color: white;
+  border: none;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.3s, box-shadow 0.3s;
+  box-shadow: 0 4px 12px rgba(95, 221, 77, 0.25);
+}
+
+.btn-submit:hover {
+  background: var(--grass-dark);
+  box-shadow: 0 6px 16px rgba(75, 166, 57, 0.35);
+}
+
+.error-msg {
+  color: #c0392b;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+/* ==================== DASHBOARD — FIRST APPEARANCE ==================== */
+
+.dashboard-container {
+  font-family: "Domine",serif;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--sky-blue) 0%, var(--sky-light) 60%, #D8F0D0 90%, var(--grass-green) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  position: relative;
+}
+
+.dashboard-content {
+  max-width: 1000px;
+  width: 100%;
+  text-align: center;
+  z-index: 10;
+}
+
+.dashboard-title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  color: var(--text-dark);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.5rem;
+}
+
+.dashboard-subtitle {
+  font-size: 1.2rem;
+  color: #666;
+  margin-bottom: 3rem;
+  font-weight: 300;
+}
+
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  margin-bottom: 3rem;
+}
+
+.app-card {
+  background: white;
+  border-radius: 15px;
+  padding: 2rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+.app-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
+}
+
+.app-card.garden-card {
+  border-color: var(--grass-green);
+}
+
+.app-card.garden-card:hover {
+  border-color: var(--grass-dark);
+  background: linear-gradient(135deg, rgba(240, 249, 252, 0.5), rgba(197, 232, 189, 0.2));
+}
+
+.app-card.treasury-card {
+  border-color: var(--flower-yellow);
+}
+
+.app-card.treasury-card:hover {
+  border-color: #FFA500;
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(253, 107, 54, 0.1));
+}
+
+.app-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.app-card h2 {
+  color: var(--text-dark);
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.app-description {
+  color: #666;
+  font-size: 1rem;
+  margin-bottom: 1rem;
+  font-weight: 300;
+}
+
+.app-features {
+  background: #f9f9f9;
+  padding: 1rem;
+  border-radius: 8px;
+  color: #555;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  text-align: left;
+  margin-bottom: 1.5rem;
+  border-left: 3px solid var(--grass-green);
+}
+
+.app-card.treasury-card .app-features {
+  border-left-color: var(--flower-yellow);
+}
+
+.app-button {
+  font-family: "Nunito",sans-serif;
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 1rem;
+}
+
+.garden-btn {
+  font-family: "Nunito",sans-serif;
+  font-weight: 800;
+  background: var(--grass-green);
+  color: white;
+}
+
+.garden-btn:hover {
+  background: var(--grass-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(95, 221, 77, 0.3);
+}
+
+.treasury-btn {
+  background: var(--flower-yellow);
+  color: #333;
+}
+
+.treasury-btn:hover {
+  background: #FFA500;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+}
+
+.quick-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.stat-box {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.stat-label {
+  display: block;
+  color: #666;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-value {
+  display: block;
+  color: var(--grass-green);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.dashboard-footer {
+  position: absolute;
+  bottom: 2rem;
+  right: 2rem;
+  z-index: 100;
+}
+
+.btn-logout {
+  font-family: "Nunito",sans-serif;
+  font-weight: 900;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #ff54a9, #fd0389);
+  color: white;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(255, 84, 169, 0.2);
+}
+
+.btn-logout:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 84, 169, 0.3);
+}
+
+/* ==================== GARDEN — FIRST APPEARANCE ==================== */
+
+.garden-page {
+  font-family: "Nunito",sans-serif;
+  min-height: 100vh;
+  padding: 2rem;
+  background: linear-gradient(135deg, #F0F9FC 0%, rgba(185, 28, 211, 0.03) 50%, #F5F5F5 100%);
+}
+
+.garden-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  flex-wrap: nowrap;
+  gap: 1rem;
+}
+
+.garden-header h1 {
+  font-family: "Domine", serif;
+  color: var(--grass-dark);
+}
+
+.credentials-list {
+  display: grid;
+  gap: 1rem;
+  max-width: 800px;
+}
+
+.credentials-list span {
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.credential-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 215, 0, 0.02));
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border-left: 4px solid var(--flower-pink);
+  transition: box-shadow 0.3s, border-color 0.3s;
+}
+
+.credential-card:nth-child(even) {
+  border-left-color: var(--flower-yellow);
+}
+
+.credential-card:nth-child(3n) {
+  border-left-color: var(--flower-purple);
+}
+
+.credential-card:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.credential-info h3 {
+  color: var(--grass-dark);
+  margin-bottom: 0.25rem;
+}
+
+.credential-info .username {
+  color: #666;
+  font-size: 0.9rem;
+}
+
+.credential-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-small {
+  text-align: center;
+  font-family: "Nunito", sans-serif;
+  padding: 0.4rem 1.8rem;
+  border: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.btn-small:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+
+.btn-edit {
+  background: linear-gradient(135deg, #B19CD9, #9966CC);
+  color: white;
+  font-weight: 500;
+}
+
+.btn-delete {
+  background: linear-gradient(135deg, #FF69B4, #FF1493);
+  color: white;
+  font-weight: 500;
+}
+
+.btn-show-pwd {
+  background: linear-gradient(135deg, var(--grass-green), var(--grass-dark));
+  color: white;
+  font-weight: 500;
+}
+
+/* Garden Modal (specific) */
 .modal-overlay-garden {
   display: none;
   position: fixed;
@@ -280,2415 +1016,691 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   color: var(--grass-dark);
 }
 
-.modal-actions {
+/* ==================== SHARED COMPONENTS (Profile menu — first in garden) ==================== */
+
+.profile-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.profile-photo {
+  width: 60px;
+  height: 60px;
+  min-width: 60px;
+  min-height: 60px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--grass-green);
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.profile-photo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-photo:hover,
+.profile-photo:focus-visible {
+  border-color: var(--grass-dark);
+  box-shadow: 0 4px 12px rgba(255, 105, 180, 0.3);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.profile-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.75rem);
+  width: min(20rem, calc(100vw - 2rem));
+  background: white;
+  border: 1px solid rgba(74, 74, 74, 0.14);
+  border-radius: 0.5rem;
+  box-shadow: 0 18px 44px rgba(45, 45, 65, 0.16);
+  z-index: 3000;
+  overflow: hidden;
+}
+
+.profile-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem;
+  border-bottom: 1px solid rgba(74, 74, 74, 0.14);
+}
+
+.profile-menu-avatar {
+  width: 3.9rem;
+  height: 3.9rem;
+  border-radius: 50%;
+  background: #171822;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-family: "Nunito", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.profile-menu-user {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.profile-menu-user strong,
+.profile-menu-user span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-menu-user strong {
+  color: #232333;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.profile-menu-user span {
+  color: #6b6f80;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.82rem;
+}
+
+.profile-menu-section {
+  padding: 0.45rem 0;
+  border-bottom: 1px solid rgba(74, 74, 74, 0.14);
+}
+
+.profile-menu-section:last-child {
+  border-bottom: 0;
+}
+
+.profile-menu-item {
+  color: #3f4254;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.94rem;
+  font-weight: 600;
+  padding: 0.72rem 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.profile-menu-item:hover,
+.profile-menu-item:focus-visible {
+  background: rgba(95, 221, 77, 0.12);
+  color: var(--grass-dark);
+  outline: none;
+}
+
+.profile-menu-item-danger {
+  color: #c93b3b;
+}
+
+.profile-menu-item-danger:hover,
+.profile-menu-item-danger:focus-visible {
+  background: #fff0f0;
+  color: #a92727;
+}
+
+/* ==================== TREASURY — FIRST APPEARANCE ==================== */
+
+.treasury-container {
+  font-family: "Domine", serif;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: linear-gradient(
+    180deg,
+    var(--sky-blue) 0%,
+    var(--sky-light) 60%,
+    #d8f0d0 90%,
+    var(--grass-green) 100%
+  );
+  padding: clamp(1rem, 3vw, 2rem) 1rem;
+  box-sizing: border-box;
+}
+
+.treasury-top-nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  max-width: 1200px;
+  position: relative;
+  margin: 0 auto 2rem;
+  background: white;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+
+.treasury-brand {
+  color: var(--text-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  font-size: clamp(1.35rem, 3vw, 2.15rem);
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.treasury-brand span:last-child {
+  overflow-wrap: anywhere;
+}
+
+.treasury-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.treasury-header {
+  max-width: 1200px;
+  margin: 0 auto 2rem;
+  text-align: center;
+  color: var(--text-dark);
+}
+
+.treasury-header h1 {
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  margin-bottom: 0.5rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.treasury-main {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Tabs */
+.tab-container {
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 4px 6px var(--shadow);
+  overflow: hidden;
+}
+
+.tab-buttons {
+  display: flex;
+  border-bottom: 2px solid #f0f0f0;
+  background: #fafafa;
+}
+
+.tab-btn {
+  flex: 0 1 auto;
+  padding: 1rem;
+  border: none;
+  background: transparent;
+  color: var(--text-dark);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+  border-bottom: 3px solid transparent;
+}
+
+.tab-buttons .tab-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.tab-btn:hover {
+  background: #f5f5f5;
+}
+
+.tab-btn.active {
+  color: var(--grass-green);
+  border-bottom-color: var(--grass-green);
+}
+
+.tab-content {
+  padding: 2rem;
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+/* Botões de ação dentro dos gráficos */
+.chart-actions {
+  display: flex;
+  justify-content: center;
+  flex-direction: row;
+  gap: 2rem;
+  padding-top: 1.5rem;
+  padding-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+/* ==================== PERIOD SELECTOR (Analytics Tab) ==================== */
+
+.period-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr); /* 4 botões numa linha em desktop */
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.period-selector-grid .tab-btn {
+  background: #f0f0f0;
+  color: var(--text-dark);
+  border: 2px solid #ddd;
+  padding: 0.5rem 1rem;
+  width: 100%; /* ocupa toda a célula do grid */
+  text-align: center;
+}
+
+
+
+/* Summary Cards */
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  margin: 0 auto 2rem;
+}
+
+.summary-card {
+  background: linear-gradient(135deg, var(--sky-light) 0%, #e8f5e9 100%);
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px var(--shadow);
+  border-left: 4px solid var(--grass-green);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.summary-card h3 {
+  color: var(--text-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.summary-card .value {
+  font-size: clamp(1.45rem, 5vw, 1.8rem);
+  font-weight: 700;
+  color: var(--grass-green);
+  overflow-wrap: anywhere;
+}
+
+.summary-card.incomes {
+  border-left-color: var(--flower-yellow);
+}
+
+.summary-card.incomes .value {
+  color: var(--flower-yellow);
+}
+
+.summary-card.balance {
+  border-left-color: var(--flower-pink);
+}
+
+.summary-card.balance .value {
+  color: var(--flower-pink);
+}
+
+/* Form Styles */
+.form-container {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  resize: vertical;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+  transition: border-color 0.3s ease;
+  width: 100%;
+  min-width: 0;
+}
+
+.form-group textarea {
+  min-height: 80px;
+  max-height: 300px;
+  scrollbar-width: none;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--grass-green);
+  box-shadow: 0 0 0 3px rgba(95, 221, 77, 0.1);
+}
+
+.form-buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  padding: 0.75rem 1.5rem;
+  background: var(--grass-green);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+  background: var(--grass-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(95, 221, 77, 0.3);
+}
+
+.btn-secondary {
+  padding: 0.75rem 1.5rem;
+  background: #f0f0f0;
+  color: var(--text-dark);
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+  background: #e0e0e0;
+}
+
+/* Items List */
+.items-list {
+  display: grid;
+  gap: 1rem;
+  max-height: 500px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.items-list::-webkit-scrollbar {
+  display: none;
+}
+
+.item-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  border-left: 4px solid var(--grass-green);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  box-shadow: 0 2px 8px var(--shadow);
+  transition: all 0.3s ease;
+  min-width: 0;
+}
+
+.item-card:hover {
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px var(--shadow);
+}
+
+.income-card {
+  border-left-color: var(--flower-yellow);
+}
+
+.item-info {
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.item-info h4 {
+  color: var(--text-dark);
+  font-size: 1.1rem;
+  line-height: 1.25;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.item-info p,
+.item-detail {
+  color: #888;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  margin: 0;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.item-notes {
+  max-width: 100%;
+}
+
+.item-controls {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, auto) auto;
+  align-items: center;
+  justify-content: end;
+  gap: 0.75rem 1rem;
+  min-width: min(100%, 13rem);
+}
+
+.item-value {
+  font-size: clamp(1.2rem, 4vw, 1.5rem);
+  font-weight: 700;
+  color: var(--grass-green);
+  text-align: right;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
+}
+
+.income-value {
+  color: var(--flower-yellow);
+}
+
+.item-actions {
   display: flex;
   gap: 0.5rem;
-  margin-top: 1.5rem;
+  margin-left: 0;
   justify-content: flex-end;
+  flex-wrap: nowrap;
 }
 
-.hidden {
-  display: none !important;
-}
-
-  :root {
-    /* Pastel sky */
-    --sky-blue: #89defa;
-    --sky-light: #d7f6ff;
-    /* Pastel grass */
-    --grass-green: #5FDD4D;
-    --grass-dark: #4BA639;
-    /* Saturated flowers */
-    --flower-pink: #ff54a9;
-    --flower-yellow: #FFD700;
-    --flower-purple: #9966CC;
-    --flower-rose: #fd0389;
-    --flower-peach: #fd6b36;
-    --flower-lavender: #875dd4;
-    --text-dark: #4a4a4a;
-    --shadow: rgba(0, 0, 0, 0.08);
-    --outline: rgba(0, 0, 0, 0.1);
-  }
-
-  .sky-layer {
-        position: absolute;
-        top: 0; left: 0; right: 0;
-        height: 50%;
-        overflow: hidden;
-        pointer-events: none;
-      }
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-  }
-
-  /* Default button styling */
-  button, input[type="button"], input[type="submit"] {
-    font-family: "Nunito", sans-serif;
-    cursor: pointer;
-    font-size: 1rem;
-    padding: 0.5rem 1rem;
-    border-radius: 0.25rem;
-    transition: all 0.2s ease;
-    min-width: 50px;
-    min-height: 20px;
-    padding: 0.5rem;
-    border: 1px solid var(--grass-green);
-    
-  }
-
-  .nuvem {
-        position: absolute;
-        left: 110vw;
-        width: var(--w, 160px);
-        height: var(--h, 52px);
-        border-radius: 999px;
-        background: radial-gradient(ellipse at 40% 60%, #fff 60%, #e8f6ff 100%);
-        filter: drop-shadow(0 6px 12px rgba(120,180,220,0.18));
-        opacity: var(--op, 0.92);
-        top: var(--top, 15%);
-        animation: voar var(--dur, 30s) linear infinite;
-        animation-delay: var(--delay, 0s);
-      }
-
-  .nuvem::before {
-        content: '';
-        position: absolute;
-        width: 52%;
-        height: 160%;
-        border-radius: 50%;
-        background: radial-gradient(circle at 40% 40%, #fff 55%, #ddf0fa 100%);
-        top: -86%;
-        left: 12%;
-      }
-
-      /* ── Bolha menor (centro-direita) ─────────────────────── */
-      .nuvem::after {
-        content: '';
-        position: absolute;
-        width: 36%;
-        height: 111%;
-        border-radius: 50%;
-        background: radial-gradient(circle at 40% 40%, #fff 55%, #ddf0fa 100%);
-        top: -55%;
-        left: 48%;
-      }
-
-      /* ── Keyframe ──────────────────────────────────────────────
-        Percurso: da direita (left:110vw) até completamente fora
-        à esquerda. O calc garante que a nuvem suma por inteiro
-        antes de reiniciar — sem flash, sem salto.                */
-      @keyframes voar {
-        from { transform: translateX(0); }
-        to   { transform: translateX(calc(-110vw - var(--w, 160px) - 20px)); }
-      }
-
-      /*
-        Delays negativos escalonados — fórmula usada:
-          delay = -(duração × fração_do_trajeto_desejada)
-        Garante que as nuvens estejam distribuídas pelo céu
-        desde o instante zero, sem nenhum "surgimento" visível.
-      */
-      .nuvem:nth-child(1) { --w: clamp(105px, 18vw, 170px); --h: clamp(34px, 5.8vw, 54px); --top:8%;  --dur:30s; --delay:0s;   --op:0.90; }
-      .nuvem:nth-child(2) { --w: clamp(78px, 13vw, 120px);  --h: clamp(26px, 4.4vw, 40px); --top:21%; --dur:24s; --delay:-6s;  --op:0.80; }
-      .nuvem:nth-child(3) { --w: clamp(125px, 22vw, 210px); --h: clamp(38px, 6.6vw, 62px); --top:5%;  --dur:38s; --delay:-17s; --op:0.70; }
-      .nuvem:nth-child(4) { --w: clamp(88px, 15vw, 145px);  --h: clamp(29px, 5vw, 46px);   --top:28%; --dur:27s; --delay:-10s; --op:0.85; }
-      .nuvem:nth-child(5) { --w: clamp(64px, 11vw, 95px);   --h: clamp(22px, 3.7vw, 32px); --top:14%; --dur:20s; --delay:-14s; --op:0.65; }
-
-  body {
-  
-    overflow-x: hidden;
-    min-height: 100vh;
-    background: linear-gradient(180deg, var(--sky-blue) 0%, var(--sky-light) 60%, #D8F0D0 90%, var(--grass-green) 100%);
-    transition: overflow 0.3s ease;
-  }
-
-  body.modal-open {
-    overflow: hidden;
-    height: 100vh;
-  }
-
-  /* Landing Page */
-  .landing-container {
-    min-height: 100vh;
-    min-height: 100svh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    overflow: hidden;
-    padding: clamp(1rem, 4vw, 2rem);
-    padding-bottom: clamp(11rem, 34vh, 17rem);
-  }
-
-  .greeting {
-    font-size: clamp(1.45rem, 5vw, 2.5rem);
-    color: var(--text-dark);
-    text-align: center;
-    z-index: 10;
-    margin-bottom: 2rem;
-    max-width: min(52rem, 100%);
-    line-height: 1.18;
-    font-weight: 400;
-    letter-spacing: 0.02em;
-    overflow-wrap: anywhere;
-  }
-
-  .greeting .user-name {
-    font-family: "Domine",serif;
-    font-weight: 700;
-    color: #6B9B6B;
-    overflow-wrap: anywhere;
-  }
-
-  /* Chão verde pastel */
-  .ground {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: clamp(10rem, 28vh, 18rem);
-    background: linear-gradient(180deg, #C5E8BD 0%, var(--grass-green) 40%, var(--grass-dark) 100%);
-    border-radius: 50% 50% 0 0 / 15% 15% 0 0;
-    z-index: 1;
-  }
-
-  /* Flores - design simplificado */
-  .flowers-container {
-    position: absolute;
-    bottom: clamp(0.75rem, 4vh, 2.5rem);
-    left: 0;
-    right: 0;
-    height: clamp(7rem, 24vh, 16rem);
-    z-index: 5;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    gap: clamp(0.25rem, 1.6vw, 1.25rem);
-    padding: 0 clamp(0.5rem, 5vw, 8%);
-  }
-
-  .flower {
-    width: clamp(40px, 10.5vw, 171px);
-    aspect-ratio: 171 / 255;
-    flex: 0 1 clamp(40px, 10.5vw, 171px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    animation: sway 3.4s linear infinite;
-    transform-origin: center bottom;
-  }
-
-  .flower:nth-child(1) { animation-delay: 0s; }
-  .flower:nth-child(2) { animation-delay: 0.34s; }
-  .flower:nth-child(3) { animation-delay: 0.68s; }
-  .flower:nth-child(4) { animation-delay: 1.02s; }
-  .flower:nth-child(5) { animation-delay: 1.36s; }
-  .flower:nth-child(6) { animation-delay: 1.7s; }
-  .flower:nth-child(7) { animation-delay: 2.04s; }
-
-  @keyframes sway {
-    0% { transform: rotateZ(0deg); }
-    12.5% { transform: rotateZ(-2.5deg);}
-    25% { transform: rotateZ(-5deg); }
-    37.5% { transform: rotateZ(-2.5deg); }
-    50% { transform: rotateZ(0deg); }
-    62.5% { transform: rotateZ(2.5deg); }
-    75% { transform: rotateZ(5deg); }
-    87.5% { transform: rotateZ(2.5deg); }
-    100% { transform: rotateZ(0deg); }
-  }
-
-  @keyframes stemBend {
-    0% { transform: scaleX(1) skewX(0deg);  }
-    12.5% { transform: scaleX(0.98) skewX(-2deg); }
-    25% { transform: scaleX(0.95) skewX(-3.5deg); }
-    37.5% { transform: scaleX(0.98) skewX(-2deg); }
-    50% { transform: scaleX(1) skewX(0deg); }
-    62.5% { transform: scaleX(0.98) skewX(2deg); }
-    75% { transform: scaleX(0.95) skewX(3.5deg); }
-    87.5% { transform: scaleX(0.98) skewX(2deg); }
-    100% { transform: scaleX(1) skewX(0deg); }
-  }
-
-  .flower-head {
-    position: relative;
-    width: 96.5%;
-    aspect-ratio: 1;
-    height: auto;
-    flex-shrink: 0;
-    animation: rotateClockwise 45s linear infinite;
-  }
-
-  /* Pétalas da margarida - 5 pétalas em círculo */
-  .flower-head .petal {
-    position: absolute;
-    width: 34.55%;
-    height: 63.64%;
-    top: 50%;
-    left: 50%;
-    margin-left: -17.27%;
-    margin-top: -31.82%;
-    border-radius: 5% 70% 3% 70%;
-    transform-origin: center center;
-    box-shadow: 0 0 0 1px var(--outline);
-    animation: petalGrowth 60s linear infinite;
-    animation-fill-mode: both;
-  }
-
-  .flower-head .petal.p1 { 
-    transform: rotate(0deg);
-    animation: petalGrowthLarge 60s linear infinite;
-    animation-delay: 0s;
-  }
-  .flower-head .petal.p2 { 
-    transform: rotate(72deg);
-    animation: petalGrowthLarge  60s linear infinite;
-    animation-delay: 0s;
-  }
-  .flower-head .petal.p3 { 
-    height:72.73%;
-    margin-top: -36.36%;
-    top: 47%;
-    transform: rotate(144deg);
-    animation: petalGrowthSmall  60s linear infinite;
-    animation-delay: 0s;
-  }
-  .flower-head .petal.p4 { 
-    height:72.73%;
-    margin-top: -36.36%;
-    top: 47%;
-    transform: rotate(216deg);
-    animation: petalGrowthSmall  60s linear infinite;
-    animation-delay: 0s;
-  }
-  .flower-head .petal.p5 { 
-
-    transform: rotate(288deg);
-    animation: petalGrowthSmall  60s linear infinite;
-    animation-delay: 0s;
-  }
-  .flower-head .petal.p6 { 
-    transform: rotate(295deg);
-    animation: petalGrowthLarge  60s linear infinite;
-    animation-delay: 0s;
-    z-index:-1;
-    
-  }
-
-
-  @keyframes rotateClockwise {
-    0% {
-      transform: rotate(0deg);
-    }
-    100% {
-      transform: rotate(360deg);
-    }
-  }
-
-  @keyframes petalGrowthLarge {
-    0% {
-      /* Pétala em repouso - ligeiramente encolhida */
-      opacity: 0.85;
-      filter: saturate(0.95) brightness(0.95);
-      transform: rotate(var(--petal-base)) scaleX(0.8) scaleY(0.9);
-    }
-    12.5% {
-      /* Começando a se abrir e brilhar */
-      opacity: 0.92;
-      filter: saturate(0.98) brightness(0.98);
-      transform: rotate(var(--petal-base)) scaleX(0.95) scaleY(1.02);
-    }
-    25% {
-      /* Pétala totalmente aberta e vibrante */
-      opacity: 1;
-      filter: saturate(1) brightness(1);
-      transform: rotate(var(--petal-base)) scaleX(1.1) scaleY(1.12);
-    }
-    37.5% {
-      /* Começando a se repouser */
-      opacity: 0.92;
-      filter: saturate(0.98) brightness(0.98);
-      transform: rotate(var(--petal-base)) scaleX(0.95) scaleY(1.02);
-    }
-    50% {
-      /* Volta ao estado de repouso */
-      opacity: 0.85;
-      filter: saturate(0.95) brightness(0.95);
-      transform: rotate(var(--petal-base)) scaleX(0.8) scaleY(0.9);
-    }
-    100% {
-      /* Mantém o repouso */
-      opacity: 0.85;
-      filter: saturate(0.95) brightness(0.95);
-      transform: rotate(var(--petal-base)) scaleX(0.8) scaleY(0.9);
-    }
-  }
-
-  @keyframes petalGrowthSmall {
-    0% {
-      /* Pétala em repouso - ligeiramente encolhida */
-      opacity: 0.85;
-      filter: saturate(0.95) brightness(0.95);
-      transform: rotate(var(--petal-base)) scaleX(0.6) scaleY(0.75);
-    }
-    12.5% {
-      /* Começando a se abrir e brilhar */
-      opacity: 0.92;
-      filter: saturate(0.98) brightness(0.98);
-      transform: rotate(var(--petal-base)) scaleX(0.75) scaleY(0.85);
-    }
-    25% {
-      /* Pétala totalmente aberta e vibrante */
-      opacity: 1;
-      filter: saturate(1) brightness(1);
-      transform: rotate(var(--petal-base)) scaleX(0.9) scaleY(0.95);
-    }
-    37.5% {
-      /* Começando a se repouser */
-      opacity: 0.92;
-      filter: saturate(0.98) brightness(0.98);
-      transform: rotate(var(--petal-base)) scaleX(0.75) scaleY(0.85);
-    }
-    50% {
-      /* Volta ao estado de repouso */
-      opacity: 0.85;
-      filter: saturate(0.95) brightness(0.95);
-      transform: rotate(var(--petal-base)) scaleX(0.6) scaleY(0.75);
-    }
-    100% {
-      /* Mantém o repouso */
-      opacity: 0.85;
-      filter: saturate(0.95) brightness(0.95);
-      transform: rotate(var(--petal-base)) scaleX(0.6) scaleY(0.75);
-    }
-  }
-
-  .flower-head .petal.p1 { --petal-base: 0deg; }
-  .flower-head .petal.p2 { --petal-base: 72deg; }
-  .flower-head .petal.p3 { --petal-base: 144deg; }
-  .flower-head .petal.p4 { --petal-base: 216deg; }
-  .flower-head .petal.p5 { --petal-base: 288deg; }
-  .flower-head .petal.p6 { --petal-base: 105deg; }
-
-
-  .flower-head.pink .petal { background: var(--flower-pink); }
-  .flower-head.yellow .petal { background: var(--flower-yellow); }
-  .flower-head.purple .petal { background: var(--flower-purple); }
-  .flower-head.rose .petal { background: var(--flower-rose); }
-  .flower-head.peach .petal { background: var(--flower-peach); }
-  .flower-head.lavender .petal { background: var(--flower-lavender); }
-
-  .flower-center {
-    position: absolute;
-    width: 23.64%;
-    height: 23.64%;
-    top: 50%;
-    left: 50%;
-    margin-left: -11.82%;
-    margin-top: -11.82%;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.9);
-    box-shadow: 0 0 0 1px var(--outline);
-    z-index: 1;
-    animation: rotateClockwise 1 linear infinite;
-  }
-
-  .flower-stem {
-    width: 7%;
-    height: 82%;
-    background: linear-gradient(90deg, rgba(129, 202, 129, 0.7), rgba(153, 207, 146, 0.95));
-    border-radius: 2px;
-    margin-top: -45.6%;
-    box-shadow: 0 0 0 1px var(--outline);
-    animation: stemBend 8.5s linear infinite;
-    transform-origin: center bottom;
-    z-index:-1;
-  }
-
-  /* Botões e links */
-  .btn-garden {
-    font-family: "Nunito", sans-serif;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.75rem 1.5rem;
-    background: var(--grass-green);
-    color: white;
-    text-decoration: none;
-    border-radius: 2rem;
-    font-weight: 800;
-    margin-top: 1rem;
-    transition: background 0.3s, transform 0.2s;
-    box-shadow: 0 4px 15px rgba(95, 221, 77, 0.3);
-    border: none;
-    max-width: 100%;
-    min-height: 44px;
-    position: relative;
-    text-align: center;
-    z-index: 10;
-  }
-
-  .btn-garden:hover {
-    background: var(--grass-dark);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(75, 166, 57, 0.4);
-    z-index:999;
-  }
-
-  #voltar-dashboard{
-    background: var(--flower-rose);
-  }
-
-  #voltar-dashboard:hover{
-    background: var(--flower-pink);
-  }
-
-  /* Login Page */
-  .login-container {
-    min-height: 100vh;
-    min-height: 100svh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    overflow-x: hidden;
-    padding: clamp(1rem, 4vw, 2rem);
-    background: linear-gradient(135deg, #F0F9FC 0%, rgba(255, 215, 0, 0.05) 50%, #E8F5E9 100%);
-  }
-
-  .login-back {
-    position: absolute;
-    top: clamp(0.75rem, 4vh, 2rem);
-    left: clamp(0.75rem, 4vw, 2rem);
-    z-index: 20;
-    max-width: calc(100% - 1.5rem);
-  }
-
-  .login-card {
-    font-family: "Domine",serif;
-    background: white;
-    padding: clamp(1.25rem, 5vw, 2.5rem);
-    border-radius: 1rem;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-    width: 100%;
-    max-width: min(100%, 26rem);
-    border: 2px solid rgba(255, 107, 180, 0.15);
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(255, 215, 0, 0.02));
-  }
-
-  .login-card h1 {
-    color: var(--grass-dark);
-    margin: 0;
-    font-size: clamp(1.4rem, 6vw, 2rem);
-    line-height: 1.05;
-    text-align: center;
-    overflow-wrap: anywhere;
-  }
-
-  .social-login-card {
-    background-color: transparent;
-    width: 100%;
-    max-width: 400px;
-    padding: 1rem 0;
-    margin: 1.5rem 0;
-    border-top: 1px solid rgba(0, 0, 0, 0.05);
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    align-items: center;
-    justify-items: center;
-    gap: clamp(0.5rem, 2vw, 0.75rem);
-  }
-
-  .social-login-card a {
-    display: flex;
-    justify-content: center;
-    min-width: 0;
-    text-decoration: none;
-  }
-
-  .social-login-card .social-login-btn {
-    --social-icon-size: 68%;
-    width: clamp(3rem, 15vw, 4.25rem);
-    height: clamp(3rem, 15vw, 4.25rem);
-    min-width: 0;
-    min-height: 0;
-    aspect-ratio: 1;
-    border: 1px solid #ddd;
-    border-radius: 50%;
-    background: white;
-    color: #333;
-    font-weight: 600;
-    font-size: 1rem;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-    font-family: "Nunito", sans-serif;
-    overflow: hidden;
-    overflow-block: hidden;
-    padding: 0;
-  }
-
-  .social-login-card .social-login-btn:hover {
-    background: #f8f8f8;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    border-color: #ccc;
-  }
-
-.social-login-btn img {
-  width: var(--social-icon-size);
-  height: var(--social-icon-size);
-  max-width: 78%;
-  max-height: 78%;
-  object-fit: contain;
-  display: block;
-  margin: 0;
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
+  border: none;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  border: 1px solid #ddd;
 }
 
-#google-login {
-    --social-icon-size: 68%;
+.btn-icon:hover {
+  background: #f5f5f5;
 }
 
-#github-login {
-    --social-icon-size: 68%;
+.btn-icon.delete {
+  color: #ff6b6b;
 }
 
-#steam-login {
-    --social-icon-size: 74%;
+.btn-icon.delete:hover {
+  background: #fff0f0;
 }
 
-#steam-login img {
-    border-radius: 50%;
-    box-shadow: inset 0 0.08rem 0.22rem rgba(255, 255, 255, 0.2),
-      inset 0 -0.12rem 0.34rem rgba(0, 0, 0, 0.18);
+/* Chart Container */
+.chart-container {
+  position: relative;
+  height: clamp(260px, 44vw, 400px);
+  margin: 0 auto 2rem;
 }
 
-#discord-login {
-    --social-icon-size: 68%;
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: #999;
 }
 
-  /* Título + flor lado a lado */
-  .login-title {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(0.35rem, 2vw, 0.6rem);
-    margin-bottom: 2rem;
-    min-width: 0;
-  }
-
-  /* Flor pequena: 32×32px (escala 0.194 da flor original de 165px) */
-  .flower-login {
-    flex-shrink: 0;
-    width: clamp(2.2rem, 13vw, 4rem);
-    height: clamp(2.2rem, 13vw, 4rem);
-    position: relative;
-  }
-
-  .flower-login .flower-head {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    animation: rotateClockwise 45s linear infinite;
-  }
-
-  /* Pétalas escaladas proporcionalmente à flor original (165px → 32px, fator 0.194) */
-  .flower-login .petal {
-    position: absolute;
-    width: 34.7%;
-    height: 63.75%;
-    top: 50%;
-    left: 50%;
-    margin-left: -17.35%;
-    margin-top: -31.875%;
-    border-radius: 5% 70% 3% 70%;
-    transform-origin: center center;
-    box-shadow: 0 0 0 1px var(--outline);
-    animation-fill-mode: both;
-  }
-
-  /* Mesmas rotações, alturas e animações das pétalas originais */
-  .flower-login .petal.p1 { transform: rotate(0deg);   --petal-base: 0deg;   animation: petalGrowthLarge 60s linear infinite; }
-  .flower-login .petal.p2 { transform: rotate(72deg);  --petal-base: 72deg;  animation: petalGrowthLarge 60s linear infinite; }
-  .flower-login .petal.p3 { transform: rotate(144deg); --petal-base: 144deg; animation: petalGrowthSmall 60s linear infinite; height: 72.8%; margin-top: -36.4%; top: 47%; }
-  .flower-login .petal.p4 { transform: rotate(216deg); --petal-base: 216deg; animation: petalGrowthSmall 60s linear infinite; height: 72.8%; margin-top: -36.4%; top: 47%; }
-  .flower-login .petal.p5 { transform: rotate(288deg); --petal-base: 288deg; animation: petalGrowthSmall 60s linear infinite; }
-  .flower-login .petal.p6 { transform: rotate(295deg); --petal-base: 105deg; animation: petalGrowthLarge 60s linear infinite; z-index: -1; }
-
-  /* Cores — mesmos seletores do projeto */
-  .flower-login .flower-head.pink     .petal { background: var(--flower-pink); }
-  .flower-login .flower-head.yellow   .petal { background: var(--flower-yellow); }
-  .flower-login .flower-head.purple   .petal { background: var(--flower-purple); }
-  .flower-login .flower-head.rose     .petal { background: var(--flower-rose); }
-  .flower-login .flower-head.peach    .petal { background: var(--flower-peach); }
-  .flower-login .flower-head.lavender .petal { background: var(--flower-lavender); }
-
-  /* Centro proporcional: 39px → 7.6px */
-  .flower-login .flower-center {
-    position: absolute;
-    width: 23.75%;
-    height: 23.75%;
-    top: 50%;
-    left: 50%;
-    margin-left: -11.875%;
-    margin-top: -11.875%;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.9);
-    box-shadow: 0 0 0 1px var(--outline);
-    z-index: 1;
-    animation: none;
-  }
-  .form-group {
-    
-    margin-bottom: 1.25rem;
-  }
-
-  .form-group-garden label {
-    font-family: "Nunito", sans-serif;
-    font-weight: 300;
-    display: block;
-    margin-bottom: 0.5rem;
-    color: var(--sky-blue);
-    font-weight: 500;
-  }
-
-  .form-group input {
-    width: 100%;
-    padding: 0.75rem;
-    border: 1px solid #ddd;
-    border-radius: 0.5rem;
-    font-size: 1rem;
-  }
-
-  .form-group input:focus {
-    outline: none;
-    border-color: var(--flower-pink);
-    box-shadow: 0 0 0 2px rgba(255, 105, 180, 0.15);
-  }
-
-  .btn-submit {
-    font-family: "Nunito",sans-serif;
-    width: 100%;
-    padding: 0.75rem;
-    background: var(--grass-green);
-    color: white;
-    border: none;
-    border-radius: 0.5rem;
-    font-size: 1rem;
-    font-weight: 800;
-    cursor: pointer;
-    transition: background 0.3s, box-shadow 0.3s;
-    box-shadow: 0 4px 12px rgba(95, 221, 77, 0.25);
-  }
-
-  .btn-submit:hover {
-    background: var(--grass-dark);
-    box-shadow: 0 6px 16px rgba(75, 166, 57, 0.35);
-  }
-
-  .error-msg {
-    color: #c0392b;
-    font-size: 0.9rem;
-    margin-top: 0.5rem;
-  }
-
-  @media (max-width: 640px) {
-    .landing-container {
-      justify-content: flex-start;
-      padding-top: clamp(4.5rem, 16vh, 7rem);
-      padding-bottom: clamp(9rem, 36vh, 13rem);
-    }
-
-    .greeting {
-      margin-bottom: 1.25rem;
-    }
-
-    .btn-garden {
-      width: min(100%, 18rem);
-    }
-
-    .flowers-container {
-      padding-inline: 0.5rem;
-    }
-
-    .login-container {
-      align-items: stretch;
-      justify-content: flex-start;
-      padding: 1rem;
-    }
-
-    .login-back {
-      position: relative;
-      top: auto;
-      left: auto;
-      align-self: flex-start;
-      margin-bottom: 1rem;
-    }
-
-    .login-card {
-      margin: 0 auto;
-    }
-
-    .social-login-card {
-      margin: 1.25rem 0;
-    }
-  }
-
-  @media (max-width: 420px) {
-    .login-title {
-      margin-bottom: 1.5rem;
-    }
-
-    .flower-login {
-      width: 2.35rem;
-      height: 2.35rem;
-    }
-
-    .social-login-card {
-      gap: 0.4rem;
-    }
-
-    .social-login-card .social-login-btn {
-      width: 2.6rem;
-      height: 2.6rem;
-    }
-
-    .btn-garden {
-      width: 100%;
-    }
-  }
-
-  @media (max-height: 620px) and (max-width: 640px) {
-    .landing-container {
-      padding-top: 3rem;
-      padding-bottom: 8rem;
-    }
-
-    .flowers-container {
-      transform: translateY(1.5rem);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .nuvem,
-    .flower,
-    .flower-head,
-    .flower-head .petal,
-    .flower-stem,
-    .flower-login .flower-head,
-    .flower-login .petal {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-    }
-  }
-
-  /* Garden Page - Gerenciamento */
-  .garden-page {
-    font-family: "Nunito",sans-serif;
-    min-height: 100vh;
-    padding: 2rem;
-    background: linear-gradient(135deg, #F0F9FC 0%, rgba(185, 28, 211, 0.03) 50%, #F5F5F5 100%);
-  }
-
-  .garden-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2rem;
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
-
-  .garden-header h1 {
-    font-family: "Domine", serif;
-    color: var(--grass-dark);
-  }
-
-  .credentials-list {
-    display: grid;
-    gap: 1rem;
-    max-width: 800px;
-  }
-
-  .credential-card {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 215, 0, 0.02));
-    padding: 1.25rem;
-    border-radius: 0.75rem;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1rem;
-    border-left: 4px solid var(--flower-pink);
-    transition: box-shadow 0.3s, border-color 0.3s;
-  }
-
-  .credential-card:nth-child(even) {
-    border-left-color: var(--flower-yellow);
-  }
-
-  .credential-card:nth-child(3n) {
-    border-left-color: var(--flower-purple);
-  }
-
-  .credential-card:hover {
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-  }
-
-  .credential-info h3 {
-    color: var(--grass-dark);
-    margin-bottom: 0.25rem;
-  }
-
-  .credential-info .username {
-    color: #666;
-    font-size: 0.9rem;
-  }
-
-  .credential-actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .btn-small {
-    text-align: center;
-    font-family: "Nunito", sans-serif;
-    padding: 0.4rem 1.8rem;
-    border: none;
-    border-radius: 0.4rem;
-    cursor: pointer;
-    font-size: 0.85rem;
-    transition: opacity 0.2s, transform 0.2s;
-  }
-
-  .btn-small:hover {
-    opacity: 0.85;
-    transform: translateY(-1px);
-  }
-
-  .btn-edit {
-    background: linear-gradient(135deg, #B19CD9, #9966CC);
-    color: white;
-    font-weight: 500;
-  }
-
-  .btn-delete {
-    background: linear-gradient(135deg, #FF69B4, #FF1493);
-    color: white;
-    font-weight: 500;
-  }
-
-  .btn-show-pwd {
-    background: linear-gradient(135deg, var(--grass-green), var(--grass-dark));
-    color: white;
-    font-weight: 500;
-  }
-
-  /* Modal */
-  .modal-overlay {
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    position: fixed;
-    background: rgba(255, 251, 251, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2000;
-    padding: 1rem;
-    backdrop-filter: blur(2px);
-    overflow: auto;
-    pointer-events: auto;
-  }
-
-  .modal-overlay.hidden {
-    display: none !important;
-    pointer-events: none;
-  }
-
-  .modal {
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    font-family: "Nunito",sans-serif;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(255, 215, 0, 0.02));
-    padding: 2rem;
-    border-radius: 1rem;
-    width: 100%;
-    max-width: 450px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-    border: 2px solid rgba(185, 28, 211, 0.15);
-    display: block;
-  }
-
-  /* Garantir que .modal dentro de .modal-overlay seja visível */
-  .modal-overlay:not(.hidden) .modal {
-    
-    display: flex !important;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-  }
-
-  .modal-overlay.hidden .modal {
-    display: none !important;
-  }
-
-  .modal h2 {
-    text-align: center;
-    font-family: "Domine",serif;
-    margin-bottom: 1.5rem;
-    color: var(--grass-dark);
-  }
-
-  .modal-actions {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 1.5rem;
-    justify-content: flex-end;
-  }
-
-  .hidden {
-    display: none !important;
-  }
-
-  .logout-btn {
-    font-family: "Nunito",sans-serif;
-    font-weight: 700;
-    background: #90A4AE;
-    color: white;
-    padding: 0.5rem 1rem;
-    border: none;
-    border-radius: 0.5rem;
-    cursor: pointer;
-    text-decoration: none;
-    font-size: 0.9rem;
-    transition: background 0.3s, box-shadow 0.3s;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  }
-
-  .logout-btn:hover {
-    background: #78909C;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  }
-
-  /* Dashboard Page */
-  .dashboard-container {
-    font-family: "Domine",serif;
-    min-height: 100vh;
-    background: linear-gradient(180deg, var(--sky-blue) 0%, var(--sky-light) 60%, #D8F0D0 90%, var(--grass-green) 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem 1rem;
-    position: relative;
-  }
-
-  .dashboard-content {
-    max-width: 1000px;
-    width: 100%;
-    text-align: center;
-    z-index: 10;
-  }
-
-  .dashboard-title {
-    font-size: clamp(2rem, 5vw, 3rem);
-    color: var(--text-dark);
-    font-weight: 400;
-    letter-spacing: 0.02em;
-    margin-bottom: 0.5rem;
-  }
-
-  .dashboard-subtitle {
-    font-size: 1.2rem;
-    color: #666;
-    margin-bottom: 3rem;
-    font-weight: 300;
-  }
-
-  .apps-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 2rem;
-    margin-bottom: 3rem;
-  }
-
-
-
-  .app-card {
-    background: white;
-    border-radius: 15px;
-    padding: 2rem;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s ease;
-    cursor: pointer;
-    border: 2px solid transparent;
-  }
-
-  .app-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
-  }
-
-  .app-card.garden-card {
-    border-color: var(--grass-green);
-  }
-
-  .app-card.garden-card:hover {
-    border-color: var(--grass-dark);
-    background: linear-gradient(135deg, rgba(240, 249, 252, 0.5), rgba(197, 232, 189, 0.2));
-  }
-
-  .app-card.treasury-card {
-    border-color: var(--flower-yellow);
-  }
-
-  .app-card.treasury-card:hover {
-    border-color: #FFA500;
-    background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(253, 107, 54, 0.1));
-  }
-
-  .app-icon {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-  }
-
-  .app-card h2 {
-    color: var(--text-dark);
-    font-size: 1.5rem;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-  }
-
-  .app-description {
-    color: #666;
-    font-size: 1rem;
-    margin-bottom: 1rem;
-    font-weight: 300;
-  }
-
-  .app-features {
-    background: #f9f9f9;
-    padding: 1rem;
-    border-radius: 8px;
-    color: #555;
-    font-size: 0.9rem;
-    line-height: 1.6;
-    text-align: left;
-    margin-bottom: 1.5rem;
-    border-left: 3px solid var(--grass-green);
-  }
-
-  .app-card.treasury-card .app-features {
-    border-left-color: var(--flower-yellow);
-  }
-
-  .app-button {
-    font-family: "Nunito",sans-serif;
-    width: 100%;
-    padding: 0.75rem 1.5rem;
-    border: none;
-    border-radius: 8px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    font-size: 1rem;
-  }
-
-  .garden-btn {
-    font-family: "Nunito",sans-serif;
-    font-weight: 800;
-    background: var(--grass-green);
-    color: white;
-  }
-
-  .garden-btn:hover {
-    background: var(--grass-dark);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(95, 221, 77, 0.3);
-  }
-
-  .treasury-btn {
-    background: var(--flower-yellow);
-    color: #333;
-  }
-
-  .treasury-btn:hover {
-    background: #FFA500;
-    color: white;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
-  }
-
-  .quick-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 1rem;
-    margin-bottom: 2rem;
-  }
-
-  .stat-box {
-    background: white;
-    padding: 1.5rem;
-    border-radius: 12px;
-    text-align: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  }
-
-  .stat-label {
-    display: block;
-    color: #666;
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .stat-value {
-    display: block;
-    color: var(--grass-green);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-
-  .dashboard-footer {
-    position: absolute;
-    bottom: 2rem;
-    right: 2rem;
-    z-index: 100;
-  }
-
-  .btn-logout {
-    font-family: "Nunito",sans-serif;
-    font-weight: 900;
-    padding: 0.75rem 1.5rem;
-    background: linear-gradient(135deg, #ff54a9, #fd0389);
-    color: white;
-    border: none;
-    border-radius: 25px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 12px rgba(255, 84, 169, 0.2);
-  }
-
-  .btn-logout:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(255, 84, 169, 0.3);
-  }
-
-  @media (max-width: 768px) {
-    .dashboard-title {
-      font-size: 2rem;
-    }
-
-    .dashboard-subtitle {
-      font-size: 1rem;
-    }
-
-    .apps-grid {
-      grid-template-columns: 1fr;
-      gap: 1.5rem;
-    }
-
-    .dashboard-footer {
-      position: static;
-      margin-top: 2rem;
-      text-align: center;
-    }
-
-    .app-card {
-      padding: 1.5rem;
-    }
-
-    .app-icon {
-      font-size: 2.5rem;
-    }
-  }
-
-    .treasury-container {
-      font-family: "Domine", serif;
-      min-height: 100vh;
-      background: linear-gradient(
-        180deg,
-        var(--sky-blue) 0%,
-        var(--sky-light) 60%,
-        #d8f0d0 90%,
-        var(--grass-green) 100%
-      );
-      padding: 2rem 1rem;
-    }
-
-    .treasury-header {
-      max-width: 1200px;
-      margin: 0 auto 2rem;
-      text-align: center;
-      color: var(--text-dark);
-    }
-
-    .treasury-header h1 {
-      font-size: 2.5rem;
-      margin-bottom: 0.5rem;
-      font-weight: 400;
-      letter-spacing: 0.02em;
-    }
-
-    .treasury-nav {
-      max-width: 1200px;
-      margin: 0 auto 2rem;
-      display: flex;
-      gap: 1rem;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    button {
-      font-family: "Nunito", sans-serif;
-      font-weight: 600;
-    }
-
-    .nav-btn {
-      padding: 0.75rem 1.5rem;
-      border: 2px solid var(--grass-green);
-      background: white;
-      color: var(--grass-green);
-      border-radius: 25px;
-      cursor: pointer;
-      font-weight: 600;
-      transition: all 0.3s ease;
-      font-size: 0.95rem;
-    }
-
-    .nav-btn:hover {
-      background: var(--grass-green);
-      color: white;
-      transform: translateY(-2px);
-    }
-
-    .nav-btn.active {
-      background: var(--grass-green);
-      color: white;
-    }
-
-    .treasury-main {
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    /* Tabs */
-    .tab-container {
-      background: white;
-      border-radius: 15px;
-      box-shadow: 0 4px 6px var(--shadow);
-      overflow: hidden;
-    }
-
-    .tab-buttons {
-      display: flex;
-      border-bottom: 2px solid #f0f0f0;
-      background: #fafafa;
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 1rem;
-      border: none;
-      background: transparent;
-      color: var(--text-dark);
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.95rem;
-      transition: all 0.3s ease;
-      border-bottom: 3px solid transparent;
-    }
-
-    .tab-btn:hover {
-      background: #f5f5f5;
-    }
-
-    .tab-btn.active {
-      color: var(--grass-green);
-      border-bottom-color: var(--grass-green);
-    }
-
-    .tab-content {
-      padding: 2rem;
-      display: none;
-      visibility: hidden;
-      opacity: 0;
-      position: relative;
-    }
-
-    .tab-content.active {
-      display: block;
-      visibility: visible;
-      opacity: 1;
-    }
-
-    /* Garantir que gráficos só apareçam em analytics */
-    #expenses-tab canvas,
-    #incomes-tab canvas {
-      display: none !important;
-      visibility: hidden !important;
-    }
-
-    #expenses-tab .chart-container,
-    #incomes-tab .chart-container {
-      display: none !important;
-      visibility: hidden !important;
-      height: 0 !important;
-      overflow: hidden !important;
-    }
-
-    /* Summary Cards */
-    .summary-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1rem;
-      margin-bottom: 2rem;
-    }
-
-    .summary-card {
-      background: linear-gradient(135deg, var(--sky-light) 0%, #e8f5e9 100%);
-      padding: 1.5rem;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px var(--shadow);
-      border-left: 4px solid var(--grass-green);
-    }
-
-    .summary-card h3 {
-      color: var(--text-dark);
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 0.5rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .summary-card .value {
-      font-size: 1.8rem;
-      font-weight: 700;
-      color: var(--grass-green);
-    }
-
-    .summary-card.incomes {
-      border-left-color: var(--flower-yellow);
-    }
-
-    .summary-card.incomes .value {
-      color: var(--flower-yellow);
-    }
-
-    .summary-card.balance {
-      border-left-color: var(--flower-pink);
-    }
-
-    .summary-card.balance .value {
-      color: var(--flower-pink);
-    }
-
-    /* Form Styles */
-    .form-container {
-      background: white;
-      border-radius: 12px;
-      padding: 1.5rem;
-      margin-bottom: 2rem;
-      box-shadow: 0 2px 8px var(--shadow);
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1rem;
-      margin-bottom: 1rem;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .form-group label {
-      font-weight: 600;
-      margin-bottom: 0.5rem;
-      color: var(--text-dark);
-      font-size: 0.9rem;
-    }
-
-    .form-group input,
-    .form-group select,
-    .form-group textarea {
-      resize: vertical;
-      padding: 0.75rem;
-      border: 1px solid #ddd;
-      border-radius: 6px;
-      font-family: "Segoe UI", sans-serif;
-      font-size: 0.95rem;
-      transition: border-color 0.3s ease;
-
-    }
-
-    .form-group textarea {
-      min-height: 80px;
-      scrollbar-width: none;
-      /* implementar expansão de conteudo sem criar barra de rolagem */
-
-
-    }
-    .form-group input:focus,
-    .form-group select:focus,
-    .form-group textarea:focus {
-      outline: none;
-      border-color: var(--grass-green);
-      box-shadow: 0 0 0 3px rgba(95, 221, 77, 0.1);
-    }
-
-    .form-buttons {
-      display: flex;
-      gap: 1rem;
-      justify-content: flex-end;
-    }
-
-    .btn-primary {
-      padding: 0.75rem 1.5rem;
-      background: var(--grass-green);
-      color: white;
-      border: none;
-      border-radius: 6px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s ease;
-    }
-
-    .btn-primary:hover {
-      background: var(--grass-dark);
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(95, 221, 77, 0.3);
-    }
-
-    #download-chart {
-      text-align: center;
-      margin-top: 1em;
-      margin-bottom: 1em;
-    }
-
-    .btn-secondary {
-      padding: 0.75rem 1.5rem;
-      background: #f0f0f0;
-      color: var(--text-dark);
-      border: 1px solid #ddd;
-      border-radius: 6px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s ease;
-    }
-
-    .btn-secondary:hover {
-      background: #e0e0e0;
-    }
-
-    /* Items List */
-    .items-list {
-      display: grid;
-      gap: 1rem;
-    }
-
-    .item-card {
-      background: white;
-      border-radius: 12px;
-      padding: 1.5rem;
-      border-left: 4px solid var(--grass-green);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 2px 8px var(--shadow);
-      transition: all 0.3s ease;
-    }
-
-    .item-card:hover {
-      transform: translateX(4px);
-      box-shadow: 0 4px 12px var(--shadow);
-    }
-
-
-    .item-value {
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--grass-green);
-      text-align: right;
-    }
-
-    .item-actions {
-      display: flex;
-      gap: 0.5rem;
-      margin-left: 1rem;
-    }
-
-    .btn-icon {
-      width: 36px;
-      height: 36px;
-      border: none;
-      background: white;
-      border-radius: 6px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-      border: 1px solid #ddd;
-    }
-
-    .btn-icon:hover {
-      background: #f5f5f5;
-    }
-
-    .btn-icon.delete {
-      color: #ff6b6b;
-    }
-
-    .btn-icon.delete:hover {
-      background: #fff0f0;
-    }
-
-    /* Chart Container */
-    .chart-container {
-      position: relative;
-      height: 400px;
-      margin-bottom: 2rem;
-    }
-
-    /* Empty State */
-    .empty-state {
-      text-align: center;
-      padding: 3rem 1rem;
-      color: #999;
-    }
-
-    .empty-state-icon {
-      font-size: 3rem;
-      margin-bottom: 1rem;
-    }
-
-    .empty-state p {
-      font-size: 1.1rem;
-      margin-bottom: 1rem;
-    }
-
-
-    .modal.active {
-      display: flex;
-    }
-
-    .modal-content {
-      background: white;
-      border-radius: 15px;
-      padding: 2rem;
-      max-width: 500px;
-      width: 90%;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-    }
-
-    .modal-header {
-      font-size: 1.5rem;
-      font-weight: 600;
-      color: var(--text-dark);
-      margin-bottom: 1.5rem;
-    }
-
-    .modal-close {
-      position: absolute;
-      top: 1.5rem;
-      right: 1.5rem;
-      background: none;
-      border: none;
-      font-size: 1.5rem;
-      cursor: pointer;
-      color: #999;
-    }
-
-    .modal-close:hover {
-      color: var(--text-dark);
-    }
-
-    /* Top Navigation */
-    .treasury-top-nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2rem;
-      background: white;
-      padding: 1rem 1.5rem;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px var(--shadow);
-    }
-
-    .btn-back {
-      padding: 0.5rem 1rem;
-      background: transparent;
-      border: 1px solid var(--grass-green);
-      color: var(--grass-green);
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 600;
-      transition: all 0.3s ease;
-    }
-
-    .btn-back:hover {
-      background: var(--grass-green);
-      color: white;
-    }
-
-    /* Responsive */
-    @media (max-width: 768px) {
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .summary-cards {
-        grid-template-columns: 1fr;
-      }
-
-      .item-card {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .item-value {
-        text-align: left;
-        margin-top: 1rem;
-      }
-
-      .item-actions {
-        width: 100%;
-        margin-left: 0;
-        margin-top: 1rem;
-      }
-
-      .treasury-header h1 {
-        font-size: 1.8rem;
-      }
-    }
-
-      .Close-button{
-      background: red;
-      border: none;
-      padding: 0.50rem 1rem;
-      border-radius: 50%;
-      font-size: 1.5rem;
-      cursor: pointer;
-      color: #ffffff;
-      margin-right: 10em;
-      margin-bottom: 30em;
-    }
-/* Css de treasury */
-
-  .treasury-container {
-    font-family: "Domine", serif;
-    min-height: 100vh;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-    background: linear-gradient(
-      180deg,
-      var(--sky-blue) 0%,
-      var(--sky-light) 60%,
-      #d8f0d0 90%,
-      var(--grass-green) 100%
-    );
-    padding: clamp(1rem, 3vw, 2rem) 1rem;
-    box-sizing: border-box;
-  }
-
-  .treasury-header {
-    max-width: 1200px;
-    margin: 0 auto 2rem;
-    text-align: center;
-    color: var(--text-dark);
-  }
-
-  .treasury-header h1 {
-    font-size: clamp(1.9rem, 4vw, 2.5rem);
-    margin-bottom: 0.5rem;
-    font-weight: 400;
-    letter-spacing: 0;
-  }
-
-  .treasury-nav {
-    max-width: 1200px;
-    margin: 0 auto 2rem;
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  button {
-    font-family: "Nunito", sans-serif;
-    font-weight: 600;
-  }
-
-  .nav-btn {
-    padding: 0.75rem 1.5rem;
-    border: 2px solid var(--grass-green);
-    background: white;
-    color: var(--grass-green);
-    border-radius: 25px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: all 0.3s ease;
-    font-size: 0.95rem;
-  }
-
-  .nav-btn:hover {
-    background: var(--grass-green);
-    color: white;
-    transform: translateY(-2px);
-  }
-
-  .nav-btn.active {
-    background: var(--grass-green);
-    color: white;
-  }
-
-  .treasury-main {
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  /* Tabs */
-  .tab-container {
-    background: white;
-    border-radius: 15px;
-    box-shadow: 0 4px 6px var(--shadow);
-    overflow: hidden;
-  }
-
-  .tab-buttons {
-    display: flex;
-    border-bottom: 2px solid #f0f0f0;
-    background: #fafafa;
-  }
-
-  .tab-btn {
-    flex: 0 1 auto;
-    padding: 1rem;
-    border: none;
-    background: transparent;
-    color: var(--text-dark);
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 0.95rem;
-    transition: all 0.3s ease;
-    border-bottom: 3px solid transparent;
-  }
-
-  .tab-buttons .tab-btn {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .tab-btn:hover {
-    background: #f5f5f5;
-  }
-
-  .tab-btn.active {
-    color: var(--grass-green);
-    border-bottom-color: var(--grass-green);
-  }
-
-  .tab-content {
-    padding: 2rem;
-    display: none;
-  }
-
-  .tab-content.active {
-    display: block;
-  }
-
-  /* Summary Cards */
-  .summary-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: 1rem;
-    margin: 0 auto 2rem;
-  }
-
-  .summary-card {
-    background: linear-gradient(135deg, var(--sky-light) 0%, #e8f5e9 100%);
-    padding: 1.5rem;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px var(--shadow);
-    border-left: 4px solid var(--grass-green);
-    min-width: 0;
-    cursor: pointer;
-  }
-
-  .summary-card h3 {
-    color: var(--text-dark);
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .summary-card .value {
-    font-size: clamp(1.45rem, 5vw, 1.8rem);
-    font-weight: 700;
-    color: var(--grass-green);
-    overflow-wrap: anywhere;
-  }
-
-  .summary-card.incomes {
-    border-left-color: var(--flower-yellow);
-  }
-
-  .summary-card.incomes .value {
-    color: var(--flower-yellow);
-  }
-
-  .summary-card.balance {
-    border-left-color: var(--flower-pink);
-  }
-
-  .summary-card.balance .value {
-    color: var(--flower-pink);
-  }
-
-  /* Form Styles */
-  .form-container {
-    background: white;
-    border-radius: 12px;
-    padding: 1.5rem;
-    margin-bottom: 2rem;
-    box-shadow: 0 2px 8px var(--shadow);
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
-
-  .form-group {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .form-group label {
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    color: var(--text-dark);
-    font-size: 0.9rem;
-  }
-
-  .form-group input,
-  .form-group select,
-  .form-group textarea {
-    resize: vertical;
-    padding: 0.75rem;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    font-family: "Segoe UI", sans-serif;
-    font-size: 0.95rem;
-    transition: border-color 0.3s ease;
-    width: 100%;
-    min-width: 0;
-
-  }
-
-  .form-group textarea {
-    min-height: 80px;
-    max-height: 300px;
-    scrollbar-width: none;
-
-
-  }
-  .form-group input:focus,
-  .form-group select:focus,
-  .form-group textarea:focus {
-    outline: none;
-    border-color: var(--grass-green);
-    box-shadow: 0 0 0 3px rgba(95, 221, 77, 0.1);
-  }
-
-  .form-buttons {
-    display: flex;
-    gap: 1rem;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-  }
-
-  .btn-primary {
-    padding: 0.75rem 1.5rem;
-    background: var(--grass-green);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s ease;
-  }
-
-  .btn-primary:hover {
-    background: var(--grass-dark);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(95, 221, 77, 0.3);
-  }
-
-  #download-chart {
-    text-align: center;
-  }
-
-  #download-chart-method {
-    text-align: center;
-    background-color: #fd6b36;
-    color: white;
-  }
-
-  .btn-secondary {
-    padding: 0.75rem 1.5rem;
-    background: #f0f0f0;
-    color: var(--text-dark);
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s ease;
-  }
-
-  .btn-secondary:hover {
-    background: #e0e0e0;
-  }
-
-  /* Items List */
-  .items-list {
-    display: grid;
-    gap: 1rem;
-  }
-
-  .item-card {
-    background: white;
-    border-radius: 12px;
-    padding: 1.5rem;
-    border-left: 4px solid var(--grass-green);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 1rem 1.5rem;
-    box-shadow: 0 2px 8px var(--shadow);
-    transition: all 0.3s ease;
-    min-width: 0;
-  }
-
-  .income-card {
-    border-left-color: var(--flower-yellow);
-  }
-
-  .item-info {
-    min-width: 0;
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  .item-card:hover {
-    transform: translateX(4px);
-    box-shadow: 0 4px 12px var(--shadow);
-  }
-
-  .item-info h4 {
-    color: var(--text-dark);
-    font-size: 1.1rem;
-    line-height: 1.25;
-    margin: 0;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-    .item-info p,
-    .item-detail {
-      color: #888;
-      font-size: 0.85rem;
-      line-height: 1.35;
-      margin: 0;
-      word-break: break-word;
-      overflow-wrap: break-word;
-    }
-
-  .item-notes {
-    max-width: 100%;
-  }
-
-  .item-controls {
-    display: grid;
-    grid-template-columns: minmax(7.5rem, auto) auto;
-    align-items: center;
-    justify-content: end;
-    gap: 0.75rem 1rem;
-    min-width: min(100%, 13rem);
-  }
-
-  .item-value {
-    font-size: clamp(1.2rem, 4vw, 1.5rem);
-    font-weight: 700;
-    color: var(--grass-green);
-    text-align: right;
-    overflow-wrap: anywhere;
-    line-height: 1.1;
-  }
-
-  .income-value {
-    color: var(--flower-yellow);
-  }
-
-  .item-actions {
-    display: flex;
-    gap: 0.5rem;
-    margin-left: 0;
-    justify-content: flex-end;
-    flex-wrap: nowrap;
-  }
-
-  .btn-icon {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
-    padding: 0;
-    border: none;
-    background: white;
-    border-radius: 6px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-    border: 1px solid #ddd;
-  }
-
-  .btn-icon:hover {
-    background: #f5f5f5;
-  }
-
-  .btn-icon.delete {
-    color: #ff6b6b;
-  }
-
-  .btn-icon.delete:hover {
-    background: #fff0f0;
-  }
-
-  /* Chart Container */
-  .chart-container {
-    position: relative;
-    height: clamp(260px, 44vw, 400px);
-    margin: 0 auto 2rem;
-  }
-
-  /* Empty State */
-  .empty-state {
-    text-align: center;
-    padding: 3rem 1rem;
-    color: #999;
-  }
-
-  .empty-state-icon {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-  }
-
-  .empty-state p {
-    font-size: 1.1rem;
-    margin-bottom: 1rem;
-  }
-
-  /* Modal */
-  .modal {
-    display: none;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
-    z-index: 1000;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .modal.active {
-    display: flex;
-  }
-
-  .modal-content {
-    background: white;
-    border-radius: 15px;
-    padding: 2rem;
-    max-width: 500px;
-    width: 90%;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-    position: relative;
-  }
-
-  /* Modal Overlay para Gráficos */
-  .modal-overlay {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(255, 255, 255, 0.5);
-    z-index: 2000;
-    justify-content: center;
-    align-items: center;
-    overflow: auto;
-    padding: 2rem 1rem;
-    box-sizing: border-box;
-  }
-
-  .modal-overlay.hidden {
-    display: none;
-  }
-
-  .modal-overlay:not(.hidden) {
-    display: flex;
-  }
-
-  .modal-header {
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: var(--text-dark);
-    margin-bottom: 1.5rem;
-  }
-
-  .modal-close {
-    position: absolute;
-    top: 1.5rem;
-    right: 1.5rem;
-    background: none;
-    border: none;
-    font-size: 1.5rem;
-    cursor: pointer;
-    color: #999;
-  }
-
-  .modal-close:hover {
-    color: var(--text-dark);
-  }
-
-
-  /* Top Navigation */
-  .treasury-top-nav {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: clamp(0.75rem, 2vw, 1.5rem);
-    max-width: 1200px;
-    position: relative;
-    margin: 0 auto 2rem;
-    background: white;
-    padding: 1rem 1.5rem;
-    border-radius: 12px;  
-    box-shadow: 0 2px 8px var(--shadow);
-  }
-
-  .treasury-brand {
-    color: var(--text-dark);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.55rem;
-    font-size: clamp(1.35rem, 3vw, 2.15rem);
-    font-weight: 600;
-    line-height: 1.1;
-    margin: 0;
-    min-width: 0;
-    text-align: center;
-  }
-
-  .treasury-brand span:last-child {
-    overflow-wrap: anywhere;
-  }
-
-  .treasury-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    min-width: 0;
-  }
-
-  .btn-back {
-    padding: 0.5rem 1rem;
-    background: transparent;
-    border: 1px solid var(--grass-green);
-    color: var(--grass-green);
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: all 0.3s ease;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    min-height: 44px;
-    white-space: nowrap;
-  }
-
-  .btn-back:hover {
-    background: var(--grass-green);
-    color: white;
-  }
-
-  /* Responsive */
-  @media (max-width: 768px) {
-    .treasury-container {
-      padding: 1rem 0.75rem;
-    }
-
-    .treasury-top-nav {
-      padding: 0.9rem;
-    }
-
-    .tab-content {
-      padding: 1.25rem;
-    }
-
-    .form-grid,
-    .summary-cards {
-      grid-template-columns: 1fr;
-    }
-
-    .item-card {
-      grid-template-columns: 1fr;
-      align-items: stretch;
-    }
-
-    .item-controls {
-      width: 100%;
-      min-width: 0;
-      grid-template-columns: minmax(0, 1fr) auto;
-      justify-content: stretch;
-    }
-
-    .item-value {
-      text-align: left;
-      margin-top: 0.25rem;
-    }
-
-    .item-actions {
-      margin-left: 0;
-      margin-top: 0;
-      justify-content: flex-end;
-    }
-
-    .chart-container {
-      height: 320px;
-    }
-
-    .treasury-header h1 {
-      font-size: 1.8rem;
-    }
-  }
-  
-    .Close-button {
-    position: absolute;
-    top: 4em;
-    left: 1em;
-    background: rgba(255, 255, 255, 0.9);
-    border: none;
-    padding: 0.5rem 0.75rem;
-    border-radius: 6px;
-    font-size: 1.5rem;
-    cursor: pointer;
-    color: #ff6b6b;
-    z-index: 2001;
-    transition: all 0.2s ease;
-    min-width: 44px;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .Close-button:hover {
-    background: #ffffff;
-    transform: scale(1.05);
-  }
-  .chart-bubble {
-    text-align: center;
-    background: white;
-    padding: clamp(1.25rem, 4vw, 4rem);
-    border-radius: 12px;
-    margin-bottom: 2rem;
-    box-shadow: 0 2px 8px var(--shadow);
-    position: relative;
-  }
-
-
-  /* Garantir que chart-bubble só apareça em analytics-tab */
-  #expenses-tab .chart-bubble,
-  #incomes-tab .chart-bubble {
-    display: none;
-  }
-
-  #analytics-tab .chart-bubble {
-    display: block;
-  }
-
-  /* Canvas responsivo dentro de modais */
-  .chart-modal-clone {
-    max-width: 100%;
-    max-height: 70vh;
-    width: auto;
-    height: auto;
-    display: block !important;
-    margin: 0 auto;
-  }
-
-  @media (max-width: 768px) {
-    .chart-modal-clone {
-      max-height: 50vh;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .chart-modal-clone {
-      max-height: 40vh;
-    }
-  }
-
-  /* Scroll nas listas de itens */
-  .items-list {
-    max-height: 500px;
-    overflow-y: auto;
-    scrollbar-width: none; /* Firefox */
-    -ms-overflow-style: none; /* IE/Edge */
-  }
-
-  /* Remover barra de scroll no Chrome/Safari */
-  .items-list::-webkit-scrollbar {
-    display: none;
-  }
-  .about-chart {
+.empty-state-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.empty-state p {
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+}
+
+/* Treasury Modal Overlay (charts) */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 251, 251, 0.5);
+  z-index: 2000;
+  justify-content: center;
+  align-items: center;
+  overflow: auto;
+  padding: 2rem 1rem;
+  box-sizing: border-box;
+}
+
+.modal-overlay.hidden {
+  display: none;
+  pointer-events: none;
+}
+
+.modal-overlay:not(.hidden) {
+  display: flex;
+}
+
+.modal-header {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-dark);
+  margin-bottom: 1.5rem;
+}
+
+.modal-close {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #999;
+}
+
+.modal-close:hover {
+  color: var(--text-dark);
+}
+
+.Close-button {
+  position: absolute;
+  top: 4em;
+  left: 1em;
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #ff6b6b;
+  z-index: 2001;
+  transition: all 0.2s ease;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.Close-button:hover {
+  background: #ffffff;
+  transform: scale(1.05);
+}
+
+.chart-bubble {
+  text-align: center;
+  background: white;
+  padding: clamp(1.25rem, 4vw, 4rem);
+  border-radius: 12px;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 8px var(--shadow);
+  position: relative;
+}
+
+/* Garantir que chart-bubble só apareça em analytics */
+#expenses-tab .chart-bubble,
+#incomes-tab .chart-bubble {
+  display: none;
+}
+
+#analytics-tab .chart-bubble {
+  display: block;
+}
+
+/* Canvas responsivo dentro de modais */
+.chart-modal-clone {
+  max-width: 100%;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  display: block !important;
+  margin: 0 auto;
+}
+
+.about-chart {
   overflow: hidden;
   opacity: 0;
   color: transparent;
@@ -2697,21 +1709,22 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 }
 
 .about-chart.show {
-    text-align: justify;
-    font-weight: 500;
-    background: white;
-    color: cornflowerblue;
-    font-size: 1rem;
-    line-height: 1.55;
-    padding: clamp(1rem, 4vw, 4rem);
-    border-radius: 12px;
-    margin-bottom: 2rem;
-    box-shadow: 0 2px 8px var(--shadow);
-    position: relative;
-    overflow: hidden;
-    opacity: 1;
-    max-height: 700px;
+  text-align: justify;
+  font-weight: 500;
+  background: white;
+  color: cornflowerblue;
+  font-size: 1rem;
+  line-height: 1.55;
+  padding: clamp(1rem, 4vw, 4rem);
+  border-radius: 12px;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 8px var(--shadow);
+  position: relative;
+  overflow: hidden;
+  opacity: 1;
+  max-height: 700px;
 }
+
 .info_chart {
   background-color: #f0f0f0;
   border: none;
@@ -2729,14 +1742,194 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   background-color: #e0e0e0;
 }
 
-  @media (max-width: 660px) {
-  .profile-menu {
-    right: 0;
-    width: min(19rem, calc(100vw - 1.5rem));
+/* ==================== ERRORS (403, 404, 500) — FIRST APPEARANCE ==================== */
+
+.erros-img {
+  width: auto;
+  height: auto;
+}
+
+.erros-bg {
+  width: 100%;
+  height: 100vh;
+  background-color: black;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.erros-link {
+  color: white;
+  text-decoration: none;
+  font-size: 1.2rem;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+/* ==================== SHARED UTILITIES ==================== */
+
+.hidden {
+  display: none !important;
+}
+
+.btn-back {
+  padding: 0.5rem 1rem;
+  background: transparent;
+  border: 1px solid var(--grass-green);
+  color: var(--grass-green);
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.btn-back:hover {
+  background: var(--grass-green);
+  color: white;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  justify-content: flex-end;
+}
+
+/* ==================== MEDIA QUERIES ==================== */
+
+
+@media (max-width: 768px) {
+  .dashboard-title {
+    font-size: 2rem;
+  }
+
+  .dashboard-subtitle {
+    font-size: 1rem;
+  }
+
+  .apps-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .dashboard-footer {
+    position: static;
+    margin-top: 2rem;
+    text-align: center;
+  }
+
+  .app-card {
+    padding: 1.5rem;
+  }
+
+  .app-icon {
+    font-size: 2.5rem;
+  }
+
+  .treasury-container {
+    padding: 1rem 0.75rem;
+  }
+
+  .treasury-top-nav {
+    padding: 0.9rem;
+  }
+
+  .tab-content {
+    padding: 1.25rem;
+  }
+
+  .form-grid,
+  .summary-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .item-card {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .item-controls {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: stretch;
+  }
+
+  .item-value {
+    text-align: left;
+    margin-top: 0.25rem;
+  }
+
+  .item-actions {
+    margin-left: 0;
+    margin-top: 0;
+    justify-content: flex-end;
+  }
+
+  .chart-container {
+    height: 320px;
+  }
+
+  .treasury-header h1 {
+    font-size: 1.8rem;
+  }
+
+  .chart-modal-clone {
+    max-height: 50vh;
   }
 }
 
-  @media (max-width: 640px) {
+@media (max-width: 640px) {
+
+  .period-selector-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .landing-container {
+    padding-top: clamp(4.5rem, 16vh, 7rem);
+    padding-bottom: clamp(9rem, 36vh, 13rem);
+  }
+
+  .greeting {
+    margin-bottom: 1.25rem;
+  }
+
+  .btn-garden {
+    width: min(100%, 18rem);
+  }
+
+  .flowers-container {
+    padding-inline: 0.5rem;
+  }
+
+  .login-container {
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 1rem;
+  }
+
+  .login-back {
+    position: relative;
+    top: auto;
+    left: auto;
+    align-self: flex-start;
+    margin-bottom: 1rem;
+  }
+
+  .login-card {
+    margin: 0 auto;
+  }
+
+  .social-login-card {
+    margin: 1.25rem 0;
+  }
+
   .treasury-top-nav {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 0.85rem;
@@ -2761,6 +1954,11 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
 
   .treasury-logout {
     display: none;
+  }
+
+  .profile-menu {
+    right: 0;
+    width: min(19rem, calc(100vw - 1.5rem));
   }
 
   .tab-buttons .tab-btn {
@@ -2792,7 +1990,35 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   }
 }
 
+@media (max-width: 480px) {
+  .chart-modal-clone {
+    max-height: 40vh;
+  }
+}
+
 @media (max-width: 420px) {
+  .login-title {
+    margin-bottom: 1.5rem;
+  }
+
+  .flower-login {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+
+  .social-login-card {
+    gap: 0.4rem;
+  }
+
+    .social-login-card .social-login-btn {
+        width: 3.5rem;
+        height: 3.5rem;
+    }
+
+  .btn-garden {
+    width: 100%;
+  }
+
   .treasury-container {
     padding: 0.75rem 0.5rem;
   }
@@ -2821,6 +2047,19 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
     width: min(18rem, calc(100vw - 1rem));
   }
 
+  .garden-header {
+    flex-wrap: wrap;
+  }
+
+  .garden-header h1 {
+    font-size: clamp(1.3rem, 5vw, 1.8rem);
+    width: 100%;
+  }
+
+  .garden-page {
+    padding: 1rem;
+  }
+
   .profile-menu-header {
     padding: 0.85rem;
   }
@@ -2840,24 +2079,32 @@ vou reverter e commitar, porem o ponto onde modal (garden) estava "perfeito" era
   }
 }
 
-.erros-img{
-  width: auto;
-  height: auto;
+@media (max-height: 620px) and (max-width: 640px) {
+  .landing-container {
+    padding-bottom: 8rem;
+  }
+
+  .flowers-container {
+    transform: translateY(1.5rem);
+  }
 }
 
-.erros-bg{
-  width: 100%;
-  height: 100vh;
-  background-color: black;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+/* Mobile pequeno: 1 botão por linha */
+@media (max-width: 380px) {
+  .period-selector-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-.erros-link{
-  color: white;
-  text-decoration: none;
-  font-size: 1.2rem;
-  font-weight: 600;
-  transition: color 0.2s ease;
+@media (prefers-reduced-motion: reduce) {
+  .nuvem,
+  .flower,
+  .flower-head,
+  .flower-head .petal,
+  .flower-stem,
+  .flower-login .flower-head,
+  .flower-login .petal {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

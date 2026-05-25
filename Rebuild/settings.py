@@ -112,6 +112,8 @@ WSGI_APPLICATION = 'Rebuild.wsgi.application'
 # DATABASE
 # =============================================================================
 
+# database padrão do django 
+
 # DATABASES = {
 #     'default': {
 #         'ENGINE': 'django.db.backends.sqlite3',
@@ -123,19 +125,7 @@ WSGI_APPLICATION = 'Rebuild.wsgi.application'
 
 DATABASES = {
     'default': env.db('DATABASE_URL', default='sqlite:///db.sqlite3')
-} # Configura o banco de dados a partir da variável de ambiente DATABASE_URL
-
-# DATABASES['default']['ENGINE'] = 'django.db.backends.postgresql'
-# DATABASES['default']['PORT'] = DATABASES['default'].get('PORT') or '5432'
-
-#impede debug em localhost, ja que roda em http apenas e não tem certificado ssl
-#ativar em prod 
-#DATABASES['default']['OPTIONS'] = {'sslmode': 'disable'}
-
-
-
-import django
-print("DB CONFIG:", django.conf.settings.DATABASES)
+}
 
 # =============================================================================
 # AUTENTICACAO

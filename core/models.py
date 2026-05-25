@@ -58,6 +58,9 @@ class Expense(models.Model):
         date: Data da ocorrencia (nao de criacao).
         method: Metodo de pagamento (limitado a METHOD_CHOICES).
         notes: Observacoes opcionais (max 350 caracteres no template).
+        repeat_times: Numero de parcelas (default 1).
+        parent_id: ID da despesa mae (null se nao for parcela).
+        installment_number: Numero da parcela (1, 2, 3...).
         created_at: Timestamp de criacao (auto-adicionado).
     """
 
@@ -76,6 +79,9 @@ class Expense(models.Model):
     date = models.DateTimeField(default=timezone.now)
     method = models.CharField(max_length=20, choices=METHOD_CHOICES, default="cash")
     notes = models.TextField(blank=True, null=True)
+    repeat_times = models.PositiveIntegerField(default=1)
+    parent_id = models.PositiveIntegerField(null=True, blank=True)
+    installment_number = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -97,6 +103,9 @@ class Income(models.Model):
         value: Valor monetario (FloatField - mesma limitacao de Expense).
         date: Data do recebimento.
         notes: Observacoes opcionais.
+        repeat_times: Numero de parcelas (default 1).
+        parent_id: ID da receita mae (null se nao for parcela).
+        installment_number: Numero da parcela (1, 2, 3...).
         created_at: Timestamp de criacao (auto-adicionado).
     """
 
@@ -105,6 +114,9 @@ class Income(models.Model):
     value = models.FloatField()
     date = models.DateTimeField(default=timezone.now)
     notes = models.TextField(blank=True, null=True)
+    repeat_times = models.PositiveIntegerField(default=1)
+    parent_id = models.PositiveIntegerField(null=True, blank=True)
+    installment_number = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
