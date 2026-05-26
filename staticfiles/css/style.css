@@ -1282,6 +1282,7 @@ button, input[type="button"], input[type="submit"] {
 
 .tab-content.active {
   display: block;
+  grid-template-columns: repeat(4, 1fr);
 }
 
 /* Botões de ação dentro dos gráficos */
@@ -1314,6 +1315,40 @@ button, input[type="button"], input[type="submit"] {
 }
 
 
+
+/* ==================== LIST PERIOD SELECTOR (Expenses/Incomes tabs) ==================== */
+
+.list-period-selector {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.list-period-btn {
+  flex: 0 1 auto;
+  padding: 0.4rem 0.85rem;
+  background: #f0f0f0;
+  color: var(--text-dark);
+  border: 2px solid #ddd;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+  min-width: unset;
+  min-height: unset;
+}
+
+.list-period-btn:hover {
+  background: #e0e0e0;
+}
+
+.list-period-btn.active {
+  background: #E8F5E9;
+  border-color: var(--grass-green);
+  color: var(--grass-green);
+}
 
 /* Summary Cards */
 .summary-cards {
@@ -1376,7 +1411,7 @@ button, input[type="button"], input[type="submit"] {
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(20ch, 220px), 1fr));
   gap: 1rem;
   margin-bottom: 1rem;
 }
@@ -1498,6 +1533,27 @@ button, input[type="button"], input[type="submit"] {
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.installment-badge {
+  display: inline-block;
+  background: var(--grass-green);
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+  line-height: 1.4;
+}
+
+.form-hint {
+  display: block;
+  color: #888;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+  line-height: 1.3;
 }
 
 .item-info p,
@@ -1799,6 +1855,41 @@ button, input[type="button"], input[type="submit"] {
   gap: 0.5rem;
   margin-top: 1.5rem;
   justify-content: flex-end;
+}
+
+/* Parcelas projetadas (visuais) — geradas dinamicamente para o futuro */
+.installment-projection {
+  opacity: 0.65;
+  background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(245,245,245,0.6)) !important;
+  border-left-color: #ccc !important;
+  border-style: dashed;
+}
+
+.installment-projection h4,
+.installment-projection .projection-badge {
+  color: #999;
+}
+
+.installment-projection .item-value {
+  color: #999;
+}
+
+.installment-projection .income-value {
+  color: #999;
+}
+
+/* Estilo do badge de projeção */
+.projection-badge {
+  display: inline-block;
+  background: #f0f0f0;
+  color: #999;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+  border: 1px dashed #bbb;
 }
 
 /* ==================== MEDIA QUERIES ==================== */

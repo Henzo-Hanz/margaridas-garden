@@ -158,7 +158,8 @@
     let methodChart = null;
     let monthlyChart = null;
     let patrimonyChart = null;
-    let currentPeriod = "12m"; // Default period
+    let currentPeriod = "12m"; // Default period for analytics
+    let listPeriod = "all"; // Default period for expense/income lists (independent)
     let editingExpenseId = null;
     let editingIncomeId = null;
     let balance_colors = "";
@@ -182,6 +183,111 @@
     function getTodayDate() {
       const today = new Date();
       return today.toISOString().split("T")[0];
+    }
+
+    // ============================================================
+    // SISTEMA DE PARCELAS SOB DEMANDA
+    // ============================================================
+    // Quando uma transação tem repeat_times > 1, ela representa
+    // uma série de parcelas. Apenas a parcela 1 é armazenada.
+    // As demais são geradas dinamicamente quando a data chega.
+    // Projeções futuras são visuais (is_projection=true para os UI).
+    // ============================================================
+    
+    /**
+     * Retorna a data de hoje como Date
+     */
+    function getTodayAsDate() {
+      const d = new Date();
+      return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    }
+
+    /**
+     * Gera todas as parcelas (reais + projeções) para um item.
+     * @param {Object} item - objeto despesa ou receita
+     * @returns {Array} array de itens parcelados com is_projection
+     */
+    function generateInstallments(item) {
+      const installments = [];
+      const repeatTimes = item.repeat_times || 1;
+      const today = getTodayAsDate();
+
+      for (let i = 0; i < repeatTimes; i++) {
+        const installmentDate = new Date(item.date);
+        installmentDate.setUTCMonth(installmentDate.getUTCMonth() + i);
+        // Marcar como projeção se a data for > hoje
+        const isProjection = installmentDate > today;
+        
+        // Criar cópia com nova data e número de parcela
+        installments.push({
+          ...item,
+          date: installmentDate.toISOString(),
+          dateStr: installmentDate.toISOString().split("T")[0],
+          installment_number: i + 1,
+          is_projection: isProjection,
+        });
+      }
+      return installments;
+    }
+
+    /**
+     * Gera APENAS parcelas futuras (projeções) para um item.
+     * Usado para expandir a visualização sob demanda.
+     * @param {Object} item
+     * @returns {Array}
+     */
+    function generateFutureInstallments(item) {
+      const today = getTodayAsDate();
+      return generateInstallments(item).filter(installment => {
+        const d = new Date(installment.date);
+        return d > today && installment.installment_number > 1;
+      });
+    }
+
+    /**
+     * Gera todas as parcelas de um array de itens, retornando
+     * um único array unificado (reais e projeções).
+     * @param {Array} items
+     * @returns {Array}
+     */
+    function expandInstallments(items) {
+      const expanded = [];
+      for (const item of items) {
+        if ((item.repeat_times || 1) > 1) {
+          // Tem parcelas: gerar todas
+          const installments = generateInstallments(item);
+          for (const inst of installments) {
+            expanded.push({
+              ...inst,
+              // id real para a 1a parcela, id virtual (-parent) para projeções
+              real_id: item.id,
+            });
+          }
+        } else {
+          // Sem parcelas: retornar como está
+          expanded.push({ ...item, is_projection: false, real_id: item.id });
+        }
+      }
+      return expanded;
+    }
+
+    /**
+     * Separa parcelas em: reais (data <= hoje) e projeções (data > hoje).
+     * Útil para analytics e sumários
+     * @param {Array} items - com is_projection já resolvido
+     * @returns {Object} { real: [], projected: [] }
+     */
+    function splitRealAndProjected(items) {
+      const real = [];
+      const projected = [];
+      for (const item of items) {
+        if (item.is_projection) {
+          projected.push(item);
+        } else {
+          real.push(item);
+        }
+      }
+      return { real, projected };
     }
 
     // Carregar dados ao iniciar
@@ -279,25 +385,46 @@
         return;
       }
 
-      list.innerHTML = expenses
+      // Expandir todas as parcelas (reais + projeções)
+      let expanded = expandInstallments(expenses);
+      
+      // Filtrar por período da lista (independente dos gráficos)
+      const periodStart = getPeriodStartDate(listPeriod);
+      if (periodStart) {
+        expanded = expanded.filter(item => {
+          const itemDate = new Date(item.date);
+          return itemDate >= periodStart;
+        });
+      }
+      
+      // Ordenar por data desc
+      expanded.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      list.innerHTML = expanded
         .map(
-          (exp) => `
-      <div class="item-card expense-card">
+          (exp) => {
+            const isProjection = exp.is_projection;
+            const projectionClass = isProjection ? 'installment-projection' : '';
+            const projectionBadge = isProjection ? ' <span class="projection-badge">(projeção)</span>' : '';
+            
+            return `
+      <div class="item-card expense-card ${projectionClass}">
         <div class="item-info">
-          <h4>${exp.name}</h4>
-          <p class="item-detail">📅 ${formatDate(exp.date)}</p>
+          <h4>${exp.name}${exp.repeat_times > 1 ? ` <span class="installment-badge">${exp.installment_number}/${exp.repeat_times}</span>` : ""}${projectionBadge}</h4>
+          <p class="item-detail">📅 ${formatDate(exp.date)}${isProjection ? ' <span style="color: #999; font-style: italic;">(futuro)</span>' : ''}</p>
           <p class="item-detail">💳 ${getMethodLabel(exp.method)}</p>
           ${exp.notes ? `<p class="item-detail item-notes">📝 ${exp.notes}</p>` : ""}
         </div>
         <div class="item-controls">
           <div class="item-value">${formatCurrency(exp.value)}</div>
           <div class="item-actions">
-            <button class="btn-icon" onclick="editExpense(${exp.id})">✏️</button>
-            <button class="btn-icon delete" onclick="deleteExpense(${exp.id})">🗑️</button>
+            ${!isProjection ? `<button class="btn-icon" onclick="editExpense(${exp.real_id})">✏️</button>` : ''}
+            ${!isProjection ? `<button class="btn-icon delete" onclick="deleteExpense(${exp.real_id})">🗑️</button>` : ''}
           </div>
         </div>
       </div>
-    `,
+    `;
+          }
         )
         .join("");
     }
@@ -402,24 +529,44 @@
         return;
       }
 
-      list.innerHTML = incomes
+      // Expandir todas as parcelas (reais + projeções)
+      let expanded = expandInstallments(incomes);
+      
+      // Filtrar por período da lista (independente dos gráficos)
+      const periodStart = getPeriodStartDate(listPeriod);
+      if (periodStart) {
+        expanded = expanded.filter(item => {
+          const itemDate = new Date(item.date);
+          return itemDate >= periodStart;
+        });
+      }
+      
+      // Ordenar por data desc
+      expanded.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      list.innerHTML = expanded
         .map(
-          (inc) => `
-      <div class="item-card income-card">
+          (inc) => {
+            const isProjection = inc.is_projection;
+            const projectionBadge = isProjection ? ' <span class="projection-badge">(projeção)</span>' : '';
+            
+            return `
+      <div class="item-card income-card ${isProjection ? 'installment-projection' : ''}">
         <div class="item-info">
-          <h4>${inc.name}</h4>
-          <p class="item-detail">📅 ${formatDate(inc.date)}</p>
+          <h4>${inc.name}${inc.repeat_times > 1 ? ` <span class="installment-badge">${inc.installment_number}/${inc.repeat_times}</span>` : ""}${projectionBadge}</h4>
+          <p class="item-detail">📅 ${formatDate(inc.date)}${isProjection ? ' <span style="color: #999; font-style: italic;">(futuro)</span>' : ''}</p>
           ${inc.notes ? `<p class="item-detail item-notes">📝 ${inc.notes}</p>` : ""}
         </div>
         <div class="item-controls">
           <div class="item-value income-value">${formatCurrency(inc.value)}</div>
           <div class="item-actions">
-            <button class="btn-icon" onclick="editIncome(${inc.id})">✏️</button>
-            <button class="btn-icon delete" onclick="deleteIncome(${inc.id})">🗑️</button>
+            ${!isProjection ? `<button class="btn-icon" onclick="editIncome(${inc.real_id})">✏️</button>` : ''}
+            ${!isProjection ? `<button class="btn-icon delete" onclick="deleteIncome(${inc.real_id})">🗑️</button>` : ''}
           </div>
         </div>
       </div>
-    `,
+    `;
+          }
         )
         .join("");
     }
@@ -526,12 +673,43 @@
       });
 
       // Update labels - ANALYTICS CARDS
-      document.querySelectorAll('[id^="period-label"]').forEach((el) => {
+      document.querySelectorAll('[id^="analytics-period-label"]').forEach((el) => {
         el.textContent = `(${label})`; // Com parênteses
       });
-      document.getElementById("monthly-period-label").textContent = label;
+      const monthlyLabel = document.getElementById("monthly-period-label");
+      if (monthlyLabel) monthlyLabel.textContent = label;
 
       loadAnalytics();
+    }
+
+    /**
+     * Retorna a data de início com base no período da lista
+     */
+    function getPeriodStartDate(period) {
+      const today = new Date();
+      const startMap = {
+        "1m": new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)),
+        "3m": new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 2, 1)),
+        "6m": new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 5, 1)),
+        "12m": new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 11, 1)),
+      };
+      return startMap[period] || null;
+    }
+
+    function setListPeriod(period) {
+      listPeriod = period;
+
+      document.querySelectorAll(".list-period-btn").forEach((btn) => {
+        btn.classList.remove("active");
+      });
+
+      const activeBtn = document.querySelector(`.list-period-btn[data-period="${period}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add("active");
+      }
+
+      renderExpenses();
+      renderIncomes();
     }
 
     async function loadAnalytics() {
@@ -930,6 +1108,7 @@
         document.getElementById("expense-date").value = exp.date.split("T")[0];
         document.getElementById("expense-method").value = exp.method;
         document.getElementById("expense-notes").value = exp.notes || "";
+        document.getElementById("expense-repeat-times").value = exp.repeat_times || 1;
         document.querySelector("#expenses-tab .btn-primary").textContent =
           "Atualizar Despesa";
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -944,6 +1123,7 @@
         document.getElementById("income-value").value = inc.value;
         document.getElementById("income-date").value = inc.date.split("T")[0];
         document.getElementById("income-notes").value = inc.notes || "";
+        document.getElementById("income-repeat-times").value = inc.repeat_times || 1;
         document.querySelector("#incomes-tab .btn-primary").textContent =
           "Atualizar Receita";
         window.scrollTo({ top: 0, behavior: "smooth" });

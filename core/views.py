@@ -656,8 +656,9 @@ def api_list_expenses(request):
 def api_create_expense(request):
     """Cria uma nova despesa para o usuario autenticado.
 
-    Suporta recorrencia (parcelamento) mensal via campo `repeat_times`.
-    Se repeat_times > 1, cria N registros com datas incrementadas em +1 mes.
+    Suporta recorrencia (parcelamento) via campo `repeat_times`.
+    Cria apenas a 1a parcela. Parcelas futuras sao geradas
+    dinamicamente pelo frontend/backend conforme seus meses chegam.
 
     Args:
         request: HttpRequest com corpo JSON contendo:
@@ -670,7 +671,7 @@ def api_create_expense(request):
             - repeat_times (int, opcional): Numero de parcelas. Padrao: 1.
 
     Returns:
-        JsonResponse: 201 com dados da despesa criada (ou lista se repeat > 1),
+        JsonResponse: 201 com dados da despesa criada,
                       ou 400 se dados invalidos.
     """
     data = parse_json_body_safe(request)
@@ -699,18 +700,18 @@ def api_create_expense(request):
         except (ValueError, AttributeError):
             return JsonResponse({"detail": "Formato de data inválido. Use ISO 8601."}, status=400)
 
-    # Validação de entrada
+    # Validacao de entrada
     try:
         validate_expense_income_name(name)
         validate_positive_value(value)
-        validate_notes_length(notes, 350)  # Match template maxlength for expenses
-        # Validate method is in choices
+        validate_notes_length(notes, 350)
         if method not in dict(Expense.METHOD_CHOICES):
-            raise ValidationError('Método de pagamento inválido.')
+            raise ValidationError('Metodo de pagamento invalido.')
     except ValidationError as e:
         return JsonResponse({"detail": str(e)}, status=400)
 
-    # Criar despesa principal (parcela 1)
+    # Criar apenas a despesa principal (parcela 1)
+    # Parcelas futuras serao geradas dinamicamente
     expense = Expense.objects.create(
         user=request.user,
         name=name,
@@ -726,26 +727,7 @@ def api_create_expense(request):
     # Atualizar parent_id para o proprio ID (self-referencia)
     expense.parent_id = expense.id
     expense.save()
-    
-    created_expenses = [expense]
-    
-    # Criar parcelas adicionais se repeat_times > 1
-    if repeat_times > 1:
-        for i in range(1, repeat_times):
-            next_date = date + relativedelta(months=i)
-            installment = Expense.objects.create(
-                user=request.user,
-                name=name,
-                value=value,
-                date=next_date,
-                method=method,
-                notes=notes,
-                repeat_times=repeat_times,
-                parent_id=expense.id,
-                installment_number=i + 1,
-            )
-            created_expenses.append(installment)
-    
+
     return JsonResponse(
         {
             "id": expense.id,
@@ -758,7 +740,96 @@ def api_create_expense(request):
             "parent_id": expense.parent_id,
             "installment_number": expense.installment_number,
             "created_at": expense.created_at.isoformat(),
-            "total_created": len(created_expenses),
+        },
+        status=201,
+    )
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_income')
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_income')
+def api_create_income(request):
+    """Cria uma nova receita para o usuario autenticado.
+
+    Suporta recorrencia (parcelamento) via campo `repeat_times`.
+    Cria apenas a 1a parcela. Parcelas futuras sao geradas
+    dinamicamente pelo frontend/backend conforme seus meses chegam.
+
+    Args:
+        request: HttpRequest com corpo JSON contendo:
+            - name (str, obrigatorio): Nome da receita.
+            - value (float, obrigatorio): Valor positivo.
+            - date (str, opcional): Data ISO 8601. Padrao: agora.
+            - notes (str, opcional): Observacoes.
+            - repeat_times (int, opcional): Numero de parcelas. Padrao: 1.
+
+    Returns:
+        JsonResponse: 201 com dados da receita criada,
+                      ou 400 se dados invalidos.
+    """
+    data = parse_json_body_safe(request)
+    if not data:
+        return JsonResponse({"detail": "Dados inválidos"}, status=400)
+
+    name = data.get("name")
+    value = data.get("value")
+    notes = data.get("notes", "")
+    repeat_times = data.get("repeat_times", 1)
+    
+    # Validate repeat_times
+    try:
+        repeat_times = int(repeat_times)
+        if repeat_times < 1 or repeat_times > 60:
+            raise ValueError
+    except (ValueError, TypeError):
+        return JsonResponse({"detail": "repeat_times deve ser um inteiro entre 1 e 60"}, status=400)
+    
+    # Parse date
+    date = timezone.now()
+    if data.get("date"):
+        try:
+            date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
+        except (ValueError, AttributeError):
+            return JsonResponse({"detail": "Formato de data inválido. Use ISO 8601."}, status=400)
+
+    # Validacao de entrada
+    try:
+        validate_expense_income_name(name)
+        validate_positive_value(value)
+        validate_notes_length(notes, 200)
+    except ValidationError as e:
+        return JsonResponse({"detail": str(e)}, status=400)
+
+    # Criar apenas a receita principal (parcela 1)
+    # Parcelas futuras serao geradas dinamicamente
+    income = Income.objects.create(
+        user=request.user,
+        name=name,
+        value=value,
+        date=date,
+        notes=notes,
+        repeat_times=repeat_times,
+        parent_id=None,
+        installment_number=1,
+    )
+    
+    # Atualizar parent_id para o proprio ID (self-referencia)
+    income.parent_id = income.id
+    income.save()
+
+    return JsonResponse(
+        {
+            "id": income.id,
+            "name": income.name,
+            "value": income.value,
+            "date": income.date.isoformat(),
+            "notes": income.notes,
+            "repeat_times": income.repeat_times,
+            "parent_id": income.parent_id,
+            "installment_number": income.installment_number,
+            "created_at": income.created_at.isoformat(),
         },
         status=201,
     )
@@ -1215,23 +1286,28 @@ def _get_period_months(period: str) -> int:
 @api_rate_limit(action='analytics')
 def api_analytics_summary(request):
     """Resumo financeiro do periodo: total despesas, receitas e saldo.
-
+    
+    Calcula o valor efetivo considerando parcelas recorrentes:
+    - Cada registro armazena apenas a primeira parcela
+    - O valor total é: valor_parcela × número_de_parcelas_no_periodo
+    
     Args:
         request: HttpRequest com query param 'period' (opcional).
                  Padrao: "6m".
-
+    
     Returns:
         JsonResponse: {"period", "expenses_total", "incomes_total", "balance"}.
     """
     period = request.GET.get("period", "6m")
     period_start = _get_period_start(period)
-
-    expenses = Expense.objects.filter(user=request.user, date__gte=period_start)
-    incomes = Income.objects.filter(user=request.user, date__gte=period_start)
-
-    expenses_total = sum(e.value for e in expenses)
-    incomes_total = sum(i.value for i in incomes)
-
+    period_end = timezone.now()  # Analytics vão até hoje
+    
+    expenses = Expense.objects.filter(user=request.user)
+    incomes = Income.objects.filter(user=request.user)
+    
+    expenses_total = sum(_calculate_recurring_total(exp, period_start, period_end) for exp in expenses)
+    incomes_total = sum(_calculate_recurring_total(inc, period_start, period_end) for inc in incomes)
+    
     return JsonResponse(
         {
             "period": period,
@@ -1242,31 +1318,88 @@ def api_analytics_summary(request):
     )
 
 
+def _calculate_recurring_total(item, period_start, period_end):
+    """Calcula o total efetivo de um item recorrente em um periodo.
+    
+    Args:
+        item: Expense or Income object
+        period_start: datetime inicial do periodo
+        period_end: datetime final do periodo
+        
+    Returns:
+        float: valor total do item no periodo (valor_parcela × parcelas_no_periodo)
+    """
+    if item.repeat_times <= 1:
+        # Não é recorrente: retorna valor se a data única está no periodo
+        return item.value if period_start <= item.date <= period_end else 0
+    
+    # É recorrente: calcular quantas parcelas caem no periodo
+    installments_in_period = _count_installments_in_period(
+        item.date, 
+        item.repeat_times, 
+        period_start, 
+        period_end
+    )
+    return item.value * installments_in_period
+
+
+def _count_installments_in_period(start_date, repeat_times, period_start, period_end):
+    """Conta quantas parcelas de uma serie recorrente caem em um periodo.
+    
+    Args:
+        start_date: datetime da primeira parcela
+        repeat_times: numero total de parcelas
+        period_start: datetime inicial do periodo de analise
+        period_end: datetime final do periodo de analise
+        
+    Returns:
+        int: numero de parcelas que caem no periodo
+    """
+    count = 0
+    for i in range(repeat_times):
+        # Data da i-ésima parcela (0-based: 0=primeira parcela)
+        installment_date = start_date + relativedelta(months=i)
+        # Normalizar para comparação de data apenas (ignorar hora)
+        installment_date_only = installment_date.replace(hour=0, minute=0, second=0, microsecond=0)
+        period_start_only = period_start.replace(hour=0, minute=0, second=0, microsecond=0)
+        period_end_only = period_end.replace(hour=0, minute=0, second=0, microsecond=0)
+        
+        if period_start_only <= installment_date_only <= period_end_only:
+            count += 1
+            
+    return count
+
+
 @api_csrf_or_token_auth
 @api_rate_limit(action='analytics')
 def api_analytics_by_method(request):
     """Agrupa despesas por metodo de pagamento no periodo.
-
+    
+    Calcula o valor efetivo considerando parcelas recorrentes:
+    - Cada registro armazena apenas a primeira parcela
+    - O valor total é: valor_parcela × número_de_parcelas_no_periodo
+    
     Args:
         request: HttpRequest com query param 'period' (opcional).
                  Padrao: "6m".
-
+    
     Returns:
         JsonResponse: Dict onde cada chave e um metodo de pagamento
                       e o valor e o total gasto naquele metodo.
     """
     period = request.GET.get("period", "6m")
     period_start = _get_period_start(period)
-
-    expenses = Expense.objects.filter(user=request.user, date__gte=period_start)
-
+    period_end = timezone.now()  # Analytics vão até hoje
+    
+    expenses = Expense.objects.filter(user=request.user)
+    
     by_method = {}
     for expense in expenses:
         method = expense.method
         if method not in by_method:
             by_method[method] = 0
-        by_method[method] += expense.value
-
+        by_method[method] += _calculate_recurring_total(expense, period_start, period_end)
+    
     return JsonResponse(by_method)
 
 
@@ -1274,14 +1407,15 @@ def api_analytics_by_method(request):
 @api_rate_limit(action='analytics')
 def api_analytics_monthly(request):
     """Analise mensal de despesas, receitas e saldo no periodo.
-
+    
     Agrega os dados por mes (formato "YYYY-MM") e retorna
     despesas, receitas e saldo para cada mes no periodo.
-
+    Considera parcelas recorrentes: cada registro representa uma serie de parcelas.
+    
     Args:
         request: HttpRequest com query param 'period' (opcional).
                  Padrao: "12m".
-
+    
     Returns:
         JsonResponse: Dict ordenado onde cada chave e "YYYY-MM"
                       e o valor e {"expenses", "incomes", "balance"}.
@@ -1289,9 +1423,10 @@ def api_analytics_monthly(request):
     period = request.GET.get("period", "12m")
     period_months = _get_period_months(period)
     period_start = _get_period_start(period)
+    period_end = period_start + relativedelta(months=period_months)  # exclusive end for month boundaries
 
-    expenses = Expense.objects.filter(user=request.user, date__gte=period_start)
-    incomes = Income.objects.filter(user=request.user, date__gte=period_start)
+    expenses = Expense.objects.filter(user=request.user)
+    incomes = Income.objects.filter(user=request.user)
 
     # Inicializar meses do periodo alinhados ao calendario
     monthly = {}
@@ -1300,17 +1435,39 @@ def api_analytics_monthly(request):
         month_key = month_date.strftime("%Y-%m")
         monthly[month_key] = {"expenses": 0, "incomes": 0, "balance": 0}
 
-    # Agregar despesas
+    # Processar despesas
     for expense in expenses:
-        month_key = expense.date.strftime("%Y-%m")
-        if month_key in monthly:
-            monthly[month_key]["expenses"] += expense.value
+        if expense.repeat_times <= 1:
+            # Não recorrente: verifica se a data unica está no periodo
+            if period_start <= expense.date < period_end:
+                month_key = expense.date.strftime("%Y-%m")
+                if month_key in monthly:
+                    monthly[month_key]["expenses"] += expense.value
+        else:
+            # Recorrente: percorrer todas as parcelas e somar aquelas no periodo
+            for i in range(expense.repeat_times):
+                installment_date = expense.date + relativedelta(months=i)
+                if period_start <= installment_date < period_end:
+                    month_key = installment_date.strftime("%Y-%m")
+                    if month_key in monthly:
+                        monthly[month_key]["expenses"] += expense.value
 
-    # Agregar receitas
+    # Processar receitas
     for income in incomes:
-        month_key = income.date.strftime("%Y-%m")
-        if month_key in monthly:
-            monthly[month_key]["incomes"] += income.value
+        if income.repeat_times <= 1:
+            # Não recorrente: verifica se a data unica está no periodo
+            if period_start <= income.date < period_end:
+                month_key = income.date.strftime("%Y-%m")
+                if month_key in monthly:
+                    monthly[month_key]["incomes"] += income.value
+        else:
+            # Recorrente: percorrer todas as parcelas e somar aquelas no periodo
+            for i in range(income.repeat_times):
+                installment_date = income.date + relativedelta(months=i)
+                if period_start <= installment_date < period_end:
+                    month_key = installment_date.strftime("%Y-%m")
+                    if month_key in monthly:
+                        monthly[month_key]["incomes"] += income.value
 
     # Calcular balance
     for month in monthly:

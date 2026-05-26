@@ -140,6 +140,18 @@
                 <label for="expense-date">Data</label>
                 <input type="date" id="expense-date" />
               </div>
+                <div class="form-group">
+                <label for="expense-method">Método</label>
+                <select id="expense-method" required>
+                  <option value="credit">Crédito</option>
+                  <option value="debit">Débito</option>
+                  <option value="cash">Dinheiro</option>
+                  <option value="transfer">Transferência</option>
+                  <option value="pix">Pix</option>
+                  <option value="bill">Boleto</option>
+                </select>
+              </div>
+
               <div class="form-group" style="grid-column: 1 / -1">
                 <label for="expense-repeat-times">Repetir nos proximos meses? (Parcelamento,financiamento,etc...)</label>
                 <input
@@ -151,17 +163,7 @@
                   placeholder="Não"
                 />
               </div>
-              <div class="form-group">
-                <label for="expense-method">Método</label>
-                <select id="expense-method" required>
-                  <option value="credit">Crédito</option>
-                  <option value="debit">Débito</option>
-                  <option value="cash">Dinheiro</option>
-                  <option value="transfer">Transferência</option>
-                  <option value="pix">Pix</option>
-                  <option value="bill">Boleto</option>
-                </select>
-              </div>
+              
               <div class="form-group" style="grid-column: 1 / -1">
                 <label for="expense-notes">Notas (opcional)</label>
                 <textarea
@@ -184,6 +186,13 @@
           <h3 style="margin: 2rem 0 1rem; color: var(--text-dark)">
             Suas Despesas
           </h3>
+          <div class="list-period-selector">
+            <button class="list-period-btn active" data-period="all" onclick="setListPeriod('all')">Todos</button>
+            <button class="list-period-btn" data-period="1m" onclick="setListPeriod('1m')">Mês atual</button>
+            <button class="list-period-btn" data-period="3m" onclick="setListPeriod('3m')">3 meses</button>
+            <button class="list-period-btn" data-period="6m" onclick="setListPeriod('6m')">6 meses</button>
+            <button class="list-period-btn" data-period="12m" onclick="setListPeriod('12m')">12 meses</button>
+          </div>
           <div id="expenses-list" class="items-list"></div>
         </div>
 
@@ -245,12 +254,20 @@
           <h3 style="margin: 2rem 0 1rem; color: var(--text-dark)">
             Suas Receitas
           </h3>
-
+          <div class="list-period-selector">
+            <button class="list-period-btn active" data-period="all" onclick="setListPeriod('all')">Todos</button>
+            <button class="list-period-btn" data-period="1m" onclick="setListPeriod('1m')">Mês atual</button>
+            <button class="list-period-btn" data-period="3m" onclick="setListPeriod('3m')">3 meses</button>
+            <button class="list-period-btn" data-period="6m" onclick="setListPeriod('6m')">6 meses</button>
+            <button class="list-period-btn" data-period="12m" onclick="setListPeriod('12m')">12 meses</button>
+          </div>
           <div id="incomes-list" class="items-list"></div>
         </div>
 
         <!-- Analytics Tab -->
         <div id="analytics-tab" class="tab-content">
+          
+
           <!-- Period Selector -->
           <div class="chart-bubble">
             <h3 style="color: var(--text-dark); margin-bottom: 1rem">
