@@ -159,7 +159,7 @@
     let monthlyChart = null;
     let patrimonyChart = null;
     let currentPeriod = "12m"; // Default period for analytics
-    let listPeriod = "all"; // Default period for expense/income lists (independent)
+    let listPeriod = "all"; // Default period for list views (expenses/incomes)
     let editingExpenseId = null;
     let editingIncomeId = null;
     let balance_colors = "";
@@ -195,10 +195,19 @@
     // ============================================================
     
     /**
-     * Retorna a data de hoje como Date
+     * Retorna a data de hoje normalizada (hora zerada) para comparação consistente
      */
     function getTodayAsDate() {
       const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    /**
+     * Normaliza uma data para comparação usando UTC (compatível com o backend)
+     */
+    function normalizeDate(date) {
+      const d = new Date(date);
       return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
     }
 
@@ -210,12 +219,14 @@
     function generateInstallments(item) {
       const installments = [];
       const repeatTimes = item.repeat_times || 1;
-      const today = getTodayAsDate();
+      const today = normalizeDate(new Date());
 
       for (let i = 0; i < repeatTimes; i++) {
-        const installmentDate = new Date(item.date);
+        const base = normalizeDate(new Date(item.date));
+        const installmentDate = new Date(base);
         installmentDate.setUTCMonth(installmentDate.getUTCMonth() + i);
-        // Marcar como projeção se a data for > hoje
+        
+        // Marcar como projeção se a data for > hoje (comparação UTC normalizada)
         const isProjection = installmentDate > today;
         
         // Criar cópia com nova data e número de parcela
@@ -289,6 +300,130 @@
       }
       return { real, projected };
     }
+
+    // ============================================================
+    // FILTRO DE PERÍODO PARA LISTAS (Expenses / Incomes)
+    // ============================================================
+
+    /**
+     * Retorna a data de inicio do período para filtro de listas (em UTC)
+     * @param {string} period - "1m", "3m", "6m", "12m", "all"
+     * @returns {Date|null} data de inicio ou null para "all"
+     */
+    function getPeriodStart(period) {
+      if (period === "all") return null;
+      const now = new Date();
+      // Sempre começa do início do mês atual
+      return new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+    }
+
+    /**
+     * Retorna a data de fim do período (exclusivo, em UTC)
+     * @param {string} period - "1m", "3m", "6m", "12m", "all"
+     * @returns {Date|null} data de fim ou null se não houver limite superior
+     */
+    function getPeriodEnd(period) {
+      if (period === "all") return null;
+      const now = new Date();
+      const monthMap = { "1m": 1, "3m": 3, "6m": 6, "12m": 12 };
+      const forwardMonths = monthMap[period];
+      if (forwardMonths === undefined) return null;
+      // Fim = N meses à frente a partir do mês atual
+      return new Date(Date.UTC(now.getFullYear(), now.getMonth() + forwardMonths, 1));
+    }
+
+    /**
+     * Filtra itens por período com base na data (evitando shift de timezone)
+     * Projeções futuras são filtradas se for selecionado "1m" (apenas mês atual)
+     * @param {Array} items - array de itens (expanded com is_projection)
+     * @param {string} period - "1m", "3m", "6m", "12m", "all"
+     * @returns {Array} itens filtrados
+     */
+    function filterByPeriod(items, period) {
+      if (period === "all") return items;
+      const start = getPeriodStart(period);
+      if (!start) return items;
+      const end = getPeriodEnd(period);
+      return items.filter(item => {
+        const d = new Date(item.date);
+        return d >= start && (end === null || d < end);
+      });
+    }
+
+    /**
+     * Altera o período de visualização das listas
+     * @param {string} period - "1m", "3m", "6m", "12m", "all"
+     */
+    const periodLabelsMap = {
+      "all": "Todos",
+      "1m": "Mês atual",
+      "3m": "3 meses",
+      "6m": "6 meses",
+      "12m": "12 meses",
+    };
+
+    function togglePeriodDropdown(section) {
+      const menu = document.getElementById(`${section}-period-menu`);
+      const btn = document.getElementById(`${section}-period-dropdown-btn`);
+      if (!menu || !btn) return;
+      const isOpen = !menu.classList.contains("hidden");
+      // Fechar todos os dropdowns antes
+      ["expenses", "incomes"].forEach(s => {
+        const m = document.getElementById(`${s}-period-menu`);
+        const b = document.getElementById(`${s}-period-dropdown-btn`);
+        if (m) m.classList.add("hidden");
+        if (b) b.setAttribute("aria-expanded", "false");
+      });
+      if (!isOpen) {
+        menu.classList.remove("hidden");
+        btn.setAttribute("aria-expanded", "true");
+      }
+    }
+
+    function setListPeriod(period, section) {
+      listPeriod = period;
+      const label = periodLabelsMap[period] || "Todos";
+
+      // Atualizar ambos os dropdowns (expenses e incomes compartilham o mesmo período)
+      ["expenses", "incomes"].forEach(s => {
+        const labelEl = document.getElementById(`${s}-period-label`);
+        const btn = document.getElementById(`${s}-period-dropdown-btn`);
+        const menu = document.getElementById(`${s}-period-menu`);
+
+        if (labelEl) labelEl.textContent = label;
+
+        // Marcar item ativo no menu
+        if (menu) {
+          menu.querySelectorAll(".period-dropdown-item").forEach(item => {
+            item.classList.toggle("active", item.dataset.period === period);
+          });
+          // Fechar menu
+          menu.classList.add("hidden");
+        }
+
+        // Atualizar estado do botão
+        if (btn) {
+          btn.setAttribute("aria-expanded", "false");
+          btn.classList.toggle("active", period !== "all");
+        }
+      });
+
+      // Re-renderizar as listas
+      renderExpenses();
+      renderIncomes();
+    }
+
+    // Fechar dropdowns ao clicar fora
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".period-dropdown-wrapper")) {
+        ["expenses", "incomes"].forEach(s => {
+          const m = document.getElementById(`${s}-period-menu`);
+          const b = document.getElementById(`${s}-period-dropdown-btn`);
+          if (m) m.classList.add("hidden");
+          if (b) b.setAttribute("aria-expanded", "false");
+        });
+      }
+    });
 
     // Carregar dados ao iniciar
     async function init() {
@@ -386,21 +521,21 @@
       }
 
       // Expandir todas as parcelas (reais + projeções)
-      let expanded = expandInstallments(expenses);
+      const expanded = expandInstallments(expenses);
       
-      // Filtrar por período da lista (independente dos gráficos)
-      const periodStart = getPeriodStartDate(listPeriod);
-      if (periodStart) {
-        expanded = expanded.filter(item => {
-          const itemDate = new Date(item.date);
-          return itemDate >= periodStart;
-        });
+      // Aplicar filtro de período da lista
+      const filtered = filterByPeriod(expanded, listPeriod);
+      
+      if (filtered.length === 0) {
+        list.innerHTML =
+          '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Nenhuma despesa encontrada no período selecionado</p></div>';
+        return;
       }
       
       // Ordenar por data desc
-      expanded.sort((a, b) => new Date(b.date) - new Date(a.date));
+      filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-      list.innerHTML = expanded
+      list.innerHTML = filtered
         .map(
           (exp) => {
             const isProjection = exp.is_projection;
@@ -530,21 +665,21 @@
       }
 
       // Expandir todas as parcelas (reais + projeções)
-      let expanded = expandInstallments(incomes);
+      const expanded = expandInstallments(incomes);
       
-      // Filtrar por período da lista (independente dos gráficos)
-      const periodStart = getPeriodStartDate(listPeriod);
-      if (periodStart) {
-        expanded = expanded.filter(item => {
-          const itemDate = new Date(item.date);
-          return itemDate >= periodStart;
-        });
+      // Aplicar filtro de período da lista
+      const filtered = filterByPeriod(expanded, listPeriod);
+      
+      if (filtered.length === 0) {
+        list.innerHTML =
+          '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Nenhuma receita encontrada no período selecionado</p></div>';
+        return;
       }
       
       // Ordenar por data desc
-      expanded.sort((a, b) => new Date(b.date) - new Date(a.date));
+      filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-      list.innerHTML = expanded
+      list.innerHTML = filtered
         .map(
           (inc) => {
             const isProjection = inc.is_projection;
@@ -682,36 +817,6 @@
       loadAnalytics();
     }
 
-    /**
-     * Retorna a data de início com base no período da lista
-     */
-    function getPeriodStartDate(period) {
-      const today = new Date();
-      const startMap = {
-        "1m": new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)),
-        "3m": new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 2, 1)),
-        "6m": new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 5, 1)),
-        "12m": new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 11, 1)),
-      };
-      return startMap[period] || null;
-    }
-
-    function setListPeriod(period) {
-      listPeriod = period;
-
-      document.querySelectorAll(".list-period-btn").forEach((btn) => {
-        btn.classList.remove("active");
-      });
-
-      const activeBtn = document.querySelector(`.list-period-btn[data-period="${period}"]`);
-      if (activeBtn) {
-        activeBtn.classList.add("active");
-      }
-
-      renderExpenses();
-      renderIncomes();
-    }
-
     async function loadAnalytics() {
       try {
         const res = await apiRequest(
@@ -723,40 +828,32 @@
         }
         const summary = await res.json();
         if (summary) {
-          // Atualizar cards no topo
-          document.getElementById("expenses-total").textContent =
-            formatCurrency(summary.expenses_total);
-          document.getElementById("incomes-total").textContent = formatCurrency(
-            summary.incomes_total,
-          );
-          document.getElementById("balance-total").textContent = formatCurrency(
-            summary.balance,
-          );
+          // Atualizar cards no topo (null-safe)
+          const expensesTotalEl = document.getElementById("expenses-total");
+          const incomesTotalEl = document.getElementById("incomes-total");
+          const balanceTotalEl = document.getElementById("balance-total");
 
-          // Atualizar cards na aba Analytics
-          document.getElementById("analytics-expenses-total").textContent =
-            formatCurrency(summary.expenses_total);
-          document.getElementById("analytics-incomes-total").textContent =
-            formatCurrency(summary.incomes_total);
-          document.getElementById("analytics-balance-total").textContent =
-            formatCurrency(summary.balance);
+          if (expensesTotalEl) expensesTotalEl.textContent = formatCurrency(summary.expenses_total);
+          if (incomesTotalEl) incomesTotalEl.textContent = formatCurrency(summary.incomes_total);
+          if (balanceTotalEl) balanceTotalEl.textContent = formatCurrency(summary.balance);
 
-          // Change balance color based on positive/negative - HEADER
-          const balanceEl = document.getElementById("balance-total");
-          if (summary.balance < 0) {
-            balanceEl.style.color = "#ff6b6b";
-          } else {
-            balanceEl.style.color = "var(--flower-pink)";
+          // Atualizar cards na aba Analytics (null-safe)
+          const analyticsExpensesEl = document.getElementById("analytics-expenses-total");
+          const analyticsIncomesEl = document.getElementById("analytics-incomes-total");
+          const analyticsBalanceEl = document.getElementById("analytics-balance-total");
+
+          if (analyticsExpensesEl) analyticsExpensesEl.textContent = formatCurrency(summary.expenses_total);
+          if (analyticsIncomesEl) analyticsIncomesEl.textContent = formatCurrency(summary.incomes_total);
+          if (analyticsBalanceEl) analyticsBalanceEl.textContent = formatCurrency(summary.balance);
+
+          // Change balance color - HEADER
+          if (balanceTotalEl) {
+            balanceTotalEl.style.color = summary.balance < 0 ? "#ff6b6b" : "var(--flower-pink)";
           }
 
-          // Change balance color based on positive/negative - ANALYTICS
-          const analyticsBalanceEl = document.getElementById(
-            "analytics-balance-total",
-          );
-          if (summary.balance < 0) {
-            analyticsBalanceEl.style.color = "#ff6b6b";
-          } else {
-            analyticsBalanceEl.style.color = "var(--flower-pink)";
+          // Change balance color - ANALYTICS
+          if (analyticsBalanceEl) {
+            analyticsBalanceEl.style.color = summary.balance < 0 ? "#ff6b6b" : "var(--flower-pink)";
           }
         }
       } catch (err) {
@@ -766,12 +863,11 @@
       await loadMethodChart();
       await loadMonthlyChart();
     }
-    async function colorBalance(balance) {
-      if (balance < 0) {
-        return "#ff0000";
-      } else if (balance > 0) {
-        return "#00ff00";
-      }
+
+    function colorBalance(balance) {
+      if (balance < 0) return "#ff6b6b";
+      if (balance > 0) return "var(--flower-pink)";
+      return "#aaaaaa";
     }
   
 
@@ -1038,12 +1134,8 @@
                 {
                   label: "Saldo",
                   data: balance,
-                  backgroundColor: await Promise.all(
-                    balance.map((v) => colorBalance(v)),
-                  ),
-                  borderColor: await Promise.all(
-                    balance.map((v) => colorBalance(v)),
-                  ),
+                  backgroundColor: balance.map((v) => colorBalance(v)),
+                  borderColor: balance.map((v) => colorBalance(v)),
                   borderWidth: 1,
                 },
               ],
@@ -1094,8 +1186,6 @@
 
     async function refreshAllData() {
       await loadAnalytics();
-      await loadMethodChart();
-      await loadMonthlyChart();
       await loadPatrimonyChart();
     }
 

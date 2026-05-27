@@ -1296,6 +1296,69 @@ button, input[type="button"], input[type="submit"] {
   flex-wrap: wrap;
 }
 
+  .period-dropdown-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+    .period-dropdown-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 1rem;
+      background: #f0f0f0;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      color: var(--text-dark);
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+    .period-dropdown-btn.active {
+      background: #E8F5E9;
+      border-color: var(--grass-green);
+      color: var(--grass-green);
+    }
+    .period-dropdown-arrow {
+      font-size: 0.75rem;
+      transition: transform 0.2s;
+    }
+    .period-dropdown-btn[aria-expanded="true"] .period-dropdown-arrow {
+      transform: rotate(180deg);
+    }
+    .period-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 100;
+      min-width: 140px;
+      background: #fff;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+      list-style: none;
+      margin: 0;
+      padding: 0.3rem 0;
+      overflow: hidden;
+    }
+    .period-dropdown-menu.hidden {
+      display: none;
+    }
+    .period-dropdown-item {
+      padding: 0.55rem 1.1rem;
+      font-size: 0.9rem;
+      color: var(--text-dark);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .period-dropdown-item:hover {
+      background: #f5f5f5;
+    }
+    .period-dropdown-item.active {
+      color: var(--grass-green);
+      font-weight: 600;
+      background: #E8F5E9;
+    }
+
 /* ==================== PERIOD SELECTOR (Analytics Tab) ==================== */
 
 .period-selector-grid {
@@ -1314,10 +1377,7 @@ button, input[type="button"], input[type="submit"] {
   text-align: center;
 }
 
-
-
-/* ==================== LIST PERIOD SELECTOR (Expenses/Incomes tabs) ==================== */
-
+/* Period Selector for List Views (Expenses / Incomes) */
 .list-period-selector {
   display: flex;
   gap: 0.5rem;
@@ -1326,22 +1386,22 @@ button, input[type="button"], input[type="submit"] {
 }
 
 .list-period-btn {
-  flex: 0 1 auto;
-  padding: 0.4rem 0.85rem;
   background: #f0f0f0;
   color: var(--text-dark);
   border: 2px solid #ddd;
+  padding: 0.4rem 1rem;
   border-radius: 6px;
   cursor: pointer;
   font-weight: 600;
   font-size: 0.85rem;
   transition: all 0.2s ease;
-  min-width: unset;
-  min-height: unset;
+  font-family: "Nunito", sans-serif;
+  min-width: 0;
 }
 
 .list-period-btn:hover {
   background: #e0e0e0;
+  transform: translateY(-1px);
 }
 
 .list-period-btn.active {
@@ -1349,6 +1409,8 @@ button, input[type="button"], input[type="submit"] {
   border-color: var(--grass-green);
   color: var(--grass-green);
 }
+
+
 
 /* Summary Cards */
 .summary-cards {

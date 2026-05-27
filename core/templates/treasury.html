@@ -187,11 +187,19 @@
             Suas Despesas
           </h3>
           <div class="list-period-selector">
-            <button class="list-period-btn active" data-period="all" onclick="setListPeriod('all')">Todos</button>
-            <button class="list-period-btn" data-period="1m" onclick="setListPeriod('1m')">Mês atual</button>
-            <button class="list-period-btn" data-period="3m" onclick="setListPeriod('3m')">3 meses</button>
-            <button class="list-period-btn" data-period="6m" onclick="setListPeriod('6m')">6 meses</button>
-            <button class="list-period-btn" data-period="12m" onclick="setListPeriod('12m')">12 meses</button>
+            <div class="period-dropdown-wrapper">
+              <button class="period-dropdown-btn" id="expenses-period-dropdown-btn" onclick="togglePeriodDropdown('expenses')" aria-haspopup="listbox" aria-expanded="false">
+                <span id="expenses-period-label">Todos</span>
+                <span class="period-dropdown-arrow">▾</span>
+              </button>
+              <ul class="period-dropdown-menu hidden" id="expenses-period-menu" role="listbox">
+                <li class="period-dropdown-item active" data-period="all" onclick="setListPeriod('all', 'expenses')" role="option">Todos</li>
+                <li class="period-dropdown-item" data-period="1m" onclick="setListPeriod('1m', 'expenses')" role="option">Mês atual</li>
+                <li class="period-dropdown-item" data-period="3m" onclick="setListPeriod('3m', 'expenses')" role="option">3 meses</li>
+                <li class="period-dropdown-item" data-period="6m" onclick="setListPeriod('6m', 'expenses')" role="option">6 meses</li>
+                <li class="period-dropdown-item" data-period="12m" onclick="setListPeriod('12m', 'expenses')" role="option">12 meses</li>
+              </ul>
+            </div>
           </div>
           <div id="expenses-list" class="items-list"></div>
         </div>
@@ -255,11 +263,19 @@
             Suas Receitas
           </h3>
           <div class="list-period-selector">
-            <button class="list-period-btn active" data-period="all" onclick="setListPeriod('all')">Todos</button>
-            <button class="list-period-btn" data-period="1m" onclick="setListPeriod('1m')">Mês atual</button>
-            <button class="list-period-btn" data-period="3m" onclick="setListPeriod('3m')">3 meses</button>
-            <button class="list-period-btn" data-period="6m" onclick="setListPeriod('6m')">6 meses</button>
-            <button class="list-period-btn" data-period="12m" onclick="setListPeriod('12m')">12 meses</button>
+            <div class="period-dropdown-wrapper">
+              <button class="period-dropdown-btn" id="incomes-period-dropdown-btn" onclick="togglePeriodDropdown('incomes')" aria-haspopup="listbox" aria-expanded="false">
+                <span id="incomes-period-label">Todos</span>
+                <span class="period-dropdown-arrow">▾</span>
+              </button>
+              <ul class="period-dropdown-menu hidden" id="incomes-period-menu" role="listbox">
+                <li class="period-dropdown-item active" data-period="all" onclick="setListPeriod('all', 'incomes')" role="option">Todos</li>
+                <li class="period-dropdown-item" data-period="1m" onclick="setListPeriod('1m', 'incomes')" role="option">Mês atual</li>
+                <li class="period-dropdown-item" data-period="3m" onclick="setListPeriod('3m', 'incomes')" role="option">3 meses</li>
+                <li class="period-dropdown-item" data-period="6m" onclick="setListPeriod('6m', 'incomes')" role="option">6 meses</li>
+                <li class="period-dropdown-item" data-period="12m" onclick="setListPeriod('12m', 'incomes')" role="option">12 meses</li>
+              </ul>
+            </div>
           </div>
           <div id="incomes-list" class="items-list"></div>
         </div>
@@ -430,6 +446,7 @@
       </div>
     </div>
   </div>
+
   {% endblock %} {% block scripts %}
   {% comment %} importa a biblioteca de gráficos {% endcomment %}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>

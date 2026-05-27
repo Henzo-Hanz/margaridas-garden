@@ -306,24 +306,35 @@
     // ============================================================
 
     /**
-     * Retorna a data de inicio do período para filtro de listas
+     * Retorna a data de inicio do período para filtro de listas (em UTC)
      * @param {string} period - "1m", "3m", "6m", "12m", "all"
      * @returns {Date|null} data de inicio ou null para "all"
      */
     function getPeriodStart(period) {
       if (period === "all") return null;
       const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      const monthMap = { "1m": 0, "3m": 2, "6m": 5, "12m": 11 };
-      const offset = monthMap[period];
-      if (offset === undefined) return null;
-      const start = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-      return start;
+      // Sempre começa do início do mês atual
+      return new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
     }
 
     /**
-     * Filtra itens por período com base na data
-     * Projeções futuras sempre são incluídas (para planejamento)
+     * Retorna a data de fim do período (exclusivo, em UTC)
+     * @param {string} period - "1m", "3m", "6m", "12m", "all"
+     * @returns {Date|null} data de fim ou null se não houver limite superior
+     */
+    function getPeriodEnd(period) {
+      if (period === "all") return null;
+      const now = new Date();
+      const monthMap = { "1m": 1, "3m": 3, "6m": 6, "12m": 12 };
+      const forwardMonths = monthMap[period];
+      if (forwardMonths === undefined) return null;
+      // Fim = N meses à frente a partir do mês atual
+      return new Date(Date.UTC(now.getFullYear(), now.getMonth() + forwardMonths, 1));
+    }
+
+    /**
+     * Filtra itens por período com base na data (evitando shift de timezone)
+     * Projeções futuras são filtradas se for selecionado "1m" (apenas mês atual)
      * @param {Array} items - array de itens (expanded com is_projection)
      * @param {string} period - "1m", "3m", "6m", "12m", "all"
      * @returns {Array} itens filtrados
@@ -332,12 +343,10 @@
       if (period === "all") return items;
       const start = getPeriodStart(period);
       if (!start) return items;
+      const end = getPeriodEnd(period);
       return items.filter(item => {
-        // Projeções futuras sempre aparecem independente do período
-        if (item.is_projection) return true;
-        // Itens passados/presentes são filtrados pelo período
         const d = new Date(item.date);
-        return d >= start;
+        return d >= start && (end === null || d < end);
       });
     }
 
@@ -345,26 +354,76 @@
      * Altera o período de visualização das listas
      * @param {string} period - "1m", "3m", "6m", "12m", "all"
      */
-    function setListPeriod(period) {
-      listPeriod = period;
-      // Atualizar estilo dos botoes
-      document.querySelectorAll(".list-period-btn").forEach(btn => {
-        btn.classList.remove("active");
-        btn.style.background = "#f0f0f0";
-        btn.style.color = "var(--text-dark)";
-        btn.style.borderColor = "#ddd";
+    const periodLabelsMap = {
+      "all": "Todos",
+      "1m": "Mês atual",
+      "3m": "3 meses",
+      "6m": "6 meses",
+      "12m": "12 meses",
+    };
+
+    function togglePeriodDropdown(section) {
+      const menu = document.getElementById(`${section}-period-menu`);
+      const btn = document.getElementById(`${section}-period-dropdown-btn`);
+      if (!menu || !btn) return;
+      const isOpen = !menu.classList.contains("hidden");
+      // Fechar todos os dropdowns antes
+      ["expenses", "incomes"].forEach(s => {
+        const m = document.getElementById(`${s}-period-menu`);
+        const b = document.getElementById(`${s}-period-dropdown-btn`);
+        if (m) m.classList.add("hidden");
+        if (b) b.setAttribute("aria-expanded", "false");
       });
-      const activeBtn = document.querySelector(`.list-period-btn[data-period="${period}"]`);
-      if (activeBtn) {
-        activeBtn.classList.add("active");
-        activeBtn.style.background = "#E8F5E9";
-        activeBtn.style.borderColor = "var(--grass-green)";
-        activeBtn.style.color = "var(--grass-green)";
+      if (!isOpen) {
+        menu.classList.remove("hidden");
+        btn.setAttribute("aria-expanded", "true");
       }
+    }
+
+    function setListPeriod(period, section) {
+      listPeriod = period;
+      const label = periodLabelsMap[period] || "Todos";
+
+      // Atualizar ambos os dropdowns (expenses e incomes compartilham o mesmo período)
+      ["expenses", "incomes"].forEach(s => {
+        const labelEl = document.getElementById(`${s}-period-label`);
+        const btn = document.getElementById(`${s}-period-dropdown-btn`);
+        const menu = document.getElementById(`${s}-period-menu`);
+
+        if (labelEl) labelEl.textContent = label;
+
+        // Marcar item ativo no menu
+        if (menu) {
+          menu.querySelectorAll(".period-dropdown-item").forEach(item => {
+            item.classList.toggle("active", item.dataset.period === period);
+          });
+          // Fechar menu
+          menu.classList.add("hidden");
+        }
+
+        // Atualizar estado do botão
+        if (btn) {
+          btn.setAttribute("aria-expanded", "false");
+          btn.classList.toggle("active", period !== "all");
+        }
+      });
+
       // Re-renderizar as listas
       renderExpenses();
       renderIncomes();
     }
+
+    // Fechar dropdowns ao clicar fora
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".period-dropdown-wrapper")) {
+        ["expenses", "incomes"].forEach(s => {
+          const m = document.getElementById(`${s}-period-menu`);
+          const b = document.getElementById(`${s}-period-dropdown-btn`);
+          if (m) m.classList.add("hidden");
+          if (b) b.setAttribute("aria-expanded", "false");
+        });
+      }
+    });
 
     // Carregar dados ao iniciar
     async function init() {
@@ -805,66 +864,10 @@
       await loadMonthlyChart();
     }
 
-    async function loadAnalytics() {
-      try {
-        const res = await apiRequest(
-          `/treasury/analytics/summary?period=${currentPeriod}`,
-        );
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || "Erro ao carregar resumo");
-        }
-        const summary = await res.json();
-        if (summary) {
-          // Atualizar cards no topo
-          document.getElementById("expenses-total").textContent =
-            formatCurrency(summary.expenses_total);
-          document.getElementById("incomes-total").textContent = formatCurrency(
-            summary.incomes_total,
-          );
-          document.getElementById("balance-total").textContent = formatCurrency(
-            summary.balance,
-          );
-
-          // Atualizar cards na aba Analytics
-          document.getElementById("analytics-expenses-total").textContent =
-            formatCurrency(summary.expenses_total);
-          document.getElementById("analytics-incomes-total").textContent =
-            formatCurrency(summary.incomes_total);
-          document.getElementById("analytics-balance-total").textContent =
-            formatCurrency(summary.balance);
-
-          // Change balance color based on positive/negative - HEADER
-          const balanceEl = document.getElementById("balance-total");
-          if (summary.balance < 0) {
-            balanceEl.style.color = "#ff6b6b";
-          } else {
-            balanceEl.style.color = "var(--flower-pink)";
-          }
-
-          // Change balance color based on positive/negative - ANALYTICS
-          const analyticsBalanceEl = document.getElementById(
-            "analytics-balance-total",
-          );
-          if (summary.balance < 0) {
-            analyticsBalanceEl.style.color = "#ff6b6b";
-          } else {
-            analyticsBalanceEl.style.color = "var(--flower-pink)";
-          }
-        }
-      } catch (err) {
-        console.error("Erro ao carregar resumo:", err);
-      }
-
-      await loadMethodChart();
-      await loadMonthlyChart();
-    }
-    async function colorBalance(balance) {
-      if (balance < 0) {
-        return "#ff0000";
-      } else if (balance > 0) {
-        return "#00ff00";
-      }
+    function colorBalance(balance) {
+      if (balance < 0) return "#ff6b6b";
+      if (balance > 0) return "var(--flower-pink)";
+      return "#aaaaaa";
     }
   
 
@@ -1131,12 +1134,8 @@
                 {
                   label: "Saldo",
                   data: balance,
-                  backgroundColor: await Promise.all(
-                    balance.map((v) => colorBalance(v)),
-                  ),
-                  borderColor: await Promise.all(
-                    balance.map((v) => colorBalance(v)),
-                  ),
+                  backgroundColor: balance.map((v) => colorBalance(v)),
+                  borderColor: balance.map((v) => colorBalance(v)),
                   borderWidth: 1,
                 },
               ],
@@ -1187,8 +1186,6 @@
 
     async function refreshAllData() {
       await loadAnalytics();
-      await loadMethodChart();
-      await loadMonthlyChart();
       await loadPatrimonyChart();
     }
 

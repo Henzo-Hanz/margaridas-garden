@@ -59,13 +59,6 @@ from .validators import (
     validate_reasonable_financial_value,
     validate_expense_income_name
 )
-from .timing_utils import timing_safe_authenticate
-from .ratelimiters import check_login_rate_limit, record_login_attempt
-from .api_security import (
-    api_csrf_or_token_auth,
-    api_rate_limit,
-    parse_json_body_safe,
-)
 # --- IMPORTS DE SEGURANCA (SEC-001, SEC-002) ---
 from .timing_utils import timing_safe_authenticate
 from .ratelimiters import check_login_rate_limit, record_login_attempt
@@ -747,9 +740,6 @@ def api_create_expense(request):
 
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_income')
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='write_income')
 def api_create_income(request):
     """Cria uma nova receita para o usuario autenticado.
 
@@ -966,9 +956,22 @@ def api_expenses_router(request, expense_id=None):
             return JsonResponse({"detail": "Método não permitido"}, status=405)
     else:
         if request.method == "GET":
-            return api_list_expenses(
-                request
-            )  # Redireciona para lista (não usado pelo frontend)
+            try:
+                expense = Expense.objects.get(id=expense_id, user=request.user)
+                return JsonResponse({
+                    "id": expense.id,
+                    "name": expense.name,
+                    "value": expense.value,
+                    "date": expense.date.isoformat(),
+                    "method": expense.method,
+                    "notes": expense.notes,
+                    "repeat_times": expense.repeat_times,
+                    "parent_id": expense.parent_id,
+                    "installment_number": expense.installment_number,
+                    "created_at": expense.created_at.isoformat(),
+                })
+            except Expense.DoesNotExist:
+                return JsonResponse({"detail": "Despesa não encontrada"}, status=404)
         elif request.method == "PUT":
             return api_update_expense(request, expense_id)
         elif request.method == "DELETE":
@@ -1011,108 +1014,7 @@ def api_list_incomes(request):
     return JsonResponse(result, safe=False)
 
 
-@api_csrf_or_token_auth
-@api_rate_limit(action='write_income')
-def api_create_income(request):
-    """Cria uma nova receita para o usuario autenticado.
-
-    Suporta recorrencia (parcelamento) mensal via campo `repeat_times`.
-    Se repeat_times > 1, cria N registros com datas incrementadas em +1 mes.
-
-    Args:
-        request: HttpRequest com corpo JSON contendo:
-            - name (str, obrigatorio): Nome da receita.
-            - value (float, obrigatorio): Valor positivo.
-            - date (str, opcional): Data ISO 8601. Padrao: agora.
-            - notes (str, opcional): Observacoes.
-            - repeat_times (int, opcional): Numero de parcelas. Padrao: 1.
-
-    Returns:
-        JsonResponse: 201 com dados da receita criada (ou lista se repeat > 1),
-                      ou 400 se dados invalidos.
-    """
-    data = parse_json_body_safe(request)
-    if not data:
-        return JsonResponse({"detail": "Dados inválidos"}, status=400)
-
-    name = data.get("name")
-    value = data.get("value")
-    notes = data.get("notes", "")
-    repeat_times = data.get("repeat_times", 1)
-    
-    # Validate repeat_times
-    try:
-        repeat_times = int(repeat_times)
-        if repeat_times < 1 or repeat_times > 60:
-            raise ValueError
-    except (ValueError, TypeError):
-        return JsonResponse({"detail": "repeat_times deve ser um inteiro entre 1 e 60"}, status=400)
-    
-    # Parse date
-    date = timezone.now()
-    if data.get("date"):
-        try:
-            date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            return JsonResponse({"detail": "Formato de data inválido. Use ISO 8601."}, status=400)
-
-    # Validação de entrada
-    try:
-        validate_expense_income_name(name)
-        validate_positive_value(value)
-        validate_notes_length(notes, 200)  # Match template maxlength for incomes (no maxlength in template, using credential standard)
-    except ValidationError as e:
-        return JsonResponse({"detail": str(e)}, status=400)
-
-    # Criar receita principal (parcela 1)
-    income = Income.objects.create(
-        user=request.user,
-        name=name,
-        value=value,
-        date=date,
-        notes=notes,
-        repeat_times=repeat_times,
-        parent_id=None,
-        installment_number=1,
-    )
-    
-    # Atualizar parent_id para o proprio ID (self-referencia)
-    income.parent_id = income.id
-    income.save()
-    
-    created_incomes = [income]
-    
-    # Criar parcelas adicionais se repeat_times > 1
-    if repeat_times > 1:
-        for i in range(1, repeat_times):
-            next_date = date + relativedelta(months=i)
-            installment = Income.objects.create(
-                user=request.user,
-                name=name,
-                value=value,
-                date=next_date,
-                notes=notes,
-                repeat_times=repeat_times,
-                parent_id=income.id,
-                installment_number=i + 1,
-            )
-            created_incomes.append(installment)
-
-    return JsonResponse(
-        {
-            "id": income.id,
-            "name": income.name,
-            "value": income.value,
-            "date": income.date.isoformat(),
-            "notes": income.notes,
-            "repeat_times": income.repeat_times,
-            "parent_id": income.parent_id,
-            "installment_number": income.installment_number,
-            "created_at": income.created_at.isoformat(),
-            "total_created": len(created_incomes),
-        },
-        status=201,
-    )
+# A primeira api_create_income definida anteriormente é mantida como a única definição válida.
 
 
 @api_csrf_or_token_auth
@@ -1237,7 +1139,21 @@ def api_incomes_router(request, income_id=None):
             return JsonResponse({"detail": "Método não permitido"}, status=405)
     else:
         if request.method == "GET":
-            return api_list_incomes(request)
+            try:
+                income = Income.objects.get(id=income_id, user=request.user)
+                return JsonResponse({
+                    "id": income.id,
+                    "name": income.name,
+                    "value": income.value,
+                    "date": income.date.isoformat(),
+                    "notes": income.notes,
+                    "repeat_times": income.repeat_times,
+                    "parent_id": income.parent_id,
+                    "installment_number": income.installment_number,
+                    "created_at": income.created_at.isoformat(),
+                })
+            except Income.DoesNotExist:
+                return JsonResponse({"detail": "Receita não encontrada"}, status=404)
         elif request.method == "PUT":
             return api_update_income(request, income_id)
         elif request.method == "DELETE":
@@ -1302,8 +1218,8 @@ def api_analytics_summary(request):
     period_start = _get_period_start(period)
     period_end = timezone.now()  # Analytics vão até hoje
     
-    expenses = Expense.objects.filter(user=request.user)
-    incomes = Income.objects.filter(user=request.user)
+    expenses = Expense.objects.filter(user=request.user, installment_number=1)
+    incomes = Income.objects.filter(user=request.user, installment_number=1)
     
     expenses_total = sum(_calculate_recurring_total(exp, period_start, period_end) for exp in expenses)
     incomes_total = sum(_calculate_recurring_total(inc, period_start, period_end) for inc in incomes)
@@ -1318,6 +1234,12 @@ def api_analytics_summary(request):
     )
 
 
+def _make_aware(dt):
+    if dt is not None and not timezone.is_aware(dt):
+        return timezone.make_aware(dt)
+    return dt
+
+
 def _calculate_recurring_total(item, period_start, period_end):
     """Calcula o total efetivo de um item recorrente em um periodo.
     
@@ -1329,13 +1251,17 @@ def _calculate_recurring_total(item, period_start, period_end):
     Returns:
         float: valor total do item no periodo (valor_parcela × parcelas_no_periodo)
     """
+    item_date = _make_aware(item.date)
+    period_start = _make_aware(period_start)
+    period_end = _make_aware(period_end)
+
     if item.repeat_times <= 1:
         # Não é recorrente: retorna valor se a data única está no periodo
-        return item.value if period_start <= item.date <= period_end else 0
+        return item.value if period_start <= item_date <= period_end else 0
     
     # É recorrente: calcular quantas parcelas caem no periodo
     installments_in_period = _count_installments_in_period(
-        item.date, 
+        item_date, 
         item.repeat_times, 
         period_start, 
         period_end
@@ -1355,6 +1281,10 @@ def _count_installments_in_period(start_date, repeat_times, period_start, period
     Returns:
         int: numero de parcelas que caem no periodo
     """
+    start_date = _make_aware(start_date)
+    period_start = _make_aware(period_start)
+    period_end = _make_aware(period_end)
+
     count = 0
     for i in range(repeat_times):
         # Data da i-ésima parcela (0-based: 0=primeira parcela)
@@ -1391,7 +1321,7 @@ def api_analytics_by_method(request):
     period_start = _get_period_start(period)
     period_end = timezone.now()  # Analytics vão até hoje
     
-    expenses = Expense.objects.filter(user=request.user)
+    expenses = Expense.objects.filter(user=request.user, installment_number=1)
     
     by_method = {}
     for expense in expenses:
@@ -1425,8 +1355,8 @@ def api_analytics_monthly(request):
     period_start = _get_period_start(period)
     period_end = period_start + relativedelta(months=period_months)  # exclusive end for month boundaries
 
-    expenses = Expense.objects.filter(user=request.user)
-    incomes = Income.objects.filter(user=request.user)
+    expenses = Expense.objects.filter(user=request.user, installment_number=1)
+    incomes = Income.objects.filter(user=request.user, installment_number=1)
 
     # Inicializar meses do periodo alinhados ao calendario
     monthly = {}
@@ -1437,16 +1367,17 @@ def api_analytics_monthly(request):
 
     # Processar despesas
     for expense in expenses:
+        expense_date = _make_aware(expense.date)
         if expense.repeat_times <= 1:
             # Não recorrente: verifica se a data unica está no periodo
-            if period_start <= expense.date < period_end:
-                month_key = expense.date.strftime("%Y-%m")
+            if period_start <= expense_date < period_end:
+                month_key = expense_date.strftime("%Y-%m")
                 if month_key in monthly:
                     monthly[month_key]["expenses"] += expense.value
         else:
             # Recorrente: percorrer todas as parcelas e somar aquelas no periodo
             for i in range(expense.repeat_times):
-                installment_date = expense.date + relativedelta(months=i)
+                installment_date = expense_date + relativedelta(months=i)
                 if period_start <= installment_date < period_end:
                     month_key = installment_date.strftime("%Y-%m")
                     if month_key in monthly:
@@ -1454,16 +1385,17 @@ def api_analytics_monthly(request):
 
     # Processar receitas
     for income in incomes:
+        income_date = _make_aware(income.date)
         if income.repeat_times <= 1:
             # Não recorrente: verifica se a data unica está no periodo
-            if period_start <= income.date < period_end:
-                month_key = income.date.strftime("%Y-%m")
+            if period_start <= income_date < period_end:
+                month_key = income_date.strftime("%Y-%m")
                 if month_key in monthly:
                     monthly[month_key]["incomes"] += income.value
         else:
             # Recorrente: percorrer todas as parcelas e somar aquelas no periodo
             for i in range(income.repeat_times):
-                installment_date = income.date + relativedelta(months=i)
+                installment_date = income_date + relativedelta(months=i)
                 if period_start <= installment_date < period_end:
                     month_key = installment_date.strftime("%Y-%m")
                     if month_key in monthly:
@@ -1571,18 +1503,17 @@ def api_analytics_patrimony(request):
     now = timezone.now()
     current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
-    # Buscar todos os dados do usuário (sem filtro de período)
-    all_expenses = Expense.objects.filter(user=request.user)
-    all_incomes = Income.objects.filter(user=request.user)
+    # Buscar todos os dados do usuário (filtrados por installment_number=1 para cálculo recorrente adequado)
+    all_expenses = list(Expense.objects.filter(user=request.user, installment_number=1))
+    all_incomes = list(Income.objects.filter(user=request.user, installment_number=1))
 
     # Calcular médias mensais globais para projeção
     # Usar últimos 6 meses de dados reais para média
     six_months_ago = current_month_start - relativedelta(months=6)
-    recent_expenses = all_expenses.filter(date__gte=six_months_ago)
-    recent_incomes = all_incomes.filter(date__gte=six_months_ago)
+    average_period_end = current_month_start - relativedelta(days=1)
 
-    total_recent_expenses = sum(e.value for e in recent_expenses)
-    total_recent_incomes = sum(i.value for i in recent_incomes)
+    total_recent_expenses = sum(_calculate_recurring_total(e, six_months_ago, average_period_end) for e in all_expenses)
+    total_recent_incomes = sum(_calculate_recurring_total(i, six_months_ago, average_period_end) for i in all_incomes)
 
     avg_monthly_expenses = total_recent_expenses / 6
     avg_monthly_incomes = total_recent_incomes / 6
@@ -1605,10 +1536,12 @@ def api_analytics_patrimony(request):
             month_end = target_date + relativedelta(months=1)
 
             month_expenses = sum(
-                e.value for e in all_expenses.filter(date__gte=month_start, date__lt=month_end)
+                _calculate_recurring_total(e, month_start, month_end - relativedelta(days=1))
+                for e in all_expenses
             )
             month_incomes = sum(
-                i.value for i in all_incomes.filter(date__gte=month_start, date__lt=month_end)
+                _calculate_recurring_total(inc, month_start, month_end - relativedelta(days=1))
+                for inc in all_incomes
             )
             month_balance = month_incomes - month_expenses
             accumulated_balance += month_balance
@@ -1645,7 +1578,6 @@ def api_analytics_patrimony(request):
     })
     
 
-@check_honeypot
 class CustomPasswordResetView(PasswordResetView):
     """View customizada para reset de senha.
 
@@ -1674,33 +1606,7 @@ class CustomPasswordResetView(PasswordResetView):
         return super().form_valid(form)
 
 
-@check_honeypot
-class email_existence_assert(PasswordResetView):
-    """View auxiliar de reset de senha com verificacao de existencia.
-
-    Nota: Duplicata funcional de CustomPasswordResetView.
-    Ambas realizam a mesma validacao antes de enviar o email.
-
-    Attributes:
-        template_name: Template usado para o formulario de email.
-    """
-
-    template_name = 'EmailReset.html'
-
-    def form_valid(self, form):
-        """Valida se o email existe e o usuario esta ativo antes de enviar.
-
-        Args:
-            form: PasswordResetForm com campo 'email'.
-
-        Returns:
-            HttpResponse: Redirecionamento ou formulario com erro.
-        """
-        email = form.cleaned_data.get("email")
-        if not User.objects.filter(email=email, is_active=True).exists():
-            form.add_error("email", "Nenhuma conta cadastrada com este e-mail.")
-            return self.form_invalid(form)
-        return super().form_valid(form)
+# A classe duplicate email_existence_assert foi removida. Usa-se apenas CustomPasswordResetView.
 
 
 admin_site = AdminSite(name='honeypoted_admin')

@@ -19,6 +19,7 @@ Auth:
 
 from django.urls import path, include
 from django.contrib.auth import views as auth_views
+from honeypot.decorators import check_honeypot
 from .views import (
     index,
     login,
@@ -37,6 +38,7 @@ from .views import (
     api_analytics_patrimony,
     api_reveal_credential_password,
     api_csrf_token,
+    CustomPasswordResetView,
     handler500,
     handler404,
     handler403,
@@ -118,7 +120,7 @@ urlpatterns = [
     # ==================== Password Reset ====================
     path(
         'password_reset/',
-        auth_views.PasswordResetView.as_view(template_name='EmailReset.html'),
+        check_honeypot(CustomPasswordResetView.as_view()),
         name='password_reset',
     ),
     path(
