@@ -53,8 +53,7 @@ class Expense(models.Model):
             Opcoes: credit, cash, transfer, debit, pix, bill.
         user: Usuario proprietario da despesa.
         name: Descricao da despesa (max 200 caracteres).
-        value: Valor monetario. Nota: FloatField pode causar erros
-               de arredondamento - recomendado migrar para DecimalField.
+        value: Valor monetario com duas casas decimais.
         date: Data da ocorrencia (nao de criacao).
         method: Metodo de pagamento (limitado a METHOD_CHOICES).
         notes: Observacoes opcionais (max 350 caracteres no template).
@@ -75,8 +74,8 @@ class Expense(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="expenses")
     name = models.CharField(max_length=200)
-    value = models.FloatField()
-    date = models.DateTimeField(default=timezone.now)
+    value = models.DecimalField(max_digits=12, decimal_places=2)
+    date = models.DateField(default=timezone.localdate)
     method = models.CharField(max_length=20, choices=METHOD_CHOICES, default="cash")
     notes = models.TextField(blank=True, null=True)
     repeat_times = models.PositiveIntegerField(default=1)
@@ -100,7 +99,7 @@ class Income(models.Model):
     Attributes:
         user: Usuario proprietario da receita.
         name: Descricao da receita (max 200 caracteres).
-        value: Valor monetario (FloatField - mesma limitacao de Expense).
+        value: Valor monetario com duas casas decimais.
         date: Data do recebimento.
         notes: Observacoes opcionais.
         repeat_times: Numero de parcelas (default 1).
@@ -111,8 +110,8 @@ class Income(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="incomes")
     name = models.CharField(max_length=200)
-    value = models.FloatField()
-    date = models.DateTimeField(default=timezone.now)
+    value = models.DecimalField(max_digits=12, decimal_places=2)
+    date = models.DateField(default=timezone.localdate)
     notes = models.TextField(blank=True, null=True)
     repeat_times = models.PositiveIntegerField(default=1)
     parent_id = models.PositiveIntegerField(null=True, blank=True)

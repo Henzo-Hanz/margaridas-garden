@@ -175,14 +175,17 @@
     // Função para formatar data
     function formatDate(dateString) {
       // Parsear como UTC explicitamente para evitar shift de fuso horário
-      const date = new Date(dateString);
+      const date = normalizeDate(dateString);
       return date.toLocaleDateString("pt-BR", { timeZone: "UTC" });
     }
 
     // Função para obter data atual no formato YYYY-MM-DD
     function getTodayDate() {
       const today = new Date();
-      return today.toISOString().split("T")[0];
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, "0");
+      const day = String(today.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
     }
 
     // ============================================================
@@ -207,6 +210,10 @@
      * Normaliza uma data para comparação usando UTC (compatível com o backend)
      */
     function normalizeDate(date) {
+      if (typeof date === "string") {
+        const [year, month, day] = date.slice(0, 10).split("-").map(Number);
+        return new Date(Date.UTC(year, month - 1, day));
+      }
       const d = new Date(date);
       return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
     }
@@ -313,8 +320,11 @@
     function getPeriodStart(period) {
       if (period === "all") return null;
       const now = new Date();
-      // Sempre começa do início do mês atual
-      return new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+      const monthMap = { "1m": 0, "3m": 2, "6m": 5, "12m": 11 };
+      const backMonths = monthMap[period];
+      if (backMonths === undefined) return null;
+      // Início = N meses atrás a partir do mês atual
+      return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - backMonths, 1));
     }
 
     /**
@@ -325,11 +335,8 @@
     function getPeriodEnd(period) {
       if (period === "all") return null;
       const now = new Date();
-      const monthMap = { "1m": 1, "3m": 3, "6m": 6, "12m": 12 };
-      const forwardMonths = monthMap[period];
-      if (forwardMonths === undefined) return null;
-      // Fim = N meses à frente a partir do mês atual
-      return new Date(Date.UTC(now.getFullYear(), now.getMonth() + forwardMonths, 1));
+      // Fim = fim do mês atual (inclusivo, mas usando comparação < end)
+      return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
     }
 
     /**
@@ -345,7 +352,7 @@
       if (!start) return items;
       const end = getPeriodEnd(period);
       return items.filter(item => {
-        const d = new Date(item.date);
+        const d = normalizeDate(item.date);
         return d >= start && (end === null || d < end);
       });
     }
@@ -521,7 +528,7 @@
       }
 
       // Expandir todas as parcelas (reais + projeções)
-      const expanded = expandInstallments(expenses);
+      const expanded = expenses;
       
       // Aplicar filtro de período da lista
       const filtered = filterByPeriod(expanded, listPeriod);
@@ -539,6 +546,7 @@
         .map(
           (exp) => {
             const isProjection = exp.is_projection;
+            const isVirtual = exp.is_virtual;
             const projectionClass = isProjection ? 'installment-projection' : '';
             const projectionBadge = isProjection ? ' <span class="projection-badge">(projeção)</span>' : '';
             
@@ -553,8 +561,8 @@
         <div class="item-controls">
           <div class="item-value">${formatCurrency(exp.value)}</div>
           <div class="item-actions">
-            ${!isProjection ? `<button class="btn-icon" onclick="editExpense(${exp.real_id})">✏️</button>` : ''}
-            ${!isProjection ? `<button class="btn-icon delete" onclick="deleteExpense(${exp.real_id})">🗑️</button>` : ''}
+            ${!isVirtual ? `<button class="btn-icon" onclick="editExpense(${exp.real_id})">✏️</button>` : ''}
+            ${!isVirtual ? `<button class="btn-icon delete" onclick="deleteExpense(${exp.real_id})">🗑️</button>` : ''}
           </div>
         </div>
       </div>
@@ -596,9 +604,10 @@
             body: JSON.stringify({
               name,
               value,
-              date: new Date(date + "T12:00:00").toISOString(),
+              date,
               method,
               notes: notes || null,
+              repeat_times: repeatTimes,
             }),
           });
           editingExpenseId = null;
@@ -610,7 +619,7 @@
             body: JSON.stringify({
               name,
               value,
-              date: new Date(date + "T12:00:00").toISOString(),
+              date,
               method,
               notes: notes || null,
               repeat_times: repeatTimes,
@@ -665,7 +674,7 @@
       }
 
       // Expandir todas as parcelas (reais + projeções)
-      const expanded = expandInstallments(incomes);
+      const expanded = incomes;
       
       // Aplicar filtro de período da lista
       const filtered = filterByPeriod(expanded, listPeriod);
@@ -683,6 +692,7 @@
         .map(
           (inc) => {
             const isProjection = inc.is_projection;
+            const isVirtual = inc.is_virtual;
             const projectionBadge = isProjection ? ' <span class="projection-badge">(projeção)</span>' : '';
             
             return `
@@ -695,8 +705,8 @@
         <div class="item-controls">
           <div class="item-value income-value">${formatCurrency(inc.value)}</div>
           <div class="item-actions">
-            ${!isProjection ? `<button class="btn-icon" onclick="editIncome(${inc.real_id})">✏️</button>` : ''}
-            ${!isProjection ? `<button class="btn-icon delete" onclick="deleteIncome(${inc.real_id})">🗑️</button>` : ''}
+            ${!isVirtual ? `<button class="btn-icon" onclick="editIncome(${inc.real_id})">✏️</button>` : ''}
+            ${!isVirtual ? `<button class="btn-icon delete" onclick="deleteIncome(${inc.real_id})">🗑️</button>` : ''}
           </div>
         </div>
       </div>
@@ -736,8 +746,9 @@
             body: JSON.stringify({
               name,
               value,
-              date: new Date(date + "T12:00:00").toISOString(),
+              date,
               notes: notes || null,
+              repeat_times: repeatTimes,
             }),
           });
           editingIncomeId = null;
@@ -749,7 +760,7 @@
             body: JSON.stringify({
               name,
               value,
-              date: new Date(date + "T12:00:00").toISOString(),
+              date,
               notes: notes || null,
               repeat_times: repeatTimes,
             }),
@@ -775,7 +786,7 @@
     }
 
     // Análises
-    function setPeriod(period) {
+    async function setPeriod(period) {
       currentPeriod = period;
 
       // Update button styles
@@ -814,7 +825,7 @@
       const monthlyLabel = document.getElementById("monthly-period-label");
       if (monthlyLabel) monthlyLabel.textContent = label;
 
-      loadAnalytics();
+      await loadAnalytics();
     }
 
     async function loadAnalytics() {
@@ -856,20 +867,43 @@
             analyticsBalanceEl.style.color = summary.balance < 0 ? "#ff6b6b" : "var(--flower-pink)";
           }
         }
-      } catch (err) {
-        console.error("Erro ao carregar resumo:", err);
-      }
 
-      await loadMethodChart();
-      await loadMonthlyChart();
+        // Carregar gráficos dentro do mesmo bloco try para que erros de
+        // autenticação (401/403 que disparam redirect) não abortem fetches
+        // subsequentes com "Failed to fetch"
+        await loadMethodChart();
+        await loadMonthlyChart();
+      } catch (err) {
+        console.error("Erro ao carregar analytics:", err);
+      }
     }
 
     function colorBalance(balance) {
-      if (balance < 0) return "#ff6b6b";
-      if (balance > 0) return "var(--flower-pink)";
-      return "#aaaaaa";
+      if (balance < 0) {
+        return "#ff6b6b"; // Vermelho pastel
+      } else if (balance > 0) {
+        return "#2ecc71"; // Verde
+      } else {
+        return "#4a4a4a"; // Cinza escuro para saldo zero
+      }
     }
-  
+
+    /**
+     * Destrói um Chart.js existente e limpa o canvas para evitar
+     * artefatos visuais ou erros de reutilização de canvas após destroy().
+     */
+    function resetCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return null;
+      const parent = canvas.parentNode;
+      const newCanvas = document.createElement("canvas");
+      newCanvas.id = canvasId;
+      newCanvas.width = canvas.width;
+      newCanvas.height = canvas.height;
+      newCanvas.style.cssText = canvas.style.cssText;
+      parent.replaceChild(newCanvas, canvas);
+      return newCanvas;
+    }
 
     async function loadMethodChart() {
       try {
@@ -885,10 +919,8 @@
           const labels = Object.keys(data).map(getMethodLabel);
           const values = Object.values(data);
 
-          const ctx = document.getElementById("methodChart");
-          if (methodChart) {
-            methodChart.destroy();
-          }
+          const ctx = resetCanvas("methodChart");
+          if (!ctx) return;
 
           // Plugin para exibir valores nas fatias
           const dataLabelsPlugin = {
@@ -1100,12 +1132,8 @@
           const incomes = months.map((m) => data[m].incomes);
           const balance = months.map((m) => data[m].balance);
 
-          const ctx = document.getElementById("monthlyChart");
-
-          if (monthlyChart) {
-            monthlyChart.destroy();
-          }
-
+          const ctx = resetCanvas("monthlyChart");
+          if (!ctx) return;
           monthlyChart = new Chart(ctx, {
             type: "bar",
             data: {
@@ -1190,7 +1218,7 @@
     }
 
     function editExpense(id) {
-      const exp = expenses.find((e) => e.id === id);
+      const exp = expenses.find((e) => e.real_id === id && !e.is_virtual);
       if (exp) {
         editingExpenseId = id;
         document.getElementById("expense-name").value = exp.name;
@@ -1206,7 +1234,7 @@
     }
 
     function editIncome(id) {
-      const inc = incomes.find((i) => i.id === id);
+      const inc = incomes.find((i) => i.real_id === id && !i.is_virtual);
       if (inc) {
         editingIncomeId = id;
         document.getElementById("income-name").value = inc.name;
@@ -1262,10 +1290,8 @@
             }
           });
 
-          const ctx = document.getElementById("patrimonyChart");
-          if (patrimonyChart) {
-            patrimonyChart.destroy();
-          }
+          const ctx = resetCanvas("patrimonyChart");
+          if (!ctx) return;
 
           // Separar dados reais e projetados para datasets distintos
           const realExpenses = expenses.map((v, i) => isProjection[i] ? null : v);
@@ -1292,7 +1318,7 @@
               labels: labels,
               datasets: [
                 {
-                  label: "Patrimônio projetado",
+                  label: "Saldo acumulado projetado",
                   data: projAccum,
                   borderCapStyle: "square",
                   backgroundColor: "#00d9ffff",

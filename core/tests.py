@@ -9,7 +9,8 @@ from django.utils import timezone
 from django.urls import reverse
 from django.contrib.auth.hashers import make_password
 import json
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from unittest.mock import patch
 from core.models import User, Expense, Income, Credential
 from core.security import encrypt_password, decrypt_password
 from core.forms import UserForm, LoginForm
@@ -700,6 +701,145 @@ class IncomesAPISecurityTest(TestCase):
             **self._auth_headers()
         )
         self.assertEqual(response.status_code, 201)
+
+
+# ==================== TESTES DE REGRESSAO - TREASURY ====================
+
+@override_settings(INTERNAL_API_KEY="test-api-key-45678")
+class TreasuryCalculationRegressionTest(TestCase):
+    """Garante consistencia de datas civis, parcelas e centavos."""
+
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="treasuryuser",
+            email="treasury@example.com",
+            password="securepass123",
+        )
+        self.client.login(username="treasuryuser", password="securepass123")
+
+    def _auth_headers(self):
+        return {"HTTP_X_API_KEY": "test-api-key-45678"}
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 27))
+    def test_today_entry_is_counted_in_summary(self, _localdate):
+        Expense.objects.create(
+            user=self.user,
+            name="Today expense",
+            value="10.00",
+            method="cash",
+            date=date(2026, 5, 27),
+        )
+
+        response = self.client.get(
+            "/api/treasury/analytics/summary?period=1m",
+            **self._auth_headers(),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertEqual(data["expenses_total"], 10.0)
+        self.assertEqual(data["balance"], -10.0)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 4, 1))
+    def test_end_of_month_installments_use_backend_calendar(self, _localdate):
+        Expense.objects.create(
+            user=self.user,
+            name="Installment",
+            value="30.00",
+            method="credit",
+            date=date(2026, 1, 31),
+            repeat_times=3,
+        )
+
+        response = self.client.get("/api/treasury/expenses", **self._auth_headers())
+
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertEqual([item["date"] for item in data], [
+            "2026-01-31",
+            "2026-02-28",
+            "2026-03-31",
+        ])
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 3, 15))
+    def test_summary_method_and_monthly_use_same_realized_window(self, _localdate):
+        Expense.objects.create(
+            user=self.user,
+            name="Card purchase",
+            value="10.00",
+            method="credit",
+            date=date(2026, 1, 31),
+            repeat_times=3,
+        )
+
+        summary = json.loads(self.client.get(
+            "/api/treasury/analytics/summary?period=3m",
+            **self._auth_headers(),
+        ).content)
+        by_method = json.loads(self.client.get(
+            "/api/treasury/analytics/by-method?period=3m",
+            **self._auth_headers(),
+        ).content)
+        monthly = json.loads(self.client.get(
+            "/api/treasury/analytics/monthly?period=3m",
+            **self._auth_headers(),
+        ).content)
+
+        monthly_expenses = sum(month["expenses"] for month in monthly.values())
+        self.assertEqual(summary["expenses_total"], 20.0)
+        self.assertEqual(by_method["credit"], summary["expenses_total"])
+        self.assertEqual(monthly_expenses, summary["expenses_total"])
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 3, 15))
+    def test_updating_repeat_times_changes_totals(self, _localdate):
+        expense = Expense.objects.create(
+            user=self.user,
+            name="Subscription",
+            value="10.00",
+            method="debit",
+            date=date(2026, 1, 1),
+            repeat_times=1,
+        )
+
+        response = self.client.put(
+            f"/api/treasury/expenses/{expense.id}",
+            data=json.dumps({"repeat_times": 3}),
+            content_type="application/json",
+            **self._auth_headers(),
+        )
+        self.assertEqual(response.status_code, 200)
+
+        summary = json.loads(self.client.get(
+            "/api/treasury/analytics/summary?period=3m",
+            **self._auth_headers(),
+        ).content)
+        self.assertEqual(summary["expenses_total"], 30.0)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 27))
+    def test_cent_values_are_not_returned_with_float_noise(self, _localdate):
+        Income.objects.create(
+            user=self.user,
+            name="Cent 1",
+            value="0.10",
+            date=date(2026, 5, 1),
+        )
+        Income.objects.create(
+            user=self.user,
+            name="Cent 2",
+            value="0.20",
+            date=date(2026, 5, 2),
+        )
+
+        response = self.client.get(
+            "/api/treasury/analytics/summary?period=1m",
+            **self._auth_headers(),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertEqual(data["incomes_total"], 0.3)
+        self.assertEqual(data["balance"], 0.3)
 
 
 # ==================== TESTES DE CRIPTOGRAFIA ====================

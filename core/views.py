@@ -37,7 +37,8 @@ from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
-from datetime import datetime, timedelta
+from datetime import date as date_cls, datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
 from django.middleware.csrf import get_token
@@ -1411,6 +1412,538 @@ def api_analytics_monthly(request):
     sorted_monthly = dict(sorted(monthly.items()))
     return JsonResponse(sorted_monthly)
 
+
+# ==================== TREASURY - NORMALIZED IMPLEMENTATION ====================
+# These definitions intentionally override the legacy treasury functions above.
+# They keep installment expansion and realized/projection rules centralized in
+# the backend so the UI only renders API data.
+
+MONEY_QUANT = Decimal("0.01")
+
+
+def _as_money(value):
+    try:
+        return Decimal(str(value or 0)).quantize(MONEY_QUANT)
+    except (InvalidOperation, ValueError):
+        return Decimal("0.00")
+
+
+def _money_to_json(value):
+    return float(_as_money(value))
+
+
+def _parse_money_value(value):
+    try:
+        amount = Decimal(str(value)).quantize(MONEY_QUANT)
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValidationError("O valor deve ser um numero.")
+    if not amount.is_finite():
+        raise ValidationError("O valor deve ser um numero.")
+    validate_positive_value(amount)
+    return amount
+
+
+def _parse_repeat_times(value):
+    try:
+        repeat_times = int(value)
+    except (TypeError, ValueError):
+        raise ValidationError("repeat_times deve ser um inteiro entre 1 e 60")
+    if repeat_times < 1 or repeat_times > 60:
+        raise ValidationError("repeat_times deve ser um inteiro entre 1 e 60")
+    return repeat_times
+
+
+def _as_local_date(value):
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date_cls):
+        return value
+    if isinstance(value, str):
+        try:
+            return date_cls.fromisoformat(value[:10])
+        except ValueError:
+            pass
+    raise ValidationError("Formato de data invalido. Use YYYY-MM-DD.")
+
+
+def _parse_treasury_date(value):
+    if value in (None, ""):
+        return timezone.localdate()
+    return _as_local_date(value)
+
+
+def _expense_parents(user):
+    return Expense.objects.filter(user=user, installment_number=1).order_by("-date", "-id")
+
+
+def _income_parents(user):
+    return Income.objects.filter(user=user, installment_number=1).order_by("-date", "-id")
+
+
+def _iter_installments(items, period_start=None, period_end=None, include_projected=True):
+    today = timezone.localdate()
+    for item in items:
+        base_date = _as_local_date(item.date)
+        repeat_times = item.repeat_times or 1
+        for index in range(repeat_times):
+            installment_date = base_date + relativedelta(months=index)
+            if period_start and installment_date < period_start:
+                continue
+            if period_end and installment_date > period_end:
+                continue
+            if not include_projected and installment_date > today:
+                continue
+            yield item, installment_date, index + 1, index > 0
+
+
+def _serialize_expense_installment(expense, installment_date, installment_number, is_virtual):
+    return {
+        "id": expense.id,
+        "real_id": expense.id,
+        "name": expense.name,
+        "value": _money_to_json(expense.value),
+        "date": installment_date.isoformat(),
+        "method": expense.method,
+        "notes": expense.notes,
+        "repeat_times": expense.repeat_times,
+        "parent_id": expense.parent_id or expense.id,
+        "installment_number": installment_number,
+        "is_projection": installment_date > timezone.localdate(),
+        "is_virtual": is_virtual,
+        "created_at": expense.created_at.isoformat(),
+    }
+
+
+def _serialize_income_installment(income, installment_date, installment_number, is_virtual):
+    return {
+        "id": income.id,
+        "real_id": income.id,
+        "name": income.name,
+        "value": _money_to_json(income.value),
+        "date": installment_date.isoformat(),
+        "notes": income.notes,
+        "repeat_times": income.repeat_times,
+        "parent_id": income.parent_id or income.id,
+        "installment_number": installment_number,
+        "is_projection": installment_date > timezone.localdate(),
+        "is_virtual": is_virtual,
+        "created_at": income.created_at.isoformat(),
+    }
+
+
+def _expanded_expenses(items, include_projected=True, period_start=None, period_end=None):
+    return [
+        _serialize_expense_installment(expense, installment_date, installment_number, is_virtual)
+        for expense, installment_date, installment_number, is_virtual in _iter_installments(
+            items,
+            period_start=period_start,
+            period_end=period_end,
+            include_projected=include_projected,
+        )
+    ]
+
+
+def _expanded_incomes(items, include_projected=True, period_start=None, period_end=None):
+    return [
+        _serialize_income_installment(income, installment_date, installment_number, is_virtual)
+        for income, installment_date, installment_number, is_virtual in _iter_installments(
+            items,
+            period_start=period_start,
+            period_end=period_end,
+            include_projected=include_projected,
+        )
+    ]
+
+
+def _sum_installments(items, period_start, period_end):
+    total = Decimal("0.00")
+    for item, _installment_date, _number, _is_virtual in _iter_installments(
+        items,
+        period_start=period_start,
+        period_end=period_end,
+        include_projected=False,
+    ):
+        total += _as_money(item.value)
+    return total.quantize(MONEY_QUANT)
+
+
+def _count_installments_in_period(start_date, repeat_times, period_start, period_end):
+    seed = type(
+        "InstallmentSeed",
+        (),
+        {
+            "date": _as_local_date(start_date),
+            "repeat_times": repeat_times,
+            "value": Decimal("0.00"),
+        },
+    )()
+    return sum(
+        1
+        for _item, _installment_date, _number, _is_virtual in _iter_installments(
+            [seed],
+            period_start=_as_local_date(period_start),
+            period_end=_as_local_date(period_end),
+            include_projected=True,
+        )
+    )
+
+
+def _calculate_recurring_total(item, period_start, period_end):
+    return _sum_installments([item], _as_local_date(period_start), _as_local_date(period_end))
+
+
+def _get_period_months(period: str) -> int:
+    return {
+        "1m": 1,
+        "3m": 3,
+        "6m": 6,
+        "12m": 12,
+    }.get(period, 6)
+
+
+def _get_period_start(period: str):
+    today = timezone.localdate()
+    current_month_start = today.replace(day=1)
+    return current_month_start - relativedelta(months=_get_period_months(period) - 1)
+
+
+def _get_period_end(_period: str):
+    return timezone.localdate()
+
+
+def _empty_months(period):
+    period_months = _get_period_months(period)
+    period_start = _get_period_start(period)
+    return {
+        (period_start + relativedelta(months=i)).strftime("%Y-%m"): {
+            "expenses": Decimal("0.00"),
+            "incomes": Decimal("0.00"),
+            "balance": Decimal("0.00"),
+        }
+        for i in range(period_months)
+    }
+
+
+def _monthly_totals(expenses, incomes, period, period_start=None, period_end=None):
+    monthly = _empty_months(period)
+    start = period_start or _get_period_start(period)
+    end = period_end or _get_period_end(period)
+
+    for expense, installment_date, _number, _is_virtual in _iter_installments(
+        expenses,
+        period_start=start,
+        period_end=end,
+        include_projected=False,
+    ):
+        month_key = installment_date.strftime("%Y-%m")
+        if month_key in monthly:
+            monthly[month_key]["expenses"] += _as_money(expense.value)
+
+    for income, installment_date, _number, _is_virtual in _iter_installments(
+        incomes,
+        period_start=start,
+        period_end=end,
+        include_projected=False,
+    ):
+        month_key = installment_date.strftime("%Y-%m")
+        if month_key in monthly:
+            monthly[month_key]["incomes"] += _as_money(income.value)
+
+    for month_data in monthly.values():
+        month_data["balance"] = month_data["incomes"] - month_data["expenses"]
+
+    return monthly
+
+
+def _json_monthly(monthly):
+    return {
+        month: {
+            "expenses": _money_to_json(values["expenses"]),
+            "incomes": _money_to_json(values["incomes"]),
+            "balance": _money_to_json(values["balance"]),
+        }
+        for month, values in sorted(monthly.items())
+    }
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='list_expenses')
+def api_list_expenses(request):
+    return JsonResponse(_expanded_expenses(_expense_parents(request.user), include_projected=True), safe=False)
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_expense')
+def api_create_expense(request):
+    data = parse_json_body_safe(request)
+    if not data:
+        return JsonResponse({"detail": "Dados invalidos"}, status=400)
+
+    name = data.get("name")
+    notes = data.get("notes", "")
+    method = data.get("method", "credit")
+
+    try:
+        value = _parse_money_value(data.get("value"))
+        repeat_times = _parse_repeat_times(data.get("repeat_times", 1))
+        parsed_date = _parse_treasury_date(data.get("date"))
+        validate_expense_income_name(name)
+        validate_notes_length(notes, 350)
+        if method not in dict(Expense.METHOD_CHOICES):
+            raise ValidationError("Metodo de pagamento invalido.")
+    except ValidationError as e:
+        return JsonResponse({"detail": str(e)}, status=400)
+
+    expense = Expense.objects.create(
+        user=request.user,
+        name=name,
+        value=value,
+        date=parsed_date,
+        method=method,
+        notes=notes,
+        repeat_times=repeat_times,
+        parent_id=None,
+        installment_number=1,
+    )
+    expense.parent_id = expense.id
+    expense.save(update_fields=["parent_id"])
+
+    return JsonResponse(_serialize_expense_installment(expense, expense.date, 1, False), status=201)
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_expense')
+def api_update_expense(request, expense_id):
+    data = parse_json_body_safe(request)
+    if not data:
+        return JsonResponse({"detail": "Dados invalidos"}, status=400)
+
+    try:
+        expense = Expense.objects.get(id=expense_id, user=request.user, installment_number=1)
+    except Expense.DoesNotExist:
+        return JsonResponse({"detail": "Despesa nao encontrada"}, status=404)
+
+    try:
+        if "name" in data and data["name"] is not None:
+            validate_expense_income_name(data["name"])
+            expense.name = data["name"]
+        if "value" in data and data["value"] is not None:
+            expense.value = _parse_money_value(data["value"])
+        if "date" in data and data["date"] is not None:
+            expense.date = _parse_treasury_date(data["date"])
+        if "method" in data and data["method"] is not None:
+            if data["method"] not in dict(Expense.METHOD_CHOICES):
+                raise ValidationError("Metodo de pagamento invalido.")
+            expense.method = data["method"]
+        if "notes" in data:
+            validate_notes_length(data["notes"], 350)
+            expense.notes = data["notes"]
+        if "repeat_times" in data and data["repeat_times"] is not None:
+            expense.repeat_times = _parse_repeat_times(data["repeat_times"])
+    except ValidationError as e:
+        return JsonResponse({"detail": str(e)}, status=400)
+
+    if not expense.parent_id:
+        expense.parent_id = expense.id
+    expense.save()
+
+    return JsonResponse(_serialize_expense_installment(expense, expense.date, 1, False))
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_expense')
+def api_delete_expense(request, expense_id):
+    try:
+        expense = Expense.objects.get(id=expense_id, user=request.user, installment_number=1)
+    except Expense.DoesNotExist:
+        return JsonResponse({"detail": "Despesa nao encontrada"}, status=404)
+
+    expense.delete()
+    return JsonResponse({"message": "Despesa deletada com sucesso"})
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='expenses')
+def api_expenses_router(request, expense_id=None):
+    if expense_id is None:
+        if request.method == "GET":
+            return api_list_expenses(request)
+        if request.method == "POST":
+            return api_create_expense(request)
+        return JsonResponse({"detail": "Metodo nao permitido"}, status=405)
+
+    if request.method == "GET":
+        try:
+            expense = Expense.objects.get(id=expense_id, user=request.user, installment_number=1)
+        except Expense.DoesNotExist:
+            return JsonResponse({"detail": "Despesa nao encontrada"}, status=404)
+        return JsonResponse(_serialize_expense_installment(expense, expense.date, 1, False))
+    if request.method == "PUT":
+        return api_update_expense(request, expense_id)
+    if request.method == "DELETE":
+        return api_delete_expense(request, expense_id)
+    return JsonResponse({"detail": "Metodo nao permitido"}, status=405)
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='list_incomes')
+def api_list_incomes(request):
+    return JsonResponse(_expanded_incomes(_income_parents(request.user), include_projected=True), safe=False)
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_income')
+def api_create_income(request):
+    data = parse_json_body_safe(request)
+    if not data:
+        return JsonResponse({"detail": "Dados invalidos"}, status=400)
+
+    name = data.get("name")
+    notes = data.get("notes", "")
+
+    try:
+        value = _parse_money_value(data.get("value"))
+        repeat_times = _parse_repeat_times(data.get("repeat_times", 1))
+        parsed_date = _parse_treasury_date(data.get("date"))
+        validate_expense_income_name(name)
+        validate_notes_length(notes, 200)
+    except ValidationError as e:
+        return JsonResponse({"detail": str(e)}, status=400)
+
+    income = Income.objects.create(
+        user=request.user,
+        name=name,
+        value=value,
+        date=parsed_date,
+        notes=notes,
+        repeat_times=repeat_times,
+        parent_id=None,
+        installment_number=1,
+    )
+    income.parent_id = income.id
+    income.save(update_fields=["parent_id"])
+
+    return JsonResponse(_serialize_income_installment(income, income.date, 1, False), status=201)
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_income')
+def api_update_income(request, income_id):
+    data = parse_json_body_safe(request)
+    if not data:
+        return JsonResponse({"detail": "Dados invalidos"}, status=400)
+
+    try:
+        income = Income.objects.get(id=income_id, user=request.user, installment_number=1)
+    except Income.DoesNotExist:
+        return JsonResponse({"detail": "Receita nao encontrada"}, status=404)
+
+    try:
+        if "name" in data and data["name"] is not None:
+            validate_expense_income_name(data["name"])
+            income.name = data["name"]
+        if "value" in data and data["value"] is not None:
+            income.value = _parse_money_value(data["value"])
+        if "date" in data and data["date"] is not None:
+            income.date = _parse_treasury_date(data["date"])
+        if "notes" in data:
+            validate_notes_length(data["notes"], 200)
+            income.notes = data["notes"]
+        if "repeat_times" in data and data["repeat_times"] is not None:
+            income.repeat_times = _parse_repeat_times(data["repeat_times"])
+    except ValidationError as e:
+        return JsonResponse({"detail": str(e)}, status=400)
+
+    if not income.parent_id:
+        income.parent_id = income.id
+    income.save()
+
+    return JsonResponse(_serialize_income_installment(income, income.date, 1, False))
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='write_income')
+def api_delete_income(request, income_id):
+    try:
+        income = Income.objects.get(id=income_id, user=request.user, installment_number=1)
+    except Income.DoesNotExist:
+        return JsonResponse({"detail": "Receita nao encontrada"}, status=404)
+
+    income.delete()
+    return JsonResponse({"message": "Receita deletada com sucesso"})
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='incomes')
+def api_incomes_router(request, income_id=None):
+    if income_id is None:
+        if request.method == "GET":
+            return api_list_incomes(request)
+        if request.method == "POST":
+            return api_create_income(request)
+        return JsonResponse({"detail": "Metodo nao permitido"}, status=405)
+
+    if request.method == "GET":
+        try:
+            income = Income.objects.get(id=income_id, user=request.user, installment_number=1)
+        except Income.DoesNotExist:
+            return JsonResponse({"detail": "Receita nao encontrada"}, status=404)
+        return JsonResponse(_serialize_income_installment(income, income.date, 1, False))
+    if request.method == "PUT":
+        return api_update_income(request, income_id)
+    if request.method == "DELETE":
+        return api_delete_income(request, income_id)
+    return JsonResponse({"detail": "Metodo nao permitido"}, status=405)
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics')
+def api_analytics_summary(request):
+    period = request.GET.get("period", "6m")
+    period_start = _get_period_start(period)
+    period_end = _get_period_end(period)
+
+    expenses_total = _sum_installments(_expense_parents(request.user), period_start, period_end)
+    incomes_total = _sum_installments(_income_parents(request.user), period_start, period_end)
+    balance = incomes_total - expenses_total
+
+    return JsonResponse(
+        {
+            "period": period,
+            "expenses_total": _money_to_json(expenses_total),
+            "incomes_total": _money_to_json(incomes_total),
+            "balance": _money_to_json(balance),
+        }
+    )
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics')
+def api_analytics_by_method(request):
+    period = request.GET.get("period", "6m")
+    period_start = _get_period_start(period)
+    period_end = _get_period_end(period)
+
+    by_method = {}
+    for expense, _installment_date, _number, _is_virtual in _iter_installments(
+        _expense_parents(request.user),
+        period_start=period_start,
+        period_end=period_end,
+        include_projected=False,
+    ):
+        by_method.setdefault(expense.method, Decimal("0.00"))
+        by_method[expense.method] += _as_money(expense.value)
+
+    return JsonResponse({method: _money_to_json(total) for method, total in by_method.items()})
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics')
+def api_analytics_monthly(request):
+    period = request.GET.get("period", "12m")
+    monthly = _monthly_totals(_expense_parents(request.user), _income_parents(request.user), period)
+    return JsonResponse(_json_monthly(monthly))
+
 @api_csrf_or_token_auth
 @api_rate_limit(action='analytics_download')
 def api_analytics_download(request):
@@ -1476,104 +2009,66 @@ def api_analytics_download(request):
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
     
-    
+
 @api_csrf_or_token_auth
 @api_rate_limit(action='analytics')
 def api_analytics_patrimony(request):
-    """Projecao patrimonial de 12 meses a partir do mes atual.
+    """Projecao de saldo acumulado de 12 meses a partir do mes atual."""
+    today = timezone.localdate()
+    current_month_start = today.replace(day=1)
+    all_expenses = list(_expense_parents(request.user))
+    all_incomes = list(_income_parents(request.user))
 
-    Para meses passados/atuais: usa dados reais do banco.
-    Para meses futuros: projeta baseado na media dos ultimos 6 meses.
+    recent_start = current_month_start - relativedelta(months=6)
+    recent_end = current_month_start - relativedelta(days=1)
+    total_recent_expenses = _sum_installments(all_expenses, recent_start, recent_end)
+    total_recent_incomes = _sum_installments(all_incomes, recent_start, recent_end)
 
-    A projecao calcula:
-        - Media mensal de despesas e receitas dos ultimos 6 meses
-        - Saldo liquido mensal projetado
-        - Saldo acumulado ao longo dos 12 meses
+    avg_monthly_expenses = (total_recent_expenses / Decimal("6")).quantize(MONEY_QUANT)
+    avg_monthly_incomes = (total_recent_incomes / Decimal("6")).quantize(MONEY_QUANT)
+    monthly_net_balance = (avg_monthly_incomes - avg_monthly_expenses).quantize(MONEY_QUANT)
 
-    Returns:
-        JsonResponse: Dict contendo:
-            - "months": Dict de 12 meses com dados reais e projecoes.
-            - "statistics": Metricas consolidadas (medias, saldo, projecao).
-
-    Note:
-        Realiza N+1 queries (uma por mes para dados reais).
-        Otimizacao futura: usar agregacao por mes com annotate().
-    """
-
-    now = timezone.now()
-    current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-    # Buscar todos os dados do usuário (filtrados por installment_number=1 para cálculo recorrente adequado)
-    all_expenses = list(Expense.objects.filter(user=request.user, installment_number=1))
-    all_incomes = list(Income.objects.filter(user=request.user, installment_number=1))
-
-    # Calcular médias mensais globais para projeção
-    # Usar últimos 6 meses de dados reais para média
-    six_months_ago = current_month_start - relativedelta(months=6)
-    average_period_end = current_month_start - relativedelta(days=1)
-
-    total_recent_expenses = sum(_calculate_recurring_total(e, six_months_ago, average_period_end) for e in all_expenses)
-    total_recent_incomes = sum(_calculate_recurring_total(i, six_months_ago, average_period_end) for i in all_incomes)
-
-    avg_monthly_expenses = total_recent_expenses / 6
-    avg_monthly_incomes = total_recent_incomes / 6
-    monthly_net_balance = avg_monthly_incomes - avg_monthly_expenses
-
-    # Gerar 12 meses a partir do mês atual
     months_data = {}
-    accumulated_balance = 0
+    accumulated_balance = Decimal("0.00")
+    current_accumulated_balance = Decimal("0.00")
 
     for i in range(12):
         target_date = current_month_start + relativedelta(months=i)
         month_key = target_date.strftime("%Y-%m")
 
-        # Verificar se o mês é passado/atual (tem dados reais) ou futuro (projeção)
-        is_current_or_past = target_date <= now
-
-        if is_current_or_past:
-            # Dados reais
-            month_start = target_date
-            month_end = target_date + relativedelta(months=1)
-
-            month_expenses = sum(
-                _calculate_recurring_total(e, month_start, month_end - relativedelta(days=1))
-                for e in all_expenses
-            )
-            month_incomes = sum(
-                _calculate_recurring_total(inc, month_start, month_end - relativedelta(days=1))
-                for inc in all_incomes
-            )
+        if i == 0:
+            month_expenses = _sum_installments(all_expenses, target_date, today)
+            month_incomes = _sum_installments(all_incomes, target_date, today)
             month_balance = month_incomes - month_expenses
             accumulated_balance += month_balance
+            current_accumulated_balance = accumulated_balance
 
             months_data[month_key] = {
-                "expenses": month_expenses,
-                "incomes": month_incomes,
-                "balance": month_balance,
-                "accumulated_balance": accumulated_balance,
+                "expenses": _money_to_json(month_expenses),
+                "incomes": _money_to_json(month_incomes),
+                "balance": _money_to_json(month_balance),
+                "accumulated_balance": _money_to_json(accumulated_balance),
                 "is_projection": False,
             }
         else:
-            # Projeção futura baseada nas médias
             accumulated_balance += monthly_net_balance
-
             months_data[month_key] = {
-                "expenses": round(avg_monthly_expenses, 2),
-                "incomes": round(avg_monthly_incomes, 2),
-                "balance": round(monthly_net_balance, 2),
-                "accumulated_balance": round(accumulated_balance, 2),
+                "expenses": _money_to_json(avg_monthly_expenses),
+                "incomes": _money_to_json(avg_monthly_incomes),
+                "balance": _money_to_json(monthly_net_balance),
+                "accumulated_balance": _money_to_json(accumulated_balance),
                 "is_projection": True,
             }
 
     return JsonResponse({
         "months": months_data,
         "statistics": {
-            "avg_monthly_expenses": round(avg_monthly_expenses, 2),
-            "avg_monthly_incomes": round(avg_monthly_incomes, 2),
-            "monthly_net_balance": round(monthly_net_balance, 2),
-            "current_accumulated_balance": round(accumulated_balance, 2),
+            "avg_monthly_expenses": _money_to_json(avg_monthly_expenses),
+            "avg_monthly_incomes": _money_to_json(avg_monthly_incomes),
+            "monthly_net_balance": _money_to_json(monthly_net_balance),
+            "current_accumulated_balance": _money_to_json(current_accumulated_balance),
             "will_be_positive": monthly_net_balance > 0,
-            "note": "Projeção baseada na média dos últimos 6 meses"
+            "note": "Projecao baseada na media dos ultimos 6 meses",
         }
     })
     

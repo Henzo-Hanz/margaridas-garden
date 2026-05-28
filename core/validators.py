@@ -11,18 +11,19 @@ estao definidas mas nao sao utilizadas atualmente no codigo.
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from dateutil.relativedelta import relativedelta
+from decimal import Decimal
 
 
 def validate_positive_value(value):
     """Valida que um valor numerico e positivo (> 0).
 
     Args:
-        value: Valor a ser validado (int ou float).
+        value: Valor a ser validado (int, float ou Decimal).
 
     Raises:
         ValidationError: Se o valor nao for numerico ou for <= 0.
     """
-    if not isinstance(value, (int, float)):
+    if not isinstance(value, (int, float, Decimal)):
         raise ValidationError('O valor deve ser um número.')
     if value <= 0:
         raise ValidationError('O valor deve ser positivo.')
