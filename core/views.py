@@ -2101,7 +2101,19 @@ class CustomPasswordResetView(PasswordResetView):
         return super().form_valid(form)
 
 
-# A classe duplicate email_existence_assert foi removida. Usa-se apenas CustomPasswordResetView.
+def meu_perfil(request):
+    """View para exibir o perfil do usuario.
+
+    Renderiza a pagina 'meu_perfil.html' com os dados do usuario logado.
+
+    Args:
+        request: HttpRequest do Django.
+
+    Returns:
+        HttpResponse: Renderizacao de 'meu_perfil.html' com contexto do usuario.
+    """
+    return render(request, "meu_perfil.html", {"user": request.user})
+
 
 
 admin_site = AdminSite(name='honeypoted_admin')

@@ -80,7 +80,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'social_django.middleware.SocialAuthExceptionMiddleware',
-    'utils.midlewares.ErrorNotificationMiddleware',
+    #'utils.midlewares.ErrorNotificationMiddleware',
 ]
 
 # =============================================================================
@@ -218,6 +218,13 @@ EMAIL_ADMIN = env.str('EMAIL_ADMIN')
 SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = env.str('SOCIAL_AUTH_GOOGLE_OAUTH2_KEY')
 SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = env.str('SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET')
 
+# Google OAuth2 (google-oauth2) escope definitions
+SOCIAL_AUTH_GOOGLE_OAUTH2_IGNORE_DEFAULT_SCOPE = True
+SOCIAL_AUTH_GOOGLE_OAUTH2_SCOPE = [
+    'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/userinfo.profile'
+]
+
 SOCIAL_AUTH_STEAM_KEY = env.str('SOCIAL_AUTH_STEAM_KEY')
 SOCIAL_AUTH_STEAM_EXTRA_DATA = ['player']
 
@@ -230,7 +237,18 @@ SOCIAL_AUTH_DISCORD_SECRET = env.str('SOCIAL_AUTH_DISCORD_SECRET')
 SOCIAL_AUTH_DISCORD_OAUTH2_SCOPE = ['identify', 'email', 'openid']
 
 
-
+SOCIAL_AUTH_PIPELINE = (
+    'social_core.pipeline.social_auth.social_details',
+    'social_core.pipeline.social_auth.social_uid',
+    'social_core.pipeline.social_auth.auth_allowed',
+    'social_core.pipeline.social_auth.social_user',
+    'social_core.pipeline.user.get_username',
+    'social_core.pipeline.user.create_user',
+    'social_core.pipeline.social_auth.associate_user',
+    'social_core.pipeline.social_auth.load_extra_data',
+    'social_core.pipeline.user.user_details',
+    'utils.pipeline_pfp.save_discord_avatar_url',  # ← seu step customizado
+) 
 
 # =============================================================================
 # WARNINGS / FILTROS

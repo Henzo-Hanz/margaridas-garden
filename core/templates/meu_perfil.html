@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}
+Meu Perfil - Margarida's Garden
+{% endblock %}
+
+{% block content %}
+
+<div class="treasury-container">
+<button class="btn-back profile-back" onclick="window.location.href = '/index/'">← Voltar</button>
+<div class="meu-perfil-container">
+    <h1>Meu Perfil</h1>
+    <div class="profile-info">
+    {% if user.social_auth.exists %}
+        {% with social=user.social_auth.first %}
+        {% if social.extra_data.avatar_url %}
+        <img src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+    {% else %}
+        <div class="profile-menu-avatar" aria-hidden="true">
+            {{ user.username|default:"MG"|slice:":2"|upper }}
+        </div>
+    {% endif %}
+  {% endwith %}
+{% endif %}
+    <h2><strong>Nome:</strong> {{ user.username }} </h2>
+    <h2><strong>Email:</strong> {{ user.email }}</h2>
+    </div>
+    
+    <div class="actions">
+        <a href="/editar_perfil/" class="btn-edit">Editar meu perfil</a>
+        <a href="/mudar_senha/" class="btn-change-password">Mudar Senha</a>
+    </div> 
+    
+</div>
+</div>
+
+{% endblock %}

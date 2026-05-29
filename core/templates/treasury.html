@@ -22,9 +22,9 @@
           aria-expanded="false"
           aria-controls="profile-menu"
         >
-        {% if user_photo %}
+        {% if user.photo %}
           <div class="profile-menu-avatar" aria-hidden="true">
-              {{ user.username|default:"MG"|slice:":2"|upper }}
+              <img src="{{ user.photo.url }}" alt="Foto de perfil de {{ user.username }}" class="profile-photo-img"/>
             </div>
         {% else %}
           <div class="profile-menu-avatar" aria-hidden="true">
@@ -43,7 +43,7 @@
             </div>
           </div>
           <div class="profile-menu-section">
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/profile/'">
+            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/meu_perfil/'">
               Meu perfil
             </div>
             <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/dashboard/'">
@@ -343,6 +343,84 @@
                 "
               >
                 Últimos 12 meses
+              </button>
+            </div>
+
+            <!-- Separador e Seção de Projeções Futuras -->
+            <hr class="future-separator" />
+
+            <h3 style="color: var(--text-dark); margin-top: 1rem; margin-bottom: 1rem">
+              Projeções Futuras
+            </h3>
+            <div class="future-cards" id="future-cards-container">
+              <div class="future-card expenses-future" id="future-expenses-card">
+                <h4>Despesas Futuras</h4>
+                <div class="value" id="future-expenses-total">R$ 0,00</div>
+              </div>
+              <div class="future-card incomes-future" id="future-incomes-card">
+                <h4>Receitas Futuras</h4>
+                <div class="value" id="future-incomes-total">R$ 0,00</div>
+              </div>
+              <div class="future-card balance-future" id="future-balance-card">
+                <h4>Balanço Futuro</h4>
+                <div class="value" id="future-balance-total">R$ 0,00</div>
+              </div>
+            </div>
+
+            <div class="period-selector-grid future" style="margin-top: 1.5rem">
+              <button
+                class="tab-btn future-btn"
+                onclick="setFuturePeriod('1m')"
+                id="btn-future-1m"
+                style="
+                  background: #f0f0f0;
+                  color: var(--text-dark);
+                  border: 2px solid #ddd;
+                  padding: 0.5rem 1rem;
+                "
+              >
+                Próximo 1 mês
+              </button>
+              <button
+                class="tab-btn future-btn"
+                onclick="setFuturePeriod('3m')"
+                id="btn-future-3m"
+                style="
+                  background: #f0f0f0;
+                  color: var(--text-dark);
+                  border: 2px solid #ddd;
+                  padding: 0.5rem 1rem;
+                "
+              >
+                Próximos 3 meses
+              </button>
+              <button
+                class="tab-btn future-btn"
+                onclick="setFuturePeriod('6m')"
+                id="btn-future-6m"
+                style="
+                  background: #f0f0f0;
+                  color: var(--text-dark);
+                  border: 2px solid #ddd;
+                  padding: 0.5rem 1rem;
+                  border-color: var(--flower-purple) !important;
+                  background: #f3e5f5 !important;
+                "
+              >
+                Próximos 6 meses
+              </button>
+              <button
+                class="tab-btn future-btn"
+                onclick="setFuturePeriod('12m')"
+                id="btn-future-12m"
+                style="
+                  background: #f0f0f0;
+                  color: var(--text-dark);
+                  border: 2px solid #ddd;
+                  padding: 0.5rem 1rem;
+                "
+              >
+                Próximos 12 meses
               </button>
             </div>
           </div>

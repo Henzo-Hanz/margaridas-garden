@@ -1859,6 +1859,145 @@ button, input[type="button"], input[type="submit"] {
 .info_chart:hover {
   background-color: #e0e0e0;
 }
+/* ==================== SHARED UTILITIES ==================== */
+
+
+
+.hidden {
+
+  display: none !important;
+
+}
+
+
+
+.btn-back {
+
+  padding: 0.5rem 1rem;
+
+  background: transparent;
+
+  border: 1px solid var(--grass-green);
+
+  color: var(--grass-green);
+
+  border-radius: 6px;
+
+  cursor: pointer;
+
+  font-weight: 600;
+
+  transition: all 0.3s ease;
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 0.35rem;
+
+  min-height: 44px;
+
+  white-space: nowrap;
+
+}
+
+
+
+.btn-back:hover {
+
+  background: var(--grass-green);
+
+  color: white;
+
+}
+
+
+
+.modal-actions {
+
+  display: flex;
+
+  gap: 0.5rem;
+
+  margin-top: 1.5rem;
+
+  justify-content: flex-end;
+
+}
+
+
+
+/* Parcelas projetadas (visuais) — geradas dinamicamente para o futuro */
+
+.installment-projection {
+
+  opacity: 0.65;
+
+  background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(245,245,245,0.6)) !important;
+
+  border-left-color: #ccc !important;
+
+  border-style: dashed;
+
+}
+
+
+
+.installment-projection h4,
+
+.installment-projection .projection-badge {
+
+  color: #999;
+
+}
+
+
+
+.installment-projection .item-value {
+
+  color: #999;
+
+}
+
+
+
+.installment-projection .income-value {
+
+  color: #999;
+
+}
+
+
+
+/* Estilo do badge de projeção */
+
+.projection-badge {
+
+  display: inline-block;
+
+  background: #f0f0f0;
+
+  color: #999;
+
+  font-size: 0.75rem;
+
+  font-weight: 600;
+
+  padding: 0.2rem 0.6rem;
+
+  border-radius: 999px;
+
+  margin-left: 0.5rem;
+
+  vertical-align: middle;
+
+  border: 1px dashed #bbb;
+
+}
+
+
 
 /* ==================== ERRORS (403, 404, 500) — FIRST APPEARANCE ==================== */
 
@@ -1883,6 +2022,33 @@ button, input[type="button"], input[type="submit"] {
   font-weight: 600;
   transition: color 0.2s ease;
 }
+
+/* ==================== Meu perfil ==================== */
+    .meu-perfil-container{
+    text-align: center;
+    align-items: center;
+    gap: clamp(0.75rem, 2vw, 1.5rem);
+    max-width: 1200px;
+    position: relative;
+    margin: 2rem auto 0;
+    background: white;
+    padding: 1rem 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .meu-perfil-container .profile-menu-avatar {
+    width: auto;
+    height: auto;
+    max-height: 15rem;
+    max-width: 15rem;
+    margin: 2rem auto;
+    font-size: 6.5rem;
+    padding: 2.5rem 3rem;
+      
+    }
+
+
 
 /* ==================== SHARED UTILITIES ==================== */
 
@@ -2260,4 +2426,103 @@ button, input[type="button"], input[type="submit"] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* ==================== PROJEÇÕES FUTURAS ==================== */
+
+/* Separador estilizado entre períodos de análise e projeções futuras */
+.future-separator {
+  border: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--flower-lavender), transparent);
+  margin: 2rem 0 1.5rem;
+  opacity: 0.6;
+}
+
+/* Container dos cards de projeções futuras */
+.future-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Cards de projeções futuras */
+.future-card {
+  background: linear-gradient(135deg, var(--sky-light) 0%, #fff3e0 100%);
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px var(--shadow);
+  border-left: 4px solid var(--flower-lavender);
+  min-width: 0;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.future-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px var(--shadow);
+}
+
+.future-card h4 {
+  color: var(--text-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.future-card .value {
+  font-size: clamp(1.45rem, 5vw, 1.8rem);
+  font-weight: 700;
+  color: var(--flower-lavender);
+  overflow-wrap: anywhere;
+}
+
+.future-card.incomes-future {
+  border-left-color: var(--flower-yellow);
+}
+
+.future-card.incomes-future .value {
+  color: var(--flower-yellow);
+}
+
+.future-card.balance-future {
+  border-left-color: var(--flower-pink);
+}
+
+.future-card.balance-future .value {
+  color: var(--flower-pink);
+}
+
+/* Grid de botões de projeções futuras */
+.period-selector-grid.future {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+}
+
+/* Estilo dos botões de projeções futuras */
+.future-btn {
+  background: #f0f0f0;
+  color: var(--text-dark);
+  border: 2px solid #ddd;
+  padding: 0.5rem 1rem;
+  width: 100%;
+  text-align: center;
+}
+
+/* Estado ativo dos botões futuros */
+.future-btn.active {
+  background: #f3e5f5;
+  border-color: var(--flower-purple);
+  color: var(--flower-purple);
+}
+
+.future-btn:hover {
+  background: #e8e0eb;
+  border-color: var(--flower-lavender);
 }

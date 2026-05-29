@@ -159,56 +159,129 @@
     let monthlyChart = null;
     let patrimonyChart = null;
     let currentPeriod = "12m"; // Default period for analytics
-    let listPeriod = "all"; // Default period for list views (expenses/incomes)
+    let futurePeriod = "6m"; // Default period for future projections
+
+    // ============================================================
+    // PROJEÇÕES FUTURAS - Cálculo de valores futuros
+    // ============================================================
+
+    /**
+     * Retorna a data de início do período futuro (1º dia do próximo mês)
+     */
+    function getFuturePeriodStart() {
+      const now = new Date();
+      return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    }
+
+    /**
+     * Retorna a data de fim do período futuro com base no período selecionado
+     * @param {string} period - "1m", "3m", "6m", "12m"
+     */
+    function getFuturePeriodEnd(period) {
+      const monthMap = { "1m": 1, "3m": 3, "6m": 6, "12m": 12 };
+      const months = monthMap[period] || 6;
+      const start = getFuturePeriodStart();
+      return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, 0));
+    }
+
+    /**
+     * Calcula os totais de despesas e receitas futuras (projeções) para o período selecionado.
+     * @returns {Object} { expenses: number, incomes: number, balance: number }
+     */
+    function calculateFutureTotals() {
+      const start = getFuturePeriodStart();
+      const end = getFuturePeriodEnd(futurePeriod);
+      let totalExpenses = 0;
+      let totalIncomes = 0;
+
+      // Processar despesas - gerar parcelas e filtrar pelo período futuro
+      for (const expense of expenses) {
+        if ((expense.repeat_times || 1) > 1) {
+          const installments = generateInstallments(expense);
+          for (const inst of installments) {
+            const instDate = normalizeDate(inst.date);
+            if (instDate >= start && instDate <= end && inst.installment_number > 1) {
+              totalExpenses += parseFloat(expense.value);
+            }
+          }
+        }
+      }
+
+      // Processar receitas - gerar parcelas e filtrar pelo período futuro
+      for (const income of incomes) {
+        if ((income.repeat_times || 1) > 1) {
+          const installments = generateInstallments(income);
+          for (const inst of installments) {
+            const instDate = normalizeDate(inst.date);
+            if (instDate >= start && instDate <= end && inst.installment_number > 1) {
+              totalIncomes += parseFloat(income.value);
+            }
+          }
+        }
+      }
+
+      return {
+        expenses: totalExpenses,
+        incomes: totalIncomes,
+        balance: totalIncomes - totalExpenses,
+      };
+    }
+
+    /**
+     * Atualiza o estado visual dos botões de período futuro
+     */
+    function updateFutureButtonStyles() {
+      const buttonIds = ["btn-future-1m", "btn-future-3m", "btn-future-6m", "btn-future-12m"];
+      buttonIds.forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const btnPeriod = id.replace("btn-future-", "");
+        if (btnPeriod === futurePeriod) {
+          btn.style.background = "#f3e5f5";
+          btn.style.borderColor = "var(--flower-purple)";
+          btn.style.color = "var(--flower-purple)";
+        } else {
+          btn.style.background = "#f0f0f0";
+          btn.style.borderColor = "#ddd";
+          btn.style.color = "var(--text-dark)";
+        }
+      });
+    }
+
+    /**
+     * Atualiza os cards de projeções futuras com os cálculos do período
+     */
+    function renderFutureCards() {
+      const totals = calculateFutureTotals();
+
+      const expensesEl = document.getElementById("future-expenses-total");
+      const incomesEl = document.getElementById("future-incomes-total");
+      const balanceEl = document.getElementById("future-balance-total");
+
+      if (expensesEl) expensesEl.textContent = formatCurrency(totals.expenses);
+      if (incomesEl) incomesEl.textContent = formatCurrency(totals.incomes);
+      if (balanceEl) {
+        balanceEl.textContent = formatCurrency(totals.balance);
+        balanceEl.style.color = totals.balance < 0 ? "#ff6b6b" : "var(--flower-pink)";
+      }
+
+      updateFutureButtonStyles();
+    }
+
+    /**
+     * Define o período de análise de projeções futuras e atualiza a UI
+     * @param {string} period - "1m", "3m", "6m", "12m"
+     */
+    function setFuturePeriod(period) {
+      futurePeriod = period;
+      renderFutureCards();
+    }
+    // Fechar dropdowns ao clicar fora
     let editingExpenseId = null;
     let editingIncomeId = null;
     let balance_colors = "";
 
-    // Função para formatar moeda
-    function formatCurrency(value) {
-      return new Intl.NumberFormat("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-      }).format(value);
-    }
-
-    // Função para formatar data
-    function formatDate(dateString) {
-      // Parsear como UTC explicitamente para evitar shift de fuso horário
-      const date = normalizeDate(dateString);
-      return date.toLocaleDateString("pt-BR", { timeZone: "UTC" });
-    }
-
-    // Função para obter data atual no formato YYYY-MM-DD
-    function getTodayDate() {
-      const today = new Date();
-      const year = today.getFullYear();
-      const month = String(today.getMonth() + 1).padStart(2, "0");
-      const day = String(today.getDate()).padStart(2, "0");
-      return `${year}-${month}-${day}`;
-    }
-
-    // ============================================================
-    // SISTEMA DE PARCELAS SOB DEMANDA
-    // ============================================================
-    // Quando uma transação tem repeat_times > 1, ela representa
-    // uma série de parcelas. Apenas a parcela 1 é armazenada.
-    // As demais são geradas dinamicamente quando a data chega.
-    // Projeções futuras são visuais (is_projection=true para os UI).
-    // ============================================================
-    
-    /**
-     * Retorna a data de hoje normalizada (hora zerada) para comparação consistente
-     */
-    function getTodayAsDate() {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      return d;
-    }
-
-    /**
-     * Normaliza uma data para comparação usando UTC (compatível com o backend)
-     */
+    // Função para normalizar data
     function normalizeDate(date) {
       if (typeof date === "string") {
         const [year, month, day] = date.slice(0, 10).split("-").map(Number);
@@ -769,6 +842,7 @@
         clearIncomeForm();
         await loadIncomes();
         await refreshAllData();
+        renderFutureCards();
       } catch (err) {
         alert("Erro ao salvar receita: " + err.message);
       }
@@ -780,129 +854,10 @@
         await apiRequest(`/treasury/incomes/${id}`, { method: "DELETE" });
         await loadIncomes();
         await refreshAllData();
+        renderFutureCards();
       } catch (err) {
         alert("Erro ao deletar receita: " + err.message);
       }
-    }
-
-    // Análises
-    async function setPeriod(period) {
-      currentPeriod = period;
-
-      // Update button styles
-      document.querySelectorAll("#analytics-tab .tab-btn").forEach((btn) => {
-        btn.style.background = "#f0f0f0";
-        btn.style.color = "var(--text-dark)";
-        btn.style.borderColor = "#ddd";
-      });
-
-      const periodLabels = {
-        "1m": "este mês",
-        "3m": "últimos 3 meses",
-        "6m": "últimos 6 meses",
-        "12m": "últimos 12 meses",
-      };
-
-      // Highlight current button
-      const btnId = `btn-${period}`;
-      const btn = document.getElementById(btnId);
-      if (btn) {
-        btn.style.background = "#E8F5E9";
-        btn.style.borderColor = "var(--grass-green)";
-        btn.style.color = "var(--grass-green)";
-      }
-
-      // Update labels - HEADER CARDS
-      const label = periodLabels[period] || "últimos 6 meses";
-      document.querySelectorAll('[id^="header-period-label"]').forEach((el) => {
-        el.textContent = `(${label})`;
-      });
-
-      // Update labels - ANALYTICS CARDS
-      document.querySelectorAll('[id^="analytics-period-label"]').forEach((el) => {
-        el.textContent = `(${label})`; // Com parênteses
-      });
-      const monthlyLabel = document.getElementById("monthly-period-label");
-      if (monthlyLabel) monthlyLabel.textContent = label;
-
-      await loadAnalytics();
-    }
-
-    async function loadAnalytics() {
-      try {
-        const res = await apiRequest(
-          `/treasury/analytics/summary?period=${currentPeriod}`,
-        );
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || "Erro ao carregar resumo");
-        }
-        const summary = await res.json();
-        if (summary) {
-          // Atualizar cards no topo (null-safe)
-          const expensesTotalEl = document.getElementById("expenses-total");
-          const incomesTotalEl = document.getElementById("incomes-total");
-          const balanceTotalEl = document.getElementById("balance-total");
-
-          if (expensesTotalEl) expensesTotalEl.textContent = formatCurrency(summary.expenses_total);
-          if (incomesTotalEl) incomesTotalEl.textContent = formatCurrency(summary.incomes_total);
-          if (balanceTotalEl) balanceTotalEl.textContent = formatCurrency(summary.balance);
-
-          // Atualizar cards na aba Analytics (null-safe)
-          const analyticsExpensesEl = document.getElementById("analytics-expenses-total");
-          const analyticsIncomesEl = document.getElementById("analytics-incomes-total");
-          const analyticsBalanceEl = document.getElementById("analytics-balance-total");
-
-          if (analyticsExpensesEl) analyticsExpensesEl.textContent = formatCurrency(summary.expenses_total);
-          if (analyticsIncomesEl) analyticsIncomesEl.textContent = formatCurrency(summary.incomes_total);
-          if (analyticsBalanceEl) analyticsBalanceEl.textContent = formatCurrency(summary.balance);
-
-          // Change balance color - HEADER
-          if (balanceTotalEl) {
-            balanceTotalEl.style.color = summary.balance < 0 ? "#ff6b6b" : "var(--flower-pink)";
-          }
-
-          // Change balance color - ANALYTICS
-          if (analyticsBalanceEl) {
-            analyticsBalanceEl.style.color = summary.balance < 0 ? "#ff6b6b" : "var(--flower-pink)";
-          }
-        }
-
-        // Carregar gráficos dentro do mesmo bloco try para que erros de
-        // autenticação (401/403 que disparam redirect) não abortem fetches
-        // subsequentes com "Failed to fetch"
-        await loadMethodChart();
-        await loadMonthlyChart();
-      } catch (err) {
-        console.error("Erro ao carregar analytics:", err);
-      }
-    }
-
-    function colorBalance(balance) {
-      if (balance < 0) {
-        return "#ff6b6b"; // Vermelho pastel
-      } else if (balance > 0) {
-        return "#2ecc71"; // Verde
-      } else {
-        return "#4a4a4a"; // Cinza escuro para saldo zero
-      }
-    }
-
-    /**
-     * Destrói um Chart.js existente e limpa o canvas para evitar
-     * artefatos visuais ou erros de reutilização de canvas após destroy().
-     */
-    function resetCanvas(canvasId) {
-      const canvas = document.getElementById(canvasId);
-      if (!canvas) return null;
-      const parent = canvas.parentNode;
-      const newCanvas = document.createElement("canvas");
-      newCanvas.id = canvasId;
-      newCanvas.width = canvas.width;
-      newCanvas.height = canvas.height;
-      newCanvas.style.cssText = canvas.style.cssText;
-      parent.replaceChild(newCanvas, canvas);
-      return newCanvas;
     }
 
     async function loadMethodChart() {
@@ -1061,6 +1016,7 @@
         console.error("Erro ao carregar gráfico de métodos:", err);
       }
     }
+    
     async function downloadChart(chart_to_download) {
       // Exporta o gráfico como data URL
       const chartDataUrl = chart_to_download.toBase64Image();
@@ -1364,7 +1320,7 @@
     // Inicializar
     init();
 
-   function toggleAboutChart(chartId) {
+    function toggleAboutChart(chartId) {
       document.getElementById(chartId).classList.toggle("show");
-   }
+    }
 
