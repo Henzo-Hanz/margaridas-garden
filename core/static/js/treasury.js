@@ -160,6 +160,7 @@
     let patrimonyChart = null;
     let currentPeriod = "12m"; // Default period for analytics
     let futurePeriod = "6m"; // Default period for future projections
+    let listPeriod = "all"; // Default period for expenses/incomes lists
 
     // ============================================================
     // PROJEÇÕES FUTURAS - Cálculo de valores futuros
@@ -289,6 +290,66 @@
       }
       const d = new Date(date);
       return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    }
+
+    function getTodayDate() {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, "0");
+      const day = String(today.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function getTodayAsDate() {
+      return normalizeDate(getTodayDate());
+    }
+
+    function formatDate(date) {
+      const normalizedDate = normalizeDate(date);
+      return normalizedDate.toLocaleDateString("pt-BR", {
+        timeZone: "UTC",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      });
+    }
+
+    function formatCurrency(value) {
+      const numericValue = Number(value) || 0;
+      return numericValue.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+      });
+    }
+
+    function colorBalance(value) {
+      const numericValue = Number(value) || 0;
+      if (numericValue < 0) return "#ff6b6b";
+      if (numericValue === 0) return "#999999";
+      return "var(--flower-pink)";
+    }
+
+    function resetCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return null;
+
+      if (window.Chart && typeof Chart.getChart === "function") {
+        const existingChart = Chart.getChart(canvas);
+        if (existingChart) existingChart.destroy();
+      }
+
+      if (canvasId === "methodChart" && methodChart) {
+        methodChart.destroy();
+        methodChart = null;
+      } else if (canvasId === "monthlyChart" && monthlyChart) {
+        monthlyChart.destroy();
+        monthlyChart = null;
+      } else if (canvasId === "patrimonyChart" && patrimonyChart) {
+        patrimonyChart.destroy();
+        patrimonyChart = null;
+      }
+
+      return canvas.getContext("2d");
     }
 
     /**

@@ -2048,8 +2048,364 @@ button, input[type="button"], input[type="submit"] {
       
     }
 
+    .social-img{
+      border-radius: 50%;
+      border: 3px solid var(--grass-green);
+    }
 
 
+.wraper {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(0.75rem, 2vw, 1rem);
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto 2rem;
+}
+
+.wraper .profile-back {
+  flex: 0 0 auto;
+}
+
+.wraper .treasury-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  max-width: none;
+}
+
+.meu-perfil-container .profile-info{
+  display: flex;
+  align-items: center;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  text-align: left;
+  margin: 1rem auto;
+  width: 100%;
+}
+
+.profile-info hr{
+  width: 1px;
+  min-width: 1px;
+  height: clamp(10rem, 18vw, 15rem);
+  border: 0;
+  background: var(--outline);
+  margin: 0;
+}
+
+.profile-info .user-infos {
+  min-width: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.profile-info .user-infos h4 {
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.profile-password-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 2.5rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--grass-green);
+  border-radius: 0.6rem;
+  background: #ffffff;
+  color: var(--grass-dark);
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 2px 6px var(--shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.profile-password-link:hover,
+.profile-password-link:focus-visible {
+  background: #f4fff2;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px var(--shadow);
+}
+
+.meu-perfil-container .social-img {
+  width: clamp(8rem, 20vw, 12rem);
+  height: clamp(8rem, 20vw, 12rem);
+  object-fit: cover;
+}
+
+.pfp-actions .profile-menu-avatar {
+  width: clamp(8rem, 20vw, 12rem);
+  height: clamp(8rem, 20vw, 12rem);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  font-size: clamp(2.6rem, 7vw, 4rem);
+}
+
+.collumn{
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
+}
+
+.name-actions{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+
+}
+
+.pfp-actions{
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+}
+
+.collumn h3{
+  padding: 2rem 0;
+
+}
+
+button.edit-button {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  padding: 0;
+  background: white;
+  border: 1px solid var(--grass-green);
+  box-shadow: 0 2px 6px var(--shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+button.edit-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px var(--shadow);
+}
+
+.edit-button img{
+  width: 1.15rem;
+  height: 1.15rem;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.photo-edit-button {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  min-width: 1.8rem;
+  min-height: 1.8rem;
+}
+
+.photo-edit-button img {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.meu-perfil-container .actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.meu-perfil-container .btn-edit,
+.meu-perfil-container .btn-change-password {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 0.5rem;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 2px 6px var(--shadow);
+}
+
+.meu-perfil-container .btn-change-password {
+  background: white;
+  border: 1px solid var(--grass-green);
+  color: var(--grass-dark);
+}
+
+.profile-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(40, 65, 58, 0.36);
+  backdrop-filter: blur(5px);
+}
+
+.profile-modal {
+  width: min(100%, 28rem);
+  background: #ffffff;
+  border: 1px solid rgba(95, 221, 77, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+}
+
+.profile-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--outline);
+}
+
+.profile-modal-header h2 {
+  color: var(--text-dark);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.profile-modal-close {
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
+  min-height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--outline);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--text-dark);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.profile-modal-form {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  font-family: "Nunito", sans-serif;
+}
+
+.profile-modal-form label {
+  color: var(--text-dark);
+  font-weight: 800;
+}
+
+.profile-modal-form input[type="text"],
+.profile-modal-form input[type="file"] {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(74, 74, 74, 0.2);
+  border-radius: 0.55rem;
+  font: inherit;
+  color: var(--text-dark);
+  background: #fbfffb;
+}
+
+.profile-modal-form input:focus-visible {
+  outline: 3px solid rgba(95, 221, 77, 0.24);
+  border-color: var(--grass-green);
+}
+
+.profile-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+
+.profile-modal-primary,
+.profile-modal-secondary {
+  min-height: 2.5rem;
+  padding: 0.65rem 1rem;
+  border-radius: 0.55rem;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.profile-modal-primary {
+  background: linear-gradient(135deg, var(--grass-green), var(--grass-dark));
+  color: #ffffff;
+  border: 0;
+}
+
+.profile-modal-secondary {
+  background: #ffffff;
+  color: var(--text-dark);
+  border: 1px solid var(--outline);
+}
+
+
+@media (max-width: 480px) {
+  .wraper {
+    flex-direction: column;
+  }
+
+  .wraper .profile-back {
+    align-self: flex-start;
+  }
+
+  .meu-perfil-container .profile-info {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .profile-info .user-infos {
+    justify-items: center;
+  }
+
+  .profile-info hr {
+    width: 100%;
+    max-width: 18rem;
+    height: 1px;
+    min-width: 0;
+  }
+
+  .photo-edit-button {
+    top: 0.45rem;
+    right: 0.45rem;
+  }
+
+  .profile-modal-actions {
+    justify-content: stretch;
+  }
+
+  .profile-modal-primary,
+  .profile-modal-secondary {
+    flex: 1 1 100%;
+  }
+}
 /* ==================== SHARED UTILITIES ==================== */
 
 .hidden {
