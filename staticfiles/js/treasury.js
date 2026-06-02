@@ -295,27 +295,6 @@
     }
 
     /**
-     * Atualiza o estado visual dos botões de período futuro
-     */
-    function updateFutureButtonStyles() {
-      const buttonIds = ["btn-future-1m", "btn-future-3m", "btn-future-6m", "btn-future-12m"];
-      buttonIds.forEach((id) => {
-        const btn = document.getElementById(id);
-        if (!btn) return;
-        const btnPeriod = id.replace("btn-future-", "");
-        if (btnPeriod === futurePeriod) {
-          btn.style.background = "#f3e5f5";
-          btn.style.borderColor = "var(--flower-purple)";
-          btn.style.color = "var(--flower-purple)";
-        } else {
-          btn.style.background = "#f0f0f0";
-          btn.style.borderColor = "#ddd";
-          btn.style.color = "var(--text-dark)";
-        }
-      });
-    }
-
-    /**
      * Define o período de análise de projeções futuras e atualiza a UI
      * @param {string} period - "1m", "3m", "6m", "12m"
      */

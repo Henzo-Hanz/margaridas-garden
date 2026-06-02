@@ -2433,6 +2433,11 @@ button.edit-button:hover {
 }
 /* ==================== SHARED UTILITIES ==================== */
 
+  .profile-menu-avatar .social-img{
+    height: 5rem;
+  }
+
+
 .hidden {
   display: none !important;
 }
@@ -2770,9 +2775,6 @@ button.edit-button:hover {
     font-size: 1.1rem;
   }
 
-  .profile-menu-avatar .social-img{
-    height: 5rem;
-  }
 
   .tab-content {
     padding: 1rem 0.75rem;

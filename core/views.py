@@ -677,19 +677,66 @@ def _income_parents(user):
 
 
 def _iter_installments(items, period_start=None, period_end=None, include_projected=True):
+    """Itera sobre as parcelas reais e virtuais de uma serie de itens.
+
+    Cada parcela e gerada a partir da mae (installment_number=1). Quando a
+    parcela ja foi materializada como filho no banco (Expense/Income com
+    installment_number>1 e parent_id=mae.id), o filho e usado no lugar da
+    parcela virtual, preservando edicoes individuais e evitando dupla
+    contagem.
+
+    Filhos orfaos (passados diretamente sem a mae) sao emitidos como estao.
+    """
     today = timezone.localdate()
-    for item in items:
-        base_date = _as_local_date(item.date)
-        repeat_times = item.repeat_times or 1
+    all_items = list(items)
+    if not all_items:
+        return
+
+    Model = type(all_items[0])
+
+    mothers = [i for i in all_items if (i.installment_number or 1) == 1]
+    orphan_children = [
+        i for i in all_items
+        if i.installment_number and i.installment_number > 1
+        and (not i.parent_id or i.parent_id not in {m.id for m in mothers})
+    ]
+    mother_ids = [m.id for m in mothers]
+
+    children_index = {}
+    if mother_ids:
+        for c in Model.objects.filter(
+            parent_id__in=mother_ids,
+            installment_number__gt=1,
+        ):
+            children_index[(c.parent_id, c.installment_number)] = c
+
+    for orphan in orphan_children:
+        installment_date = _as_local_date(orphan.date)
+        if period_start and installment_date < period_start:
+            continue
+        if period_end and installment_date > period_end:
+            continue
+        if not include_projected and installment_date > today:
+            continue
+        yield orphan, installment_date, orphan.installment_number, False
+
+    for mother in mothers:
+        base_date = _as_local_date(mother.date)
+        repeat_times = mother.repeat_times or 1
         for index in range(repeat_times):
-            installment_date = base_date + relativedelta(months=index)
-            if period_start and installment_date < period_start:
-                continue
-            if period_end and installment_date > period_end:
-                continue
-            if not include_projected and installment_date > today:
-                continue
-            yield item, installment_date, index + 1, index > 0
+            installment_number = index + 1
+            child = children_index.get((mother.id, installment_number))
+            if child is not None:
+                yield child, _as_local_date(child.date), installment_number, False
+            else:
+                installment_date = base_date + relativedelta(months=index)
+                if period_start and installment_date < period_start:
+                    continue
+                if period_end and installment_date > period_end:
+                    continue
+                if not include_projected and installment_date > today:
+                    continue
+                yield mother, installment_date, installment_number, index > 0
 
 
 def _is_current_month(target_date):
@@ -883,13 +930,21 @@ def _expanded_incomes(items, include_projected=True, period_start=None, period_e
     ]
 
 
-def _sum_installments(items, period_start, period_end):
+def _sum_installments(items, period_start, period_end, include_projected=True):
+    """Soma os valores das parcelas que caem no range [start, end].
+
+    Por padrao, INCLUI parcelas projetadas (data futura dentro do
+    range). Isso reflete a intencao do usuario de ver o total PLANEJADO
+    do mes, nao apenas o que ja foi realizado ate hoje. Callers que
+    precisam apenas do realizado (ex.: media movel do patrimony) podem
+    passar ``include_projected=False``.
+    """
     total = Decimal("0.00")
     for item, _installment_date, _number, _is_virtual in _iter_installments(
         items,
         period_start=period_start,
         period_end=period_end,
-        include_projected=False,
+        include_projected=include_projected,
     ):
         total += _as_money(item.value)
     return total.quantize(MONEY_QUANT)
@@ -935,8 +990,18 @@ def _get_period_start(period: str):
     return current_month_start - relativedelta(months=_get_period_months(period) - 1)
 
 
-def _get_period_end(_period: str):
-    return timezone.localdate()
+def _get_period_end(period: str):
+    """Retorna o primeiro dia do mes seguinte ao ultimo mes do range.
+
+    O filtro `installment_date > period_end` em _iter_installments
+    (`>` estrito) faz com que o ultimo mes do range seja incluido
+    integralmente. Assim, para `period='1m'`, o intervalo cobre
+    o mes corrente inteiro; para `period='12m'`, cobre os ultimos
+    12 meses ate o fim do mes corrente.
+    """
+    period_start = _get_period_start(period)
+    period_months = _get_period_months(period)
+    return period_start + relativedelta(months=period_months)
 
 
 def _empty_months(period):
@@ -961,7 +1026,7 @@ def _monthly_totals(expenses, incomes, period, period_start=None, period_end=Non
         expenses,
         period_start=start,
         period_end=end,
-        include_projected=False,
+        include_projected=True,
     ):
         month_key = installment_date.strftime("%Y-%m")
         if month_key in monthly:
@@ -971,7 +1036,7 @@ def _monthly_totals(expenses, incomes, period, period_start=None, period_end=Non
         incomes,
         period_start=start,
         period_end=end,
-        include_projected=False,
+        include_projected=True,
     ):
         month_key = installment_date.strftime("%Y-%m")
         if month_key in monthly:
@@ -1332,7 +1397,7 @@ def api_analytics_by_method(request):
         _expense_parents(request.user),
         period_start=period_start,
         period_end=period_end,
-        include_projected=False,
+        include_projected=True,
     ):
         by_method.setdefault(expense.method, Decimal("0.00"))
         by_method[expense.method] += _as_money(expense.value)

@@ -764,7 +764,11 @@ class TreasuryCalculationRegressionTest(TestCase):
         ])
 
     @patch("core.views.timezone.localdate", return_value=date(2026, 3, 15))
-    def test_summary_method_and_monthly_use_same_realized_window(self, _localdate):
+    def test_summary_method_and_monthly_use_same_window(self, _localdate):
+        """summary, by-method e monthly usam a mesma janela [start, end]
+        e, por padrao, incluem parcelas projetadas (planejado, nao
+        apenas realizado).
+        """
         Expense.objects.create(
             user=self.user,
             name="Card purchase",
@@ -788,7 +792,8 @@ class TreasuryCalculationRegressionTest(TestCase):
         ).content)
 
         monthly_expenses = sum(month["expenses"] for month in monthly.values())
-        self.assertEqual(summary["expenses_total"], 20.0)
+        # 3 parcelas x 10 (31/01, 28/02, 31/03) - planning, nao apenas realized
+        self.assertEqual(summary["expenses_total"], 30.0)
         self.assertEqual(by_method["credit"], summary["expenses_total"])
         self.assertEqual(monthly_expenses, summary["expenses_total"])
 
@@ -841,6 +846,196 @@ class TreasuryCalculationRegressionTest(TestCase):
         data = json.loads(response.content)
         self.assertEqual(data["incomes_total"], 0.3)
         self.assertEqual(data["balance"], 0.3)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 6, 2))
+    def test_summary_counts_materialized_current_month_installments(self, _localdate):
+        """Filhas materializadas no mes corrente sao contadas no summary.
+
+        Reproduz o bug original: uma serie com repeat_times=5 cuja
+        parcela 2 cai no mes corrente e materializada ao listar
+        despesas. O summary de 1m deve incluir o valor da parcela
+        materializada (12+20=32), e o summary de 12m deve incluir
+        152 (parcelas passadas) + 32 (filhas materializadas) = 184.
+        """
+        Expense.objects.create(
+            user=self.user,
+            name="Pix parcelado",
+            value="20.00",
+            method="pix",
+            date=date(2026, 5, 26),
+            repeat_times=5,
+        )
+        Expense.objects.create(
+            user=self.user,
+            name="Transfer parcelada",
+            value="12.00",
+            method="transfer",
+            date=date(2026, 5, 27),
+            repeat_times=5,
+        )
+
+        # GET em /expenses materializa a parcela 2 (junho/2026)
+        list_response = self.client.get(
+            "/api/treasury/expenses",
+            **self._auth_headers(),
+        )
+        self.assertEqual(list_response.status_code, 200)
+        # Confirma que as filhas existem no banco
+        self.assertTrue(
+            Expense.objects.filter(
+                user=self.user, installment_number=2
+            ).exists()
+        )
+
+        # 1m: apenas filhas materializadas do mes atual (12 + 20 = 32)
+        summary_1m = json.loads(self.client.get(
+            "/api/treasury/analytics/summary?period=1m",
+            **self._auth_headers(),
+        ).content)
+        self.assertEqual(summary_1m["expenses_total"], 32.0)
+
+        # 12m: parcela 1 de cada serie (20+12=32) + filhas materializadas (12+20=32) = 64
+        summary_12m = json.loads(self.client.get(
+            "/api/treasury/analytics/summary?period=12m",
+            **self._auth_headers(),
+        ).content)
+        self.assertEqual(summary_12m["expenses_total"], 64.0)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 6, 2))
+    def test_summary_includes_current_month_future_dated_parcels(self, _localdate):
+        """summary?period=1m inclui parcelas do mes corrente, mesmo que
+        a data especifica seja posterior a `today`.
+
+        Antes do fix, _get_period_end retornava HOJE, excluindo parcelas
+        com data futura dentro do mes corrente.
+        """
+        Expense.objects.create(
+            user=self.user,
+            name="Despesa final do mes",
+            value="50.00",
+            method="credit",
+            date=date(2026, 6, 28),
+        )
+
+        summary = json.loads(self.client.get(
+            "/api/treasury/analytics/summary?period=1m",
+            **self._auth_headers(),
+        ).content)
+        self.assertEqual(summary["expenses_total"], 50.0)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 6, 2))
+    def test_summary_excludes_strictly_future_months(self, _localdate):
+        """Anti-regressao: parcelas em meses estritamente futuros NAO
+        entram no summary do mes atual (1m), mesmo com _get_period_end
+        cobrindo o mes inteiro.
+        """
+        Expense.objects.create(
+            user=self.user,
+            name="Despesa do proximo mes",
+            value="99.00",
+            method="cash",
+            date=date(2026, 7, 5),
+        )
+
+        summary = json.loads(self.client.get(
+            "/api/treasury/analytics/summary?period=1m",
+            **self._auth_headers(),
+        ).content)
+        self.assertEqual(summary["expenses_total"], 0.0)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 6, 2))
+    def test_summary_does_not_double_count_materialized_installments(self, _localdate):
+        """Anti-regressao: quando TODAS as parcelas de uma serie foram
+        materializadas, o summary nao pode contar a mae + filhas
+        (deve contar apenas as filhas, uma vez cada).
+        """
+        mother = Expense.objects.create(
+            user=self.user,
+            name="Serie 5x",
+            value="10.00",
+            method="debit",
+            date=date(2026, 2, 15),
+            repeat_times=5,
+        )
+
+        # Materializa manualmente as 4 filhas restantes (parcelas 2-5)
+        for n, dt in enumerate(
+            [
+                date(2026, 3, 15),
+                date(2026, 4, 15),
+                date(2026, 5, 15),
+                date(2026, 6, 15),
+            ],
+            start=2,
+        ):
+            Expense.objects.create(
+                user=self.user,
+                parent_id=mother.id,
+                installment_number=n,
+                name=mother.name,
+                value=mother.value,
+                method=mother.method,
+                date=dt,
+                repeat_times=1,
+            )
+
+        # 12m: cobre fev/2025 a jun/2026; a serie comeca em 15/02/2026
+        # Total esperado: 5 parcelas x 10 = 50 (sem dupla-contagem)
+        summary = json.loads(self.client.get(
+            "/api/treasury/analytics/summary?period=12m",
+            **self._auth_headers(),
+        ).content)
+        self.assertEqual(summary["expenses_total"], 50.0)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 6, 2))
+    def test_monthly_chart_includes_materialized_installments(self, _localdate):
+        """Grafico mensal inclui filhas materializadas no bucket do mes."""
+        Expense.objects.create(
+            user=self.user,
+            name="Serie",
+            value="15.00",
+            method="credit",
+            date=date(2026, 5, 10),
+            repeat_times=3,
+        )
+
+        # Materializa a parcela 2 (junho)
+        self.client.get("/api/treasury/expenses", **self._auth_headers())
+
+        monthly = json.loads(self.client.get(
+            "/api/treasury/analytics/monthly?period=3m",
+            **self._auth_headers(),
+        ).content)
+        # Maio tem parcela 1 (mae), junho tem parcela 2 (filha)
+        self.assertEqual(monthly["2026-05"]["expenses"], 15.0)
+        self.assertEqual(monthly["2026-06"]["expenses"], 15.0)
+        # Total agregado consistente com summary
+        self.assertEqual(
+            sum(m["expenses"] for m in monthly.values()),
+            30.0,
+        )
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 6, 2))
+    def test_by_method_includes_materialized_installments(self, _localdate):
+        """Grafico por metodo agrega filhas materializadas."""
+        Expense.objects.create(
+            user=self.user,
+            name="Serie pix",
+            value="8.00",
+            method="pix",
+            date=date(2026, 5, 20),
+            repeat_times=2,
+        )
+
+        # Materializa a parcela 2 (junho)
+        self.client.get("/api/treasury/expenses", **self._auth_headers())
+
+        by_method = json.loads(self.client.get(
+            "/api/treasury/analytics/by-method?period=12m",
+            **self._auth_headers(),
+        ).content)
+        # Duas parcelas x 8 = 16 em pix
+        self.assertEqual(by_method["pix"], 16.0)
 
 
 # ==================== TESTES DE PROMOCAO DE PARCELAS ====================
