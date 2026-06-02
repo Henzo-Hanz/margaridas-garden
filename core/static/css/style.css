@@ -2366,6 +2366,31 @@ button.edit-button:hover {
   border: 1px solid var(--outline);
 }
 
+.delete-acount{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 2.5rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--flower-pink);
+  border-radius: 0.6rem;
+  background: #ffffff;
+  color: var(--flower-rose);
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 2px 6px var(--shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.delete-acount:active,.delete-acount:hover{
+
+
+}
+
 
 @media (max-width: 480px) {
   .wraper {
@@ -2745,6 +2770,10 @@ button.edit-button:hover {
     font-size: 1.1rem;
   }
 
+  .profile-menu-avatar .social-img{
+    height: 5rem;
+  }
+
   .tab-content {
     padding: 1rem 0.75rem;
   }
@@ -2881,4 +2910,157 @@ button.edit-button:hover {
 .future-btn:hover {
   background: #e8e0eb;
   border-color: var(--flower-lavender);
+}
+
+/* ==================== BOTANICAL PERIOD SELECTOR ====================
+   Editorial pill selector: refined serif numerals + soft botanical
+   gradients + paper-grain texture + gentle motion. Replaces the
+   flat gray default with a curated, characterful control. */
+
+.period-selector-grid .tab-btn,
+.future-btn {
+  position: relative;
+  font-family: "Domine", "Georgia", serif;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #fbfbf7 0%, #f4f1ea 100%);
+  color: var(--text-dark);
+  border: 1.5px solid rgba(155, 138, 110, 0.18);
+  border-radius: 999px;
+  padding: 0.65rem 1.1rem;
+  width: 100%;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 360ms ease,
+    border-color 360ms ease,
+    color 360ms ease,
+    box-shadow 360ms ease;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 1px 2px rgba(74, 74, 74, 0.04);
+}
+
+/* Subtle paper-grain texture overlay using SVG noise data URI */
+.period-selector-grid .tab-btn::before,
+.future-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.30  0 0 0 0 0.22  0 0 0 0.10 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* ANALYTICS active state — botanical leaf-green */
+#analytics-tab .period-selector-grid .tab-btn.is-active,
+#analytics-tab .period-selector-grid .tab-btn[aria-pressed="true"] {
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(95, 221, 77, 0.18) 0%, transparent 55%),
+    linear-gradient(180deg, #f4faf0 0%, #e1f2d8 100%);
+  border-color: var(--grass-green);
+  color: var(--grass-dark);
+  box-shadow:
+    0 0 0 1px rgba(95, 221, 77, 0.15) inset,
+    0 4px 12px rgba(76, 175, 80, 0.15),
+    0 1px 0 rgba(255, 255, 255, 0.7) inset;
+}
+
+#analytics-tab .period-selector-grid .tab-btn.is-active::after,
+#analytics-tab .period-selector-grid .tab-btn[aria-pressed="true"]::after {
+  content: "❀";
+  position: absolute;
+  top: -0.35rem;
+  right: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--grass-dark);
+  opacity: 0.7;
+  transform: rotate(15deg);
+  pointer-events: none;
+}
+
+/* FUTURE active state — dusty lavender */
+.future-btn.is-active,
+.future-btn[aria-pressed="true"] {
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(153, 102, 204, 0.18) 0%, transparent 55%),
+    linear-gradient(180deg, #faf3ff 0%, #ede0f5 100%);
+  border-color: var(--flower-purple);
+  color: var(--flower-purple);
+  box-shadow:
+    0 0 0 1px rgba(153, 102, 204, 0.15) inset,
+    0 4px 12px rgba(135, 93, 212, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.7) inset;
+}
+
+.future-btn.is-active::after,
+.future-btn[aria-pressed="true"]::after {
+  content: "❀";
+  position: absolute;
+  top: -0.35rem;
+  right: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--flower-purple);
+  opacity: 0.7;
+  transform: rotate(-15deg);
+  pointer-events: none;
+}
+
+/* Hover lift (subtle — only on pointer devices) */
+@media (hover: hover) {
+  .period-selector-grid .tab-btn:hover,
+  .future-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(95, 221, 77, 0.45);
+    box-shadow: 0 3px 8px rgba(74, 74, 74, 0.08);
+  }
+  #analytics-tab .period-selector-grid .tab-btn.is-active:hover,
+  #analytics-tab .period-selector-grid .tab-btn[aria-pressed="true"]:hover {
+    border-color: var(--grass-dark);
+    box-shadow:
+      0 0 0 1px rgba(95, 221, 77, 0.25) inset,
+      0 6px 16px rgba(76, 175, 80, 0.22);
+  }
+  .future-btn.is-active:hover,
+  .future-btn[aria-pressed="true"]:hover {
+    border-color: var(--flower-lavender);
+    box-shadow:
+      0 0 0 1px rgba(153, 102, 204, 0.25) inset,
+      0 6px 16px rgba(135, 93, 212, 0.25);
+  }
+}
+
+/* Pressed micro-interaction */
+.period-selector-grid .tab-btn:active,
+.future-btn:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 80ms;
+}
+
+/* Focus ring for keyboard users */
+.period-selector-grid .tab-btn:focus-visible,
+.future-btn:focus-visible {
+  outline: 2px dashed var(--grass-dark);
+  outline-offset: 3px;
+}
+
+/* Header period label gets a refined italic serif treatment */
+.summary-card h3 span[id^="header-period-label"] {
+  font-family: "Domine", "Georgia", serif;
+  font-style: italic;
+  font-weight: 400;
+  color: rgba(74, 74, 74, 0.62);
+  font-size: 0.85em;
+  letter-spacing: 0.02em;
+}
+
+#monthly-period-label {
+  font-family: "Domine", "Georgia", serif;
+  font-style: italic;
+  color: var(--grass-dark);
 }

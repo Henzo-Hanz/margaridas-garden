@@ -609,814 +609,10 @@ def api_credentials_router(request, credential_id=None):
         else:
             return JsonResponse({"detail": "Método não permitido"}, status=405)
 
-
-# ==================== TREASURY - EXPENSES API ====================
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='list_expenses')
-def api_list_expenses(request):
-    """Lista todas as despesas do usuario autenticado.
-
-    Args:
-        request: HttpRequest do Django (requer autenticacao).
-
-    Returns:
-        JsonResponse: Lista de objetos com name, value, date, method,
-                      notes e created_at de cada despesa.
-    """
-    expenses = Expense.objects.filter(user=request.user)
-    result = []
-    for exp in expenses:
-        result.append(
-            {
-                "id": exp.id,
-                "name": exp.name,
-                "value": exp.value,
-                "date": exp.date.isoformat(),
-                "method": exp.method,
-                "notes": exp.notes,
-                "repeat_times": exp.repeat_times,
-                "parent_id": exp.parent_id,
-                "installment_number": exp.installment_number,
-                "created_at": exp.created_at.isoformat(),
-            }
-        )
-    return JsonResponse(result, safe=False)
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='write_expense')
-def api_create_expense(request):
-    """Cria uma nova despesa para o usuario autenticado.
-
-    Suporta recorrencia (parcelamento) via campo `repeat_times`.
-    Cria apenas a 1a parcela. Parcelas futuras sao geradas
-    dinamicamente pelo frontend/backend conforme seus meses chegam.
-
-    Args:
-        request: HttpRequest com corpo JSON contendo:
-            - name (str, obrigatorio): Nome da despesa.
-            - value (float, obrigatorio): Valor positivo.
-            - method (str, opcional): Metodo de pagamento.
-              Padrao: "credit". Opcoes: credit, cash, transfer, debit, pix, bill.
-            - date (str, opcional): Data ISO 8601. Padrao: agora.
-            - notes (str, opcional): Observacoes (max 350 caracteres).
-            - repeat_times (int, opcional): Numero de parcelas. Padrao: 1.
-
-    Returns:
-        JsonResponse: 201 com dados da despesa criada,
-                      ou 400 se dados invalidos.
-    """
-    data = parse_json_body_safe(request)
-    if not data:
-        return JsonResponse({"detail": "Dados inválidos"}, status=400)
-
-    name = data.get("name")
-    value = data.get("value")
-    notes = data.get("notes", "")
-    method = data.get("method", "credit")
-    repeat_times = data.get("repeat_times", 1)
-    
-    # Validate repeat_times
-    try:
-        repeat_times = int(repeat_times)
-        if repeat_times < 1 or repeat_times > 60:
-            raise ValueError
-    except (ValueError, TypeError):
-        return JsonResponse({"detail": "repeat_times deve ser um inteiro entre 1 e 60"}, status=400)
-    
-    # Parse date
-    date = timezone.now()
-    if data.get("date"):
-        try:
-            date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            return JsonResponse({"detail": "Formato de data inválido. Use ISO 8601."}, status=400)
-
-    # Validacao de entrada
-    try:
-        validate_expense_income_name(name)
-        validate_positive_value(value)
-        validate_notes_length(notes, 350)
-        if method not in dict(Expense.METHOD_CHOICES):
-            raise ValidationError('Metodo de pagamento invalido.')
-    except ValidationError as e:
-        return JsonResponse({"detail": str(e)}, status=400)
-
-    # Criar apenas a despesa principal (parcela 1)
-    # Parcelas futuras serao geradas dinamicamente
-    expense = Expense.objects.create(
-        user=request.user,
-        name=name,
-        value=value,
-        date=date,
-        method=method,
-        notes=notes,
-        repeat_times=repeat_times,
-        parent_id=None,
-        installment_number=1,
-    )
-    
-    # Atualizar parent_id para o proprio ID (self-referencia)
-    expense.parent_id = expense.id
-    expense.save()
-
-    return JsonResponse(
-        {
-            "id": expense.id,
-            "name": expense.name,
-            "value": expense.value,
-            "date": expense.date.isoformat(),
-            "method": expense.method,
-            "notes": expense.notes,
-            "repeat_times": expense.repeat_times,
-            "parent_id": expense.parent_id,
-            "installment_number": expense.installment_number,
-            "created_at": expense.created_at.isoformat(),
-        },
-        status=201,
-    )
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='write_income')
-def api_create_income(request):
-    """Cria uma nova receita para o usuario autenticado.
-
-    Suporta recorrencia (parcelamento) via campo `repeat_times`.
-    Cria apenas a 1a parcela. Parcelas futuras sao geradas
-    dinamicamente pelo frontend/backend conforme seus meses chegam.
-
-    Args:
-        request: HttpRequest com corpo JSON contendo:
-            - name (str, obrigatorio): Nome da receita.
-            - value (float, obrigatorio): Valor positivo.
-            - date (str, opcional): Data ISO 8601. Padrao: agora.
-            - notes (str, opcional): Observacoes.
-            - repeat_times (int, opcional): Numero de parcelas. Padrao: 1.
-
-    Returns:
-        JsonResponse: 201 com dados da receita criada,
-                      ou 400 se dados invalidos.
-    """
-    data = parse_json_body_safe(request)
-    if not data:
-        return JsonResponse({"detail": "Dados inválidos"}, status=400)
-
-    name = data.get("name")
-    value = data.get("value")
-    notes = data.get("notes", "")
-    repeat_times = data.get("repeat_times", 1)
-    
-    # Validate repeat_times
-    try:
-        repeat_times = int(repeat_times)
-        if repeat_times < 1 or repeat_times > 60:
-            raise ValueError
-    except (ValueError, TypeError):
-        return JsonResponse({"detail": "repeat_times deve ser um inteiro entre 1 e 60"}, status=400)
-    
-    # Parse date
-    date = timezone.now()
-    if data.get("date"):
-        try:
-            date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
-        except (ValueError, AttributeError):
-            return JsonResponse({"detail": "Formato de data inválido. Use ISO 8601."}, status=400)
-
-    # Validacao de entrada
-    try:
-        validate_expense_income_name(name)
-        validate_positive_value(value)
-        validate_notes_length(notes, 200)
-    except ValidationError as e:
-        return JsonResponse({"detail": str(e)}, status=400)
-
-    # Criar apenas a receita principal (parcela 1)
-    # Parcelas futuras serao geradas dinamicamente
-    income = Income.objects.create(
-        user=request.user,
-        name=name,
-        value=value,
-        date=date,
-        notes=notes,
-        repeat_times=repeat_times,
-        parent_id=None,
-        installment_number=1,
-    )
-    
-    # Atualizar parent_id para o proprio ID (self-referencia)
-    income.parent_id = income.id
-    income.save()
-
-    return JsonResponse(
-        {
-            "id": income.id,
-            "name": income.name,
-            "value": income.value,
-            "date": income.date.isoformat(),
-            "notes": income.notes,
-            "repeat_times": income.repeat_times,
-            "parent_id": income.parent_id,
-            "installment_number": income.installment_number,
-            "created_at": income.created_at.isoformat(),
-        },
-        status=201,
-    )
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='write_expense')
-def api_update_expense(request, expense_id):
-    """Atualiza uma despesa existente do usuario autenticado.
-
-    Args:
-        request: HttpRequest com corpo JSON contendo campos a atualizar.
-        expense_id (int): ID da despesa a ser atualizada.
-
-    Returns:
-        JsonResponse: Dados atualizados da despesa,
-                      ou 404 se nao encontrada, ou 400 se dados invalidos.
-    """
-    data = parse_json_body_safe(request)
-    if not data:
-        return JsonResponse({"detail": "Dados inválidos"}, status=400)
-
-    try:
-        expense = Expense.objects.get(id=expense_id, user=request.user)
-    except Expense.DoesNotExist:
-        return JsonResponse({"detail": "Despesa não encontrada"}, status=404)
-
-    # Validação de entrada
-    if "name" in data and data["name"] is not None:
-        try:
-            validate_expense_income_name(data["name"])
-            expense.name = data["name"]
-        except ValidationError as e:
-            return JsonResponse({"detail": str(e)}, status=400)
-    
-    if "value" in data and data["value"] is not None:
-        try:
-            value = float(data["value"])
-            validate_positive_value(value)
-            expense.value = value
-        except (ValueError, ValidationError) as e:
-            return JsonResponse({"detail": str(e)}, status=400)
-    
-    if "date" in data and data["date"] is not None:
-        try:
-            date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
-            expense.date = date
-        except (ValueError, AttributeError) as e:
-            return JsonResponse({"detail": str(e)}, status=400)
-    
-    if "method" in data and data["method"] is not None:
-        try:
-            if data["method"] not in dict(Expense.METHOD_CHOICES):
-                raise ValidationError('Método de pagamento inválido.')
-            expense.method = data["method"]
-        except ValidationError as e:
-            return JsonResponse({"detail": str(e)}, status=400)
-    
-    if "notes" in data:
-        try:
-            validate_notes_length(data["notes"], 350)  # Match template maxlength for expenses
-            expense.notes = data["notes"]
-        except ValidationError as e:
-            return JsonResponse({"detail": str(e)}, status=400)
-
-    expense.save()
-
-    return JsonResponse(
-        {
-            "id": expense.id,
-            "name": expense.name,
-            "value": expense.value,
-            "date": expense.date.isoformat(),
-            "method": expense.method,
-            "notes": expense.notes,
-            "repeat_times": expense.repeat_times,
-            "parent_id": expense.parent_id,
-            "installment_number": expense.installment_number,
-            "created_at": expense.created_at.isoformat(),
-        }
-    )
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='write_expense')
-def api_delete_expense(request, expense_id):
-    """Remove uma despesa do usuario autenticado.
-
-    Args:
-        request: HttpRequest do Django (requer autenticacao).
-        expense_id (int): ID da despesa a ser removida.
-
-    Returns:
-        JsonResponse: Mensagem de confirmacao ou 404 se nao encontrada.
-    """
-    try:
-        expense = Expense.objects.get(id=expense_id, user=request.user)
-    except Expense.DoesNotExist:
-        return JsonResponse({"detail": "Despesa não encontrada"}, status=404)
-
-    expense.delete()
-    return JsonResponse({"message": "Despesa deletada com sucesso"})
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='expenses')
-def api_expenses_router(request, expense_id=None):
-    """Roteador unificado para o CRUD de despesas.
-
-    Mapeia metodo HTTP + presenca de ID para:
-        GET    /api/treasury/expenses      -> api_list_expenses
-        POST   /api/treasury/expenses      -> api_create_expense
-        GET    /api/treasury/expenses/<id> -> api_list_expenses (fallback)
-        PUT    /api/treasury/expenses/<id> -> api_update_expense
-        DELETE /api/treasury/expenses/<id> -> api_delete_expense
-
-    Args:
-        request: HttpRequest do Django (requer autenticacao).
-        expense_id (int, optional): ID para operacao em recurso especifico.
-
-    Returns:
-        JsonResponse: Resultado da operacao ou 405 se metodo nao permitido.
-
-    Note:
-        GET com ID redireciona para listagem (nao utilizado pelo frontend
-        atual). Isso pode ser alterado para retornar um unico registro.
-    """
-    if expense_id is None:
-        if request.method == "GET":
-            return api_list_expenses(request)
-        elif request.method == "POST":
-            return api_create_expense(request)
-        else:
-            return JsonResponse({"detail": "Método não permitido"}, status=405)
-    else:
-        if request.method == "GET":
-            try:
-                expense = Expense.objects.get(id=expense_id, user=request.user)
-                return JsonResponse({
-                    "id": expense.id,
-                    "name": expense.name,
-                    "value": expense.value,
-                    "date": expense.date.isoformat(),
-                    "method": expense.method,
-                    "notes": expense.notes,
-                    "repeat_times": expense.repeat_times,
-                    "parent_id": expense.parent_id,
-                    "installment_number": expense.installment_number,
-                    "created_at": expense.created_at.isoformat(),
-                })
-            except Expense.DoesNotExist:
-                return JsonResponse({"detail": "Despesa não encontrada"}, status=404)
-        elif request.method == "PUT":
-            return api_update_expense(request, expense_id)
-        elif request.method == "DELETE":
-            return api_delete_expense(request, expense_id)
-        else:
-            return JsonResponse({"detail": "Método não permitido"}, status=405)
-
-
-# ==================== TREASURY - INCOMES API ====================
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='list_incomes')
-def api_list_incomes(request):
-    """Lista todas as receitas do usuario autenticado.
-
-    Args:
-        request: HttpRequest do Django (requer autenticacao).
-
-    Returns:
-        JsonResponse: Lista de objetos com name, value, date,
-                      notes e created_at de cada receita.
-    """
-    incomes = Income.objects.filter(user=request.user)
-    result = []
-    for inc in incomes:
-        result.append(
-            {
-                "id": inc.id,
-                "name": inc.name,
-                "value": inc.value,
-                "date": inc.date.isoformat(),
-                "notes": inc.notes,
-                "repeat_times": inc.repeat_times,
-                "parent_id": inc.parent_id,
-                "installment_number": inc.installment_number,
-                "created_at": inc.created_at.isoformat(),
-            }
-        )
-    return JsonResponse(result, safe=False)
-
-
-# A primeira api_create_income definida anteriormente é mantida como a única definição válida.
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='write_income')
-def api_update_income(request, income_id):
-    """Atualiza uma receita existente do usuario autenticado.
-
-    Args:
-        request: HttpRequest com corpo JSON contendo campos a atualizar.
-        income_id (int): ID da receita a ser atualizada.
-
-    Returns:
-        JsonResponse: Dados atualizados da receita,
-                      ou 404 se nao encontrada, ou 400 se dados invalidos.
-    """
-    data = parse_json_body_safe(request)
-    if not data:
-        return JsonResponse({"detail": "Dados inválidos"}, status=400)
-
-    try:
-        income = Income.objects.get(id=income_id, user=request.user)
-    except Income.DoesNotExist:
-        return JsonResponse({"detail": "Receita não encontrada"}, status=404)
-
-    # Validação de entrada
-    if "name" in data and data["name"] is not None:
-        try:
-            validate_expense_income_name(data["name"])
-            income.name = data["name"]
-        except ValidationError as e:
-            return JsonResponse({"detail": str(e)}, status=400)
-    
-    if "value" in data and data["value"] is not None:
-        try:
-            value = float(data["value"])
-            validate_positive_value(value)
-            income.value = value
-        except (ValueError, ValidationError) as e:
-            return JsonResponse({"detail": str(e)}, status=400)
-    
-    if "date" in data and data["date"] is not None:
-        try:
-            date = datetime.fromisoformat(data["date"].replace("Z", "+00:00"))
-            income.date = date
-        except (ValueError, AttributeError) as e:
-            return JsonResponse({"detail": str(e)}, status=400)
-    
-    if "notes" in data:
-        try:
-            validate_notes_length(data["notes"], 200)  # Match template maxlength for incomes
-            income.notes = data["notes"]
-        except ValidationError as e:
-            return JsonResponse({"detail": str(e)}, status=400)
-
-    income.save()
-
-    return JsonResponse(
-        {
-            "id": income.id,
-            "name": income.name,
-            "value": income.value,
-            "date": income.date.isoformat(),
-            "notes": income.notes,
-            "repeat_times": income.repeat_times,
-            "parent_id": income.parent_id,
-            "installment_number": income.installment_number,
-            "created_at": income.created_at.isoformat(),
-        }
-    )
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='write_income')
-def api_delete_income(request, income_id):
-    """Remove uma receita do usuario autenticado.
-
-    Args:
-        request: HttpRequest do Django (requer autenticacao).
-        income_id (int): ID da receita a ser removida.
-
-    Returns:
-        JsonResponse: Mensagem de confirmacao ou 404 se nao encontrada.
-    """
-    try:
-        income = Income.objects.get(id=income_id, user=request.user)
-    except Income.DoesNotExist:
-        return JsonResponse({"detail": "Receita não encontrada"}, status=404)
-
-    income.delete()
-    return JsonResponse({"message": "Receita deletada com sucesso"})
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='incomes')
-def api_incomes_router(request, income_id=None):
-    """Roteador unificado para o CRUD de receitas.
-
-    Mapeia metodo HTTP + presenca de ID para:
-        GET    /api/treasury/incomes      -> api_list_incomes
-        POST   /api/treasury/incomes      -> api_create_income
-        GET    /api/treasury/incomes/<id> -> api_list_incomes (fallback)
-        PUT    /api/treasury/incomes/<id> -> api_update_income
-        DELETE /api/treasury/incomes/<id> -> api_delete_income
-
-    Args:
-        request: HttpRequest do Django (requer autenticacao).
-        income_id (int, optional): ID para operacao em recurso especifico.
-
-    Returns:
-        JsonResponse: Resultado da operacao ou 405 se metodo nao permitido.
-
-    Note:
-        GET com ID redireciona para listagem (nao utilizado pelo frontend
-        atual). Isso pode ser alterado para retornar um unico registro.
-    """
-    if income_id is None:
-        if request.method == "GET":
-            return api_list_incomes(request)
-        elif request.method == "POST":
-            return api_create_income(request)
-        else:
-            return JsonResponse({"detail": "Método não permitido"}, status=405)
-    else:
-        if request.method == "GET":
-            try:
-                income = Income.objects.get(id=income_id, user=request.user)
-                return JsonResponse({
-                    "id": income.id,
-                    "name": income.name,
-                    "value": income.value,
-                    "date": income.date.isoformat(),
-                    "notes": income.notes,
-                    "repeat_times": income.repeat_times,
-                    "parent_id": income.parent_id,
-                    "installment_number": income.installment_number,
-                    "created_at": income.created_at.isoformat(),
-                })
-            except Income.DoesNotExist:
-                return JsonResponse({"detail": "Receita não encontrada"}, status=404)
-        elif request.method == "PUT":
-            return api_update_income(request, income_id)
-        elif request.method == "DELETE":
-            return api_delete_income(request, income_id)
-        else:
-            return JsonResponse({"detail": "Método não permitido"}, status=405)
-
-
-# ==================== HELPERS DE PERIODO ====================
-
-def _get_period_start(period: str) -> datetime:
-    month_map = {
-        "1m": 0,
-        "3m": 2,
-        "6m": 5,
-        "12m": 11,
-    }
-    offset = month_map.get(period, 5)
-    now = timezone.now()
-    current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    return current_month_start - relativedelta(months=offset)
-
-
-def _get_period_months(period: str) -> int:
-    """Converte um codigo de periodo para numero de meses.
-
-    Args:
-        period (str): Codigo do periodo ("1m", "3m", "6m", "12m").
-
-    Returns:
-        int: Numero de meses correspondente. Padrao: 6.
-    """
-    _map = {
-        "1m": 1,
-        "3m": 3,
-        "6m": 6,
-        "12m": 12,
-    }
-    return _map.get(period, 6)
-
-
-# ==================== TREASURY - ANALYTICS API ====================
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='analytics')
-def api_analytics_summary(request):
-    """Resumo financeiro do periodo: total despesas, receitas e saldo.
-    
-    Calcula o valor efetivo considerando parcelas recorrentes:
-    - Cada registro armazena apenas a primeira parcela
-    - O valor total é: valor_parcela × número_de_parcelas_no_periodo
-    
-    Args:
-        request: HttpRequest com query param 'period' (opcional).
-                 Padrao: "6m".
-    
-    Returns:
-        JsonResponse: {"period", "expenses_total", "incomes_total", "balance"}.
-    """
-    period = request.GET.get("period", "6m")
-    period_start = _get_period_start(period)
-    period_end = timezone.now()  # Analytics vão até hoje
-    
-    expenses = Expense.objects.filter(user=request.user, installment_number=1)
-    incomes = Income.objects.filter(user=request.user, installment_number=1)
-    
-    expenses_total = sum(_calculate_recurring_total(exp, period_start, period_end) for exp in expenses)
-    incomes_total = sum(_calculate_recurring_total(inc, period_start, period_end) for inc in incomes)
-    
-    return JsonResponse(
-        {
-            "period": period,
-            "expenses_total": expenses_total,
-            "incomes_total": incomes_total,
-            "balance": incomes_total - expenses_total,
-        }
-    )
-
-
-def _make_aware(dt):
-    if dt is not None and not timezone.is_aware(dt):
-        return timezone.make_aware(dt)
-    return dt
-
-
-def _calculate_recurring_total(item, period_start, period_end):
-    """Calcula o total efetivo de um item recorrente em um periodo.
-    
-    Args:
-        item: Expense or Income object
-        period_start: datetime inicial do periodo
-        period_end: datetime final do periodo
-        
-    Returns:
-        float: valor total do item no periodo (valor_parcela × parcelas_no_periodo)
-    """
-    item_date = _make_aware(item.date)
-    period_start = _make_aware(period_start)
-    period_end = _make_aware(period_end)
-
-    if item.repeat_times <= 1:
-        # Não é recorrente: retorna valor se a data única está no periodo
-        return item.value if period_start <= item_date <= period_end else 0
-    
-    # É recorrente: calcular quantas parcelas caem no periodo
-    installments_in_period = _count_installments_in_period(
-        item_date, 
-        item.repeat_times, 
-        period_start, 
-        period_end
-    )
-    return item.value * installments_in_period
-
-
-def _count_installments_in_period(start_date, repeat_times, period_start, period_end):
-    """Conta quantas parcelas de uma serie recorrente caem em um periodo.
-    
-    Args:
-        start_date: datetime da primeira parcela
-        repeat_times: numero total de parcelas
-        period_start: datetime inicial do periodo de analise
-        period_end: datetime final do periodo de analise
-        
-    Returns:
-        int: numero de parcelas que caem no periodo
-    """
-    start_date = _make_aware(start_date)
-    period_start = _make_aware(period_start)
-    period_end = _make_aware(period_end)
-
-    count = 0
-    for i in range(repeat_times):
-        # Data da i-ésima parcela (0-based: 0=primeira parcela)
-        installment_date = start_date + relativedelta(months=i)
-        # Normalizar para comparação de data apenas (ignorar hora)
-        installment_date_only = installment_date.replace(hour=0, minute=0, second=0, microsecond=0)
-        period_start_only = period_start.replace(hour=0, minute=0, second=0, microsecond=0)
-        period_end_only = period_end.replace(hour=0, minute=0, second=0, microsecond=0)
-        
-        if period_start_only <= installment_date_only <= period_end_only:
-            count += 1
-            
-    return count
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='analytics')
-def api_analytics_by_method(request):
-    """Agrupa despesas por metodo de pagamento no periodo.
-    
-    Calcula o valor efetivo considerando parcelas recorrentes:
-    - Cada registro armazena apenas a primeira parcela
-    - O valor total é: valor_parcela × número_de_parcelas_no_periodo
-    
-    Args:
-        request: HttpRequest com query param 'period' (opcional).
-                 Padrao: "6m".
-    
-    Returns:
-        JsonResponse: Dict onde cada chave e um metodo de pagamento
-                      e o valor e o total gasto naquele metodo.
-    """
-    period = request.GET.get("period", "6m")
-    period_start = _get_period_start(period)
-    period_end = timezone.now()  # Analytics vão até hoje
-    
-    expenses = Expense.objects.filter(user=request.user, installment_number=1)
-    
-    by_method = {}
-    for expense in expenses:
-        method = expense.method
-        if method not in by_method:
-            by_method[method] = 0
-        by_method[method] += _calculate_recurring_total(expense, period_start, period_end)
-    
-    return JsonResponse(by_method)
-
-
-@api_csrf_or_token_auth
-@api_rate_limit(action='analytics')
-def api_analytics_monthly(request):
-    """Analise mensal de despesas, receitas e saldo no periodo.
-    
-    Agrega os dados por mes (formato "YYYY-MM") e retorna
-    despesas, receitas e saldo para cada mes no periodo.
-    Considera parcelas recorrentes: cada registro representa uma serie de parcelas.
-    
-    Args:
-        request: HttpRequest com query param 'period' (opcional).
-                 Padrao: "12m".
-    
-    Returns:
-        JsonResponse: Dict ordenado onde cada chave e "YYYY-MM"
-                      e o valor e {"expenses", "incomes", "balance"}.
-    """
-    period = request.GET.get("period", "12m")
-    period_months = _get_period_months(period)
-    period_start = _get_period_start(period)
-    period_end = period_start + relativedelta(months=period_months)  # exclusive end for month boundaries
-
-    expenses = Expense.objects.filter(user=request.user, installment_number=1)
-    incomes = Income.objects.filter(user=request.user, installment_number=1)
-
-    # Inicializar meses do periodo alinhados ao calendario
-    monthly = {}
-    for i in range(period_months):
-        month_date = period_start + relativedelta(months=i)
-        month_key = month_date.strftime("%Y-%m")
-        monthly[month_key] = {"expenses": 0, "incomes": 0, "balance": 0}
-
-    # Processar despesas
-    for expense in expenses:
-        expense_date = _make_aware(expense.date)
-        if expense.repeat_times <= 1:
-            # Não recorrente: verifica se a data unica está no periodo
-            if period_start <= expense_date < period_end:
-                month_key = expense_date.strftime("%Y-%m")
-                if month_key in monthly:
-                    monthly[month_key]["expenses"] += expense.value
-        else:
-            # Recorrente: percorrer todas as parcelas e somar aquelas no periodo
-            for i in range(expense.repeat_times):
-                installment_date = expense_date + relativedelta(months=i)
-                if period_start <= installment_date < period_end:
-                    month_key = installment_date.strftime("%Y-%m")
-                    if month_key in monthly:
-                        monthly[month_key]["expenses"] += expense.value
-
-    # Processar receitas
-    for income in incomes:
-        income_date = _make_aware(income.date)
-        if income.repeat_times <= 1:
-            # Não recorrente: verifica se a data unica está no periodo
-            if period_start <= income_date < period_end:
-                month_key = income_date.strftime("%Y-%m")
-                if month_key in monthly:
-                    monthly[month_key]["incomes"] += income.value
-        else:
-            # Recorrente: percorrer todas as parcelas e somar aquelas no periodo
-            for i in range(income.repeat_times):
-                installment_date = income_date + relativedelta(months=i)
-                if period_start <= installment_date < period_end:
-                    month_key = installment_date.strftime("%Y-%m")
-                    if month_key in monthly:
-                        monthly[month_key]["incomes"] += income.value
-
-    # Calcular balance
-    for month in monthly:
-        monthly[month]["balance"] = (
-            monthly[month]["incomes"] - monthly[month]["expenses"]
-        )
-
-    # Ordenar dados
-    sorted_monthly = dict(sorted(monthly.items()))
-    return JsonResponse(sorted_monthly)
-
-
-# ==================== TREASURY - NORMALIZED IMPLEMENTATION ====================
-# These definitions intentionally override the legacy treasury functions above.
-# They keep installment expansion and realized/projection rules centralized in
-# the backend so the UI only renders API data.
+# ==================== TREASURY ====================
+# Implementação de Tesouraria. Mantém expansão de parcelas e regras
+# realizado/projeção centralizadas no backend, de modo que a UI apenas
+# renderiza dados da API.
 
 MONEY_QUANT = Decimal("0.01")
 
@@ -1496,44 +692,174 @@ def _iter_installments(items, period_start=None, period_end=None, include_projec
             yield item, installment_date, index + 1, index > 0
 
 
-def _serialize_expense_installment(expense, installment_date, installment_number, is_virtual):
+def _is_current_month(target_date):
+    """Verifica se a data cai no mes corrente (mes/ano)."""
+    today = timezone.localdate()
+    return (
+        target_date.year == today.year
+        and target_date.month == today.month
+    )
+
+
+def _is_strictly_future_month(target_date):
+    """Proximos meses >= mes que vem."""
+    today = timezone.localdate()
+    return (target_date.year * 12 + target_date.month) > (
+        today.year * 12 + today.month
+    )
+
+
+def _materialize_expense_installment(parent, installment_date, installment_number):
+    """Materializa uma parcela virtual de Despesa como linha real.
+
+    Quando uma parcela gerada a partir de uma serie (repeat_times>1)
+    atinge o mes corrente, ela deixa de ser virtual e passa a existir
+    no banco como um Expense proprio (filho da mae), com repeat_times=1
+    e installment_number correspondente. Isso permite que seja editada
+    e excluida individualmente como uma Despesa normal.
+
+    Args:
+        parent: Expense mae (installment_number=1) que originou a serie.
+        installment_date: data da parcela a ser materializada.
+        installment_number: numero da parcela na serie (>=2, pois 1 e a propria mae).
+
+    Returns:
+        Expense: instancia real (criada agora ou pre-existente) ou o proprio
+        parent quando installment_number == 1.
+    """
+    if installment_number <= 1:
+        return parent
+
+    from django.db import transaction
+
+    with transaction.atomic():
+        # select_for_update na mae reduz risco de duplicacao em concorrencia
+        Expense.objects.filter(pk=parent.pk).select_for_update().first()
+        child, _created = Expense.objects.get_or_create(
+            parent_id=parent.id,
+            installment_number=installment_number,
+            defaults={
+                "user": parent.user,
+                "name": parent.name,
+                "value": parent.value,
+                "date": installment_date,
+                "method": parent.method,
+                "notes": parent.notes,
+                "repeat_times": 1,
+            },
+        )
+    return child
+
+
+def _materialize_income_installment(parent, installment_date, installment_number):
+    """Materializa uma parcela virtual de Receita como linha real.
+
+    Espelho de _materialize_expense_installment para o modelo Income.
+    """
+    if installment_number <= 1:
+        return parent
+
+    from django.db import transaction
+
+    with transaction.atomic():
+        Income.objects.filter(pk=parent.pk).select_for_update().first()
+        child, _created = Income.objects.get_or_create(
+            parent_id=parent.id,
+            installment_number=installment_number,
+            defaults={
+                "user": parent.user,
+                "name": parent.name,
+                "value": parent.value,
+                "date": installment_date,
+                "notes": parent.notes,
+                "repeat_times": 1,
+            },
+        )
+    return child
+
+
+def _serialize_expense_installment(
+    expense, installment_date, installment_number, is_virtual, materialize=False
+):
+    """Serializa uma parcela de Despesa para JSON.
+
+    Quando materialize=True e a parcela cai no mes corrente e ainda e
+    virtual, materializa-a no banco antes de serializar, de modo que
+    a resposta carregue o id real do filho (e is_virtual=False).
+    """
+    effective = expense
+    effective_is_virtual = is_virtual
+
+    if (
+        materialize
+        and is_virtual
+        and installment_number > 1
+        and _is_current_month(installment_date)
+    ):
+        effective = _materialize_expense_installment(
+            expense, installment_date, installment_number
+        )
+        # Se a materializacao devolveu o proprio pai, mantemos como esta
+        if effective.id != expense.id:
+            effective_is_virtual = False
+
     return {
-        "id": expense.id,
-        "real_id": expense.id,
-        "name": expense.name,
-        "value": _money_to_json(expense.value),
+        "id": effective.id,
+        "real_id": effective.id,
+        "name": effective.name,
+        "value": _money_to_json(effective.value),
         "date": installment_date.isoformat(),
-        "method": expense.method,
-        "notes": expense.notes,
-        "repeat_times": expense.repeat_times,
-        "parent_id": expense.parent_id or expense.id,
+        "method": effective.method,
+        "notes": effective.notes,
+        "repeat_times": effective.repeat_times,
+        "parent_id": effective.parent_id or effective.id,
         "installment_number": installment_number,
-        "is_projection": installment_date > timezone.localdate(),
-        "is_virtual": is_virtual,
-        "created_at": expense.created_at.isoformat(),
+        "is_projection": _is_strictly_future_month(installment_date),
+        "is_virtual": effective_is_virtual,
+        "created_at": effective.created_at.isoformat(),
     }
 
 
-def _serialize_income_installment(income, installment_date, installment_number, is_virtual):
+def _serialize_income_installment(
+    income, installment_date, installment_number, is_virtual, materialize=False
+):
+    """Serializa uma parcela de Receita para JSON. Espelho de Despesa."""
+    effective = income
+    effective_is_virtual = is_virtual
+
+    if (
+        materialize
+        and is_virtual
+        and installment_number > 1
+        and _is_current_month(installment_date)
+    ):
+        effective = _materialize_income_installment(
+            income, installment_date, installment_number
+        )
+        if effective.id != income.id:
+            effective_is_virtual = False
+
     return {
-        "id": income.id,
-        "real_id": income.id,
-        "name": income.name,
-        "value": _money_to_json(income.value),
+        "id": effective.id,
+        "real_id": effective.id,
+        "name": effective.name,
+        "value": _money_to_json(effective.value),
         "date": installment_date.isoformat(),
-        "notes": income.notes,
-        "repeat_times": income.repeat_times,
-        "parent_id": income.parent_id or income.id,
+        "notes": effective.notes,
+        "repeat_times": effective.repeat_times,
+        "parent_id": effective.parent_id or effective.id,
         "installment_number": installment_number,
-        "is_projection": installment_date > timezone.localdate(),
-        "is_virtual": is_virtual,
-        "created_at": income.created_at.isoformat(),
+        "is_projection": _is_strictly_future_month(installment_date),
+        "is_virtual": effective_is_virtual,
+        "created_at": effective.created_at.isoformat(),
     }
 
 
-def _expanded_expenses(items, include_projected=True, period_start=None, period_end=None):
+def _expanded_expenses(items, include_projected=True, period_start=None, period_end=None, materialize=False):
     return [
-        _serialize_expense_installment(expense, installment_date, installment_number, is_virtual)
+        _serialize_expense_installment(
+            expense, installment_date, installment_number, is_virtual, materialize=materialize
+        )
         for expense, installment_date, installment_number, is_virtual in _iter_installments(
             items,
             period_start=period_start,
@@ -1543,9 +869,11 @@ def _expanded_expenses(items, include_projected=True, period_start=None, period_
     ]
 
 
-def _expanded_incomes(items, include_projected=True, period_start=None, period_end=None):
+def _expanded_incomes(items, include_projected=True, period_start=None, period_end=None, materialize=False):
     return [
-        _serialize_income_installment(income, installment_date, installment_number, is_virtual)
+        _serialize_income_installment(
+            income, installment_date, installment_number, is_virtual, materialize=materialize
+        )
         for income, installment_date, installment_number, is_virtual in _iter_installments(
             items,
             period_start=period_start,
@@ -1669,7 +997,14 @@ def _json_monthly(monthly):
 @api_csrf_or_token_auth
 @api_rate_limit(action='list_expenses')
 def api_list_expenses(request):
-    return JsonResponse(_expanded_expenses(_expense_parents(request.user), include_projected=True), safe=False)
+    return JsonResponse(
+        _expanded_expenses(
+            _expense_parents(request.user),
+            include_projected=True,
+            materialize=True,
+        ),
+        safe=False,
+    )
 
 
 @api_csrf_or_token_auth
@@ -1719,9 +1054,12 @@ def api_update_expense(request, expense_id):
         return JsonResponse({"detail": "Dados invalidos"}, status=400)
 
     try:
-        expense = Expense.objects.get(id=expense_id, user=request.user, installment_number=1)
+        # Mae e filhos materializados (installment_number>1) sao editaveis.
+        expense = Expense.objects.get(id=expense_id, user=request.user)
     except Expense.DoesNotExist:
         return JsonResponse({"detail": "Despesa nao encontrada"}, status=404)
+
+    is_child = expense.installment_number > 1
 
     try:
         if "name" in data and data["name"] is not None:
@@ -1729,7 +1067,8 @@ def api_update_expense(request, expense_id):
             expense.name = data["name"]
         if "value" in data and data["value"] is not None:
             expense.value = _parse_money_value(data["value"])
-        if "date" in data and data["date"] is not None:
+        if "date" in data and data["date"] is not None and not is_child:
+            # Filhos tem vida propria; nao permitimos re-alinhar a serie pelo filho.
             expense.date = _parse_treasury_date(data["date"])
         if "method" in data and data["method"] is not None:
             if data["method"] not in dict(Expense.METHOD_CHOICES):
@@ -1738,7 +1077,8 @@ def api_update_expense(request, expense_id):
         if "notes" in data:
             validate_notes_length(data["notes"], 350)
             expense.notes = data["notes"]
-        if "repeat_times" in data and data["repeat_times"] is not None:
+        if "repeat_times" in data and data["repeat_times"] is not None and not is_child:
+            # repeat_times e um atributo da serie (mae), nao de uma parcela isolada.
             expense.repeat_times = _parse_repeat_times(data["repeat_times"])
     except ValidationError as e:
         return JsonResponse({"detail": str(e)}, status=400)
@@ -1747,14 +1087,15 @@ def api_update_expense(request, expense_id):
         expense.parent_id = expense.id
     expense.save()
 
-    return JsonResponse(_serialize_expense_installment(expense, expense.date, 1, False))
+    return JsonResponse(_serialize_expense_installment(expense, expense.date, expense.installment_number, False))
 
 
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_expense')
 def api_delete_expense(request, expense_id):
     try:
-        expense = Expense.objects.get(id=expense_id, user=request.user, installment_number=1)
+        # Mae e filhos materializados podem ser excluidos.
+        expense = Expense.objects.get(id=expense_id, user=request.user)
     except Expense.DoesNotExist:
         return JsonResponse({"detail": "Despesa nao encontrada"}, status=404)
 
@@ -1774,10 +1115,14 @@ def api_expenses_router(request, expense_id=None):
 
     if request.method == "GET":
         try:
-            expense = Expense.objects.get(id=expense_id, user=request.user, installment_number=1)
+            expense = Expense.objects.get(id=expense_id, user=request.user)
         except Expense.DoesNotExist:
             return JsonResponse({"detail": "Despesa nao encontrada"}, status=404)
-        return JsonResponse(_serialize_expense_installment(expense, expense.date, 1, False))
+        return JsonResponse(
+            _serialize_expense_installment(
+                expense, expense.date, expense.installment_number, False
+            )
+        )
     if request.method == "PUT":
         return api_update_expense(request, expense_id)
     if request.method == "DELETE":
@@ -1788,7 +1133,14 @@ def api_expenses_router(request, expense_id=None):
 @api_csrf_or_token_auth
 @api_rate_limit(action='list_incomes')
 def api_list_incomes(request):
-    return JsonResponse(_expanded_incomes(_income_parents(request.user), include_projected=True), safe=False)
+    return JsonResponse(
+        _expanded_incomes(
+            _income_parents(request.user),
+            include_projected=True,
+            materialize=True,
+        ),
+        safe=False,
+    )
 
 
 @api_csrf_or_token_auth
@@ -1834,9 +1186,12 @@ def api_update_income(request, income_id):
         return JsonResponse({"detail": "Dados invalidos"}, status=400)
 
     try:
-        income = Income.objects.get(id=income_id, user=request.user, installment_number=1)
+        # Mae e filhos materializados (installment_number>1) sao editaveis.
+        income = Income.objects.get(id=income_id, user=request.user)
     except Income.DoesNotExist:
         return JsonResponse({"detail": "Receita nao encontrada"}, status=404)
+
+    is_child = income.installment_number > 1
 
     try:
         if "name" in data and data["name"] is not None:
@@ -1844,12 +1199,14 @@ def api_update_income(request, income_id):
             income.name = data["name"]
         if "value" in data and data["value"] is not None:
             income.value = _parse_money_value(data["value"])
-        if "date" in data and data["date"] is not None:
+        if "date" in data and data["date"] is not None and not is_child:
+            # Filhos tem vida propria; nao permitimos re-alinhar a serie pelo filho.
             income.date = _parse_treasury_date(data["date"])
         if "notes" in data:
             validate_notes_length(data["notes"], 200)
             income.notes = data["notes"]
-        if "repeat_times" in data and data["repeat_times"] is not None:
+        if "repeat_times" in data and data["repeat_times"] is not None and not is_child:
+            # repeat_times e um atributo da serie (mae), nao de uma parcela isolada.
             income.repeat_times = _parse_repeat_times(data["repeat_times"])
     except ValidationError as e:
         return JsonResponse({"detail": str(e)}, status=400)
@@ -1858,14 +1215,17 @@ def api_update_income(request, income_id):
         income.parent_id = income.id
     income.save()
 
-    return JsonResponse(_serialize_income_installment(income, income.date, 1, False))
+    return JsonResponse(
+        _serialize_income_installment(income, income.date, income.installment_number, False)
+    )
 
 
 @api_csrf_or_token_auth
 @api_rate_limit(action='write_income')
 def api_delete_income(request, income_id):
     try:
-        income = Income.objects.get(id=income_id, user=request.user, installment_number=1)
+        # Mae e filhos materializados podem ser excluidos.
+        income = Income.objects.get(id=income_id, user=request.user)
     except Income.DoesNotExist:
         return JsonResponse({"detail": "Receita nao encontrada"}, status=404)
 
@@ -1885,10 +1245,14 @@ def api_incomes_router(request, income_id=None):
 
     if request.method == "GET":
         try:
-            income = Income.objects.get(id=income_id, user=request.user, installment_number=1)
+            income = Income.objects.get(id=income_id, user=request.user)
         except Income.DoesNotExist:
             return JsonResponse({"detail": "Receita nao encontrada"}, status=404)
-        return JsonResponse(_serialize_income_installment(income, income.date, 1, False))
+        return JsonResponse(
+            _serialize_income_installment(
+                income, income.date, income.installment_number, False
+            )
+        )
     if request.method == "PUT":
         return api_update_income(request, income_id)
     if request.method == "DELETE":
@@ -1905,6 +1269,45 @@ def api_analytics_summary(request):
 
     expenses_total = _sum_installments(_expense_parents(request.user), period_start, period_end)
     incomes_total = _sum_installments(_income_parents(request.user), period_start, period_end)
+    balance = incomes_total - expenses_total
+
+    return JsonResponse(
+        {
+            "period": period,
+            "expenses_total": _money_to_json(expenses_total),
+            "incomes_total": _money_to_json(incomes_total),
+            "balance": _money_to_json(balance),
+        }
+    )
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics')
+def api_analytics_future(request):
+    """Totais de despesas e receitas projetadas (apenas parcelas futuras).
+
+    O parametro `period` define quantos meses a frente olhar a partir
+    do proximo mes (1m, 3m, 6m, 12m). So inclui installments cuja
+    data e estritamente maior que hoje (i.e. projecoes verdadeiras).
+    """
+    period = request.GET.get("period", "6m")
+    period_months = _get_period_months(period)
+    today = timezone.localdate()
+    next_month_start = today.replace(day=1) + relativedelta(months=1)
+    period_end = next_month_start + relativedelta(months=period_months)
+    # Janela de inclusao: apenas installments futuras dentro do periodo
+    future_start = next_month_start
+
+    expenses_total = _sum_installments(
+        _expense_parents(request.user),
+        period_start=future_start,
+        period_end=period_end,
+    )
+    incomes_total = _sum_installments(
+        _income_parents(request.user),
+        period_start=future_start,
+        period_end=period_end,
+    )
     balance = incomes_total - expenses_total
 
     return JsonResponse(

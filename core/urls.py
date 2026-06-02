@@ -36,6 +36,7 @@ from .views import (
     api_analytics_monthly,
     api_analytics_download,
     api_analytics_patrimony,
+    api_analytics_future,
     api_reveal_credential_password,
     api_csrf_token,
     CustomPasswordResetView,
@@ -91,6 +92,11 @@ urlpatterns = [
         "api/treasury/analytics/summary",
         api_analytics_summary,
         name="api_analytics_summary",
+    ),
+    path(
+        "api/treasury/analytics/future",
+        api_analytics_future,
+        name="api_analytics_future",
     ),
     path(
         "api/treasury/analytics/by-method",

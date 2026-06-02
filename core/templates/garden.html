@@ -17,28 +17,42 @@
           aria-expanded="false"
           aria-controls="profile-menu"
         >
-        {% if user_photo %}
+            {% if user.social_auth.exists %}
+            {% with social=user.social_auth.first %}
+            {% if social.extra_data.avatar_url %}
+          <div class="profile-menu-avatar" aria-hidden="true">
+              <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            </div>
+          {% else %}
           <div class="profile-menu-avatar" aria-hidden="true">
               {{ user.username|default:"MG"|slice:":2"|upper }}
             </div>
-        {% else %}
-          <div class="profile-menu-avatar" aria-hidden="true">
-              {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-        {% endif %}
+          {% endif %}
+          {% endwith %}
+          {% endif %}
         </button>
         <div class="profile-menu hidden" id="profile-menu" role="menu">
           <div class="profile-menu-header">
-            <div class="profile-menu-avatar" aria-hidden="true">
+            {% if user.social_auth.exists %}
+            {% with social=user.social_auth.first %}
+            {% if social.extra_data.avatar_url %}
+          <div class="profile-menu-avatar" aria-hidden="true">
+              <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            </div>
+          {% else %}
+          <div class="profile-menu-avatar" aria-hidden="true">
               {{ user.username|default:"MG"|slice:":2"|upper }}
             </div>
+          {% endif %}
+          {% endwith %}
+          {% endif %}
             <div class="profile-menu-user">
               <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>
               <span>{{ user.email|default:"email não informado" }}</span>
             </div>
           </div>
           <div class="profile-menu-section">
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/profile/'">
+            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/meu_perfil/'">
               Meu perfil
             </div>
             <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/dashboard/'">

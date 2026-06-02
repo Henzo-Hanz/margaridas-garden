@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.contrib.auth.hashers import make_password
 import json
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from unittest.mock import patch
 from core.models import User, Expense, Income, Credential
 from core.security import encrypt_password, decrypt_password
@@ -840,6 +841,254 @@ class TreasuryCalculationRegressionTest(TestCase):
         data = json.loads(response.content)
         self.assertEqual(data["incomes_total"], 0.3)
         self.assertEqual(data["balance"], 0.3)
+
+
+# ==================== TESTES DE PROMOCAO DE PARCELAS ====================
+
+@override_settings(INTERNAL_API_KEY="test-api-key-45678")
+class InstallmentPromotionTest(TestCase):
+    """Cobre a promocao de parcelas virtuais em linhas reais quando
+    atingem o mes corrente (Expense e Income)."""
+
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="promotionuser",
+            email="promo@example.com",
+            password="securepass123",
+        )
+        self.client.login(username="promotionuser", password="securepass123")
+
+    def _auth_headers(self):
+        return {"HTTP_X_API_KEY": "test-api-key-45678"}
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 15))
+    def test_future_installment_promotes_on_list_get(self, _localdate):
+        """Parcela futura que cai no mes atual e materializada no GET."""
+        Expense.objects.create(
+            user=self.user,
+            name="Notebook",
+            value="250.00",
+            method="credit",
+            date=date(2025, 12, 15),
+            repeat_times=6,
+        )
+
+        self.assertEqual(Expense.objects.filter(user=self.user).count(), 1)
+
+        response = self.client.get(
+            "/api/treasury/expenses", **self._auth_headers()
+        )
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+
+        # Agora existem duas linhas: a mae e o filho materializado
+        self.assertEqual(
+            Expense.objects.filter(user=self.user).count(), 2
+        )
+
+        # Localiza a parcela do mes atual (2026-05-15)
+        current_month_item = next(
+            (i for i in data if i["date"] == "2026-05-15"), None
+        )
+        self.assertIsNotNone(current_month_item)
+        # Estilo normal: nem projecao nem virtual
+        self.assertFalse(current_month_item["is_projection"])
+        self.assertFalse(current_month_item["is_virtual"])
+        # installment_number e o da parcela (6a: dez/25, jan, fev, mar, abr, mai = 6)
+        self.assertEqual(current_month_item["installment_number"], 6)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 15))
+    def test_promotion_is_idempotent(self, _localdate):
+        """Duas chamadas de listagem nao duplicam a parcela materializada."""
+        Expense.objects.create(
+            user=self.user,
+            name="Gym",
+            value="99.90",
+            method="debit",
+            date=date(2026, 2, 15),
+            repeat_times=4,
+        )
+
+        for _ in range(2):
+            self.client.get("/api/treasury/expenses", **self._auth_headers())
+
+        # Mae + 1 filho (a 4a parcela cai em maio/2026, e a 3a em abril/2026,
+        # que ja e passado e nao precisa ser materializada)
+        self.assertEqual(Expense.objects.filter(user=self.user).count(), 2)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 15))
+    def test_promoted_row_is_editable_independently(self, _localdate):
+        """PUT em uma parcela materializada altera apenas o filho."""
+        mother = Expense.objects.create(
+            user=self.user,
+            name="Curso",
+            value="100.00",
+            method="pix",
+            date=date(2026, 2, 15),
+            repeat_times=4,
+        )
+
+        self.client.get("/api/treasury/expenses", **self._auth_headers())
+        promoted = Expense.objects.exclude(pk=mother.pk).get(
+            user=self.user, parent_id=mother.id
+        )
+
+        response = self.client.put(
+            f"/api/treasury/expenses/{promoted.id}",
+            data=json.dumps({"notes": "Promo aplicada", "value": "120.00"}),
+            content_type="application/json",
+            **self._auth_headers(),
+        )
+        self.assertEqual(response.status_code, 200)
+
+        promoted.refresh_from_db()
+        mother.refresh_from_db()
+        self.assertEqual(promoted.notes, "Promo aplicada")
+        self.assertEqual(promoted.value, Decimal("120.00"))
+        # Mae nao foi tocada
+        self.assertEqual(mother.value, Decimal("100.00"))
+        self.assertEqual(mother.notes, None)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 15))
+    def test_promoted_row_is_deletable(self, _localdate):
+        """DELETE em uma parcela materializada remove so ela."""
+        mother = Expense.objects.create(
+            user=self.user,
+            name="Internet",
+            value="120.00",
+            method="bill",
+            date=date(2026, 1, 15),
+            repeat_times=5,
+        )
+
+        self.client.get("/api/treasury/expenses", **self._auth_headers())
+        promoted = Expense.objects.exclude(pk=mother.pk).get(
+            user=self.user, parent_id=mother.id
+        )
+
+        response = self.client.delete(
+            f"/api/treasury/expenses/{promoted.id}", **self._auth_headers()
+        )
+        self.assertEqual(response.status_code, 200)
+
+        # Mae segue viva
+        self.assertTrue(Expense.objects.filter(pk=mother.pk).exists())
+        # Filho sumiu
+        self.assertFalse(Expense.objects.filter(pk=promoted.pk).exists())
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 15))
+    def test_installment_today_is_not_a_projection(self, _localdate):
+        """Parcela com data de hoje nao recebe mais o badge de projecao."""
+        Expense.objects.create(
+            user=self.user,
+            name="Cafe",
+            value="5.00",
+            method="cash",
+            date=date(2026, 5, 15),
+            repeat_times=1,
+        )
+
+        data = json.loads(self.client.get(
+            "/api/treasury/expenses", **self._auth_headers()
+        ).content)
+        self.assertFalse(data[0]["is_projection"])
+        self.assertFalse(data[0]["is_virtual"])
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 15))
+    def test_strictly_future_month_still_is_projection(self, _localdate):
+        """Parcela em mes futuro continua marcada como projecao."""
+        Expense.objects.create(
+            user=self.user,
+            name="Ferias",
+            value="1000.00",
+            method="transfer",
+            date=date(2026, 6, 10),
+            repeat_times=1,
+        )
+
+        data = json.loads(self.client.get(
+            "/api/treasury/expenses", **self._auth_headers()
+        ).content)
+        future = next(i for i in data if i["date"] == "2026-06-10")
+        self.assertTrue(future["is_projection"])
+        # Sem repeat_times>1, nao tem nada para materializar
+        self.assertEqual(Expense.objects.filter(user=self.user).count(), 1)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 15))
+    def test_analytics_unchanged_after_promotion(self, _localdate):
+        """A materializacao nao altera os totais analiticos."""
+        Expense.objects.create(
+            user=self.user,
+            name="Assinatura",
+            value="30.00",
+            method="debit",
+            date=date(2026, 2, 15),
+            repeat_times=4,
+        )
+
+        summary_before = json.loads(self.client.get(
+            "/api/treasury/analytics/summary?period=12m",
+            **self._auth_headers(),
+        ).content)
+
+        # Promove via listagem
+        self.client.get("/api/treasury/expenses", **self._auth_headers())
+
+        summary_after = json.loads(self.client.get(
+            "/api/treasury/analytics/summary?period=12m",
+            **self._auth_headers(),
+        ).content)
+
+        self.assertEqual(
+            summary_before["expenses_total"],
+            summary_after["expenses_total"],
+        )
+        # 4 parcelas x R$30 = R$120 (fev, mar, abr, mai)
+        self.assertEqual(summary_after["expenses_total"], 120.0)
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 15))
+    def test_income_installment_promotes_on_list_get(self, _localdate):
+        """A mesma logica se aplica a Income."""
+        Income.objects.create(
+            user=self.user,
+            name="Salario",
+            value="5000.00",
+            date=date(2026, 1, 15),
+            repeat_times=5,
+        )
+
+        self.assertEqual(Income.objects.filter(user=self.user).count(), 1)
+
+        data = json.loads(self.client.get(
+            "/api/treasury/incomes", **self._auth_headers()
+        ).content)
+
+        self.assertEqual(Income.objects.filter(user=self.user).count(), 2)
+        current_month_item = next(
+            (i for i in data if i["date"] == "2026-05-15"), None
+        )
+        self.assertIsNotNone(current_month_item)
+        self.assertFalse(current_month_item["is_projection"])
+        self.assertFalse(current_month_item["is_virtual"])
+
+    @patch("core.views.timezone.localdate", return_value=date(2026, 5, 15))
+    def test_past_installments_are_never_promoted(self, _localdate):
+        """Parcelas em meses passados nao sao materializadas (ja estao
+        contabilizadas via _sum_installments; criar linha so polui)."""
+        Expense.objects.create(
+            user=self.user,
+            name="Luz",
+            value="80.00",
+            method="bill",
+            date=date(2025, 12, 15),
+            repeat_times=4,
+        )
+
+        self.client.get("/api/treasury/expenses", **self._auth_headers())
+        # So a mae; nenhuma parcela passada (dez/25, jan, fev, mar/26)
+        # virou linha real, pois nenhuma cai em mai/26.
+        self.assertEqual(Expense.objects.filter(user=self.user).count(), 1)
 
 
 # ==================== TESTES DE CRIPTOGRAFIA ====================

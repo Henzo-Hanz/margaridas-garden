@@ -22,21 +22,35 @@
           aria-expanded="false"
           aria-controls="profile-menu"
         >
-        {% if user.photo %}
+            {% if user.social_auth.exists %}
+            {% with social=user.social_auth.first %}
+            {% if social.extra_data.avatar_url %}
           <div class="profile-menu-avatar" aria-hidden="true">
-              <img src="{{ user.photo.url }}" alt="Foto de perfil de {{ user.username }}" class="profile-photo-img"/>
+              <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
             </div>
-        {% else %}
+          {% else %}
           <div class="profile-menu-avatar" aria-hidden="true">
               {{ user.username|default:"MG"|slice:":2"|upper }}
             </div>
-        {% endif %}
+          {% endif %}
+          {% endwith %}
+          {% endif %}
         </button>
         <div class="profile-menu hidden" id="profile-menu" role="menu">
           <div class="profile-menu-header">
-            <div class="profile-menu-avatar" aria-hidden="true">
+            {% if user.social_auth.exists %}
+            {% with social=user.social_auth.first %}
+            {% if social.extra_data.avatar_url %}
+          <div class="profile-menu-avatar" aria-hidden="true">
+              <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            </div>
+          {% else %}
+          <div class="profile-menu-avatar" aria-hidden="true">
               {{ user.username|default:"MG"|slice:":2"|upper }}
             </div>
+          {% endif %}
+          {% endwith %}
+          {% endif %}
             <div class="profile-menu-user">
               <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>
               <span>{{ user.email|default:"email não informado" }}</span>
@@ -63,7 +77,6 @@
           </div>
         </div>
       </div>
-      <button class="btn-back treasury-logout" onclick="logout()">Sair</button>
     </div>
   </div>
 
@@ -289,17 +302,12 @@
             <h3 style="color: var(--text-dark); margin-bottom: 1rem">
               Período de Análise
             </h3>
-            <div class="period-selector-grid">
+            <div class="period-selector-grid" role="group" aria-label="Período de análise">
               <button
                 class="tab-btn"
                 onclick="setPeriod('1m')"
                 id="btn-1m"
-                style="
-                  background: #f0f0f0;
-                  color: var(--text-dark);
-                  border: 2px solid #ddd;
-                  padding: 0.5rem 1rem;
-                "
+                aria-pressed="false"
               >
                 Mês atual
               </button>
@@ -307,12 +315,7 @@
                 class="tab-btn"
                 onclick="setPeriod('3m')"
                 id="btn-3m"
-                style="
-                  background: #f0f0f0;
-                  color: var(--text-dark);
-                  border: 2px solid #ddd;
-                  padding: 0.5rem 1rem;
-                "
+                aria-pressed="false"
               >
                 Últimos 3 meses
               </button>
@@ -320,27 +323,15 @@
                 class="tab-btn"
                 onclick="setPeriod('6m')"
                 id="btn-6m"
-                style="
-                  background: #f0f0f0;
-                  color: var(--text-dark);
-                  border: 2px solid #ddd;
-                  padding: 0.5rem 1rem;
-                  border-color: var(--grass-green) !important;
-                  background: #e8f5e9 !important;
-                "
+                aria-pressed="false"
               >
                 Últimos 6 meses
               </button>
               <button
-                class="tab-btn"
+                class="tab-btn is-active"
                 onclick="setPeriod('12m')"
                 id="btn-12m"
-                style="
-                  background: #f0f0f0;
-                  color: var(--text-dark);
-                  border: 2px solid #ddd;
-                  padding: 0.5rem 1rem;
-                "
+                aria-pressed="true"
               >
                 Últimos 12 meses
               </button>
@@ -367,17 +358,12 @@
               </div>
             </div>
 
-            <div class="period-selector-grid future" style="margin-top: 1.5rem">
+            <div class="period-selector-grid future" style="margin-top: 1.5rem" role="group" aria-label="Período de projeções futuras">
               <button
                 class="tab-btn future-btn"
                 onclick="setFuturePeriod('1m')"
                 id="btn-future-1m"
-                style="
-                  background: #f0f0f0;
-                  color: var(--text-dark);
-                  border: 2px solid #ddd;
-                  padding: 0.5rem 1rem;
-                "
+                aria-pressed="false"
               >
                 Próximo 1 mês
               </button>
@@ -385,27 +371,15 @@
                 class="tab-btn future-btn"
                 onclick="setFuturePeriod('3m')"
                 id="btn-future-3m"
-                style="
-                  background: #f0f0f0;
-                  color: var(--text-dark);
-                  border: 2px solid #ddd;
-                  padding: 0.5rem 1rem;
-                "
+                aria-pressed="false"
               >
                 Próximos 3 meses
               </button>
               <button
-                class="tab-btn future-btn"
+                class="tab-btn future-btn is-active"
                 onclick="setFuturePeriod('6m')"
                 id="btn-future-6m"
-                style="
-                  background: #f0f0f0;
-                  color: var(--text-dark);
-                  border: 2px solid #ddd;
-                  padding: 0.5rem 1rem;
-                  border-color: var(--flower-purple) !important;
-                  background: #f3e5f5 !important;
-                "
+                aria-pressed="true"
               >
                 Próximos 6 meses
               </button>
@@ -413,12 +387,7 @@
                 class="tab-btn future-btn"
                 onclick="setFuturePeriod('12m')"
                 id="btn-future-12m"
-                style="
-                  background: #f0f0f0;
-                  color: var(--text-dark);
-                  border: 2px solid #ddd;
-                  padding: 0.5rem 1rem;
-                "
+                aria-pressed="false"
               >
                 Próximos 12 meses
               </button>

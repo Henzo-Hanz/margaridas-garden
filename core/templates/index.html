@@ -15,9 +15,6 @@
     Olá <span class="user-name">{{ user.username }}</span>, seja bem-vindo(a) ao seu jardim de senhas!
   </h1>
   <a href="/login" class="btn-garden">Entrar no jardim</a>
-  {% if user.is_authenticated %}
-    <a href="/meu_perfil/" class="btn-treasury">para meu perfil</a>
-  {% endif %}
   <div class="ground"></div>
 
   <div class="flowers-container">

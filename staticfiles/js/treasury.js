@@ -154,7 +154,6 @@
     }
     let expenses = [];
     let incomes = [];
-    let balance = [];
     let methodChart = null;
     let monthlyChart = null;
     let patrimonyChart = null;
@@ -163,69 +162,136 @@
     let listPeriod = "all"; // Default period for expenses/incomes lists
 
     // ============================================================
+    // PERIOD MANAGER - Única fonte de verdade para mapeamento de
+    // períodos. Os três sistemas (analytics, projeção futura, lista)
+    // consomem este módulo. Mudanças em períodos/rótulos acontecem
+    // aqui e propagam para todos.
+    // ============================================================
+
+    const PeriodManager = (() => {
+      // Mapeamento de código -> nº de meses (passado OU futuro, sinal indica direção)
+      const MONTHS_BACK = { "1m": 0, "3m": 2, "6m": 5, "12m": 11 };
+      const MONTHS_FWD  = { "1m": 0, "3m": 2, "6m": 5, "12m": 11 };
+      const LABELS = {
+        "all":  "Todos",
+        "1m":   "Mês atual",
+        "3m":   "3 meses",
+        "6m":   "6 meses",
+        "12m":  "12 meses",
+        "1m+":  "Próximo mês",
+        "3m+":  "Próximos 3 meses",
+        "6m+":  "Próximos 6 meses",
+        "12m+": "Próximos 12 meses",
+      };
+
+      const isFuture = (p) => typeof p === "string" && p.endsWith("+");
+      const stripFuture = (p) => (isFuture(p) ? p.slice(0, -1) : p);
+
+      return {
+        /**
+         * Rótulo legível para o código de período.
+         * @param {string} period
+         * @returns {string}
+         */
+        label(period) {
+          return LABELS[period] || "Período";
+        },
+
+        /**
+         * Janela [start, end) em UTC para um código de período de ANÁLISE
+         * (sempre olha para trás a partir do mês atual, terminando no
+         * início do mês seguinte).
+         * @param {string} period - "1m", "3m", "6m", "12m"
+         * @returns {{start: Date|null, end: Date|null}}
+         */
+        analyticsRange(period) {
+          if (period === "all" || !MONTHS_BACK.hasOwnProperty(period)) {
+            return { start: null, end: null };
+          }
+          const now = new Date();
+          const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - MONTHS_BACK[period], 1));
+          const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+          return { start, end };
+        },
+
+        /**
+         * Janela [start, end] em UTC para um código de período FUTURO
+         * (sempre olha para frente a partir do próximo mês).
+         * @param {string} period - "1m+", "3m+", "6m+", "12m+"
+         * @returns {{start: Date, end: Date}}
+         */
+        futureRange(period) {
+          const code = stripFuture(period);
+          const months = MONTHS_FWD[code] !== undefined ? MONTHS_FWD[code] : 5;
+          const now = new Date();
+          const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+          const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months + 1, 0));
+          return { start, end };
+        },
+
+        /**
+         * Janela [start, end) em UTC para um código de período de LISTA
+         * (mesma semântica do analytics, mas aceita "all").
+         * @param {string} period - "1m", "3m", "6m", "12m", "all"
+         * @returns {{start: Date|null, end: Date|null}}
+         */
+        listRange(period) {
+          if (period === "all") return { start: null, end: null };
+          return this.analyticsRange(period);
+        },
+      };
+    })();
+
+    // ============================================================
     // PROJEÇÕES FUTURAS - Cálculo de valores futuros
     // ============================================================
 
     /**
-     * Retorna a data de início do período futuro (1º dia do próximo mês)
+     * Atualiza o estado visual dos botões de período futuro
      */
-    function getFuturePeriodStart() {
-      const now = new Date();
-      return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    function updateFutureButtonStyles() {
+      const buttonIds = ["btn-future-1m", "btn-future-3m", "btn-future-6m", "btn-future-12m"];
+      buttonIds.forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const btnPeriod = id.replace("btn-future-", "");
+        const isActive = btnPeriod === futurePeriod;
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
     }
 
     /**
-     * Retorna a data de fim do período futuro com base no período selecionado
-     * @param {string} period - "1m", "3m", "6m", "12m"
+     * Atualiza os cards de projeções futuras com os cálculos do período.
+     * Delega para o backend (api_analytics_future) - fonte única de verdade
+     * para expansão de parcelas.
      */
-    function getFuturePeriodEnd(period) {
-      const monthMap = { "1m": 1, "3m": 3, "6m": 6, "12m": 12 };
-      const months = monthMap[period] || 6;
-      const start = getFuturePeriodStart();
-      return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, 0));
-    }
-
-    /**
-     * Calcula os totais de despesas e receitas futuras (projeções) para o período selecionado.
-     * @returns {Object} { expenses: number, incomes: number, balance: number }
-     */
-    function calculateFutureTotals() {
-      const start = getFuturePeriodStart();
-      const end = getFuturePeriodEnd(futurePeriod);
-      let totalExpenses = 0;
-      let totalIncomes = 0;
-
-      // Processar despesas - gerar parcelas e filtrar pelo período futuro
-      for (const expense of expenses) {
-        if ((expense.repeat_times || 1) > 1) {
-          const installments = generateInstallments(expense);
-          for (const inst of installments) {
-            const instDate = normalizeDate(inst.date);
-            if (instDate >= start && instDate <= end && inst.installment_number > 1) {
-              totalExpenses += parseFloat(expense.value);
-            }
-          }
+    async function renderFutureCards() {
+      try {
+        const res = await apiRequest(
+          `/treasury/analytics/future?period=${futurePeriod}`,
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar projeções");
         }
-      }
+        const data = await res.json();
 
-      // Processar receitas - gerar parcelas e filtrar pelo período futuro
-      for (const income of incomes) {
-        if ((income.repeat_times || 1) > 1) {
-          const installments = generateInstallments(income);
-          for (const inst of installments) {
-            const instDate = normalizeDate(inst.date);
-            if (instDate >= start && instDate <= end && inst.installment_number > 1) {
-              totalIncomes += parseFloat(income.value);
-            }
-          }
+        const expensesEl = document.getElementById("future-expenses-total");
+        const incomesEl = document.getElementById("future-incomes-total");
+        const balanceEl = document.getElementById("future-balance-total");
+
+        if (expensesEl) expensesEl.textContent = formatCurrency(data.expenses_total);
+        if (incomesEl) incomesEl.textContent = formatCurrency(data.incomes_total);
+        if (balanceEl) {
+          balanceEl.textContent = formatCurrency(data.balance);
+          balanceEl.style.color = data.balance < 0 ? "#ff6b6b" : "var(--flower-pink)";
         }
+      } catch (err) {
+        console.error("Erro ao renderizar projeções futuras:", err);
+      } finally {
+        updateFutureButtonStyles();
       }
-
-      return {
-        expenses: totalExpenses,
-        incomes: totalIncomes,
-        balance: totalIncomes - totalExpenses,
-      };
     }
 
     /**
@@ -250,26 +316,6 @@
     }
 
     /**
-     * Atualiza os cards de projeções futuras com os cálculos do período
-     */
-    function renderFutureCards() {
-      const totals = calculateFutureTotals();
-
-      const expensesEl = document.getElementById("future-expenses-total");
-      const incomesEl = document.getElementById("future-incomes-total");
-      const balanceEl = document.getElementById("future-balance-total");
-
-      if (expensesEl) expensesEl.textContent = formatCurrency(totals.expenses);
-      if (incomesEl) incomesEl.textContent = formatCurrency(totals.incomes);
-      if (balanceEl) {
-        balanceEl.textContent = formatCurrency(totals.balance);
-        balanceEl.style.color = totals.balance < 0 ? "#ff6b6b" : "var(--flower-pink)";
-      }
-
-      updateFutureButtonStyles();
-    }
-
-    /**
      * Define o período de análise de projeções futuras e atualiza a UI
      * @param {string} period - "1m", "3m", "6m", "12m"
      */
@@ -277,10 +323,99 @@
       futurePeriod = period;
       renderFutureCards();
     }
+
+    /**
+     * Define o período de análise para os gráficos e atualiza a UI.
+     * Atualiza currentPeriod, reestiliza os botões, atualiza os labels do header
+     * e recarrega o resumo + gráficos (método, mensal).
+     * @param {string} period - "1m", "3m", "6m", "12m"
+     */
+    function setPeriod(period) {
+      currentPeriod = period;
+      updateAnalyticsButtonStyles();
+      updateAnalyticsPeriodLabels();
+      loadAnalytics();
+    }
+
+    /**
+     * Atualiza o estado visual (active) dos botões do seletor de período de análise
+     * e dos labels de cabeçalho dos cards de resumo.
+     */
+    function updateAnalyticsButtonStyles() {
+      const buttonIds = ["btn-1m", "btn-3m", "btn-6m", "btn-12m"];
+      buttonIds.forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const btnPeriod = id.replace("btn-", "");
+        const isActive = btnPeriod === currentPeriod;
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+    }
+
+    /**
+     * Atualiza o texto do label de período nos cards de resumo e no título do
+     * gráfico mensal para refletir o currentPeriod ativo.
+     */
+    function updateAnalyticsPeriodLabels() {
+      const label = periodLabelsMap[currentPeriod] || "período selecionado";
+      const headerLabels = [
+        document.getElementById("header-period-label"),
+        document.getElementById("header-period-label-2"),
+        document.getElementById("header-period-label-3"),
+      ];
+      headerLabels.forEach((el) => {
+        if (el) el.textContent = `(${label.toLowerCase()})`;
+      });
+      const monthlyLabel = document.getElementById("monthly-period-label");
+      if (monthlyLabel) {
+        monthlyLabel.textContent = label.toLowerCase();
+      }
+    }
+
+    /**
+     * Recarrega o conjunto completo de analytics: cards de resumo, gráfico de
+     * métodos e gráfico mensal, em paralelo.
+     */
+    async function loadAnalytics() {
+      await Promise.all([
+        loadSummary(),
+        loadMethodChart(),
+        loadMonthlyChart(),
+      ]);
+    }
+
+    /**
+     * Carrega o resumo (despesas, receitas, balanço) do período ativo e atualiza
+     * os cards do topo da página.
+     */
+    async function loadSummary() {
+      try {
+        const res = await apiRequest(
+          `/treasury/analytics/summary?period=${currentPeriod}`,
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar resumo");
+        }
+        const data = await res.json();
+        const expensesEl = document.getElementById("expenses-total");
+        const incomesEl = document.getElementById("incomes-total");
+        const balanceEl = document.getElementById("balance-total");
+        if (expensesEl) expensesEl.textContent = formatCurrency(data.expenses_total);
+        if (incomesEl) incomesEl.textContent = formatCurrency(data.incomes_total);
+        if (balanceEl) {
+          balanceEl.textContent = formatCurrency(data.balance);
+          balanceEl.style.color = colorBalance(data.balance);
+        }
+      } catch (err) {
+        console.error("Erro ao carregar resumo:", err);
+      }
+    }
+
     // Fechar dropdowns ao clicar fora
     let editingExpenseId = null;
     let editingIncomeId = null;
-    let balance_colors = "";
 
     // Função para normalizar data
     function normalizeDate(date) {
@@ -352,139 +487,21 @@
       return canvas.getContext("2d");
     }
 
-    /**
-     * Gera todas as parcelas (reais + projeções) para um item.
-     * @param {Object} item - objeto despesa ou receita
-     * @returns {Array} array de itens parcelados com is_projection
-     */
-    function generateInstallments(item) {
-      const installments = [];
-      const repeatTimes = item.repeat_times || 1;
-      const today = normalizeDate(new Date());
-
-      for (let i = 0; i < repeatTimes; i++) {
-        const base = normalizeDate(new Date(item.date));
-        const installmentDate = new Date(base);
-        installmentDate.setUTCMonth(installmentDate.getUTCMonth() + i);
-        
-        // Marcar como projeção se a data for > hoje (comparação UTC normalizada)
-        const isProjection = installmentDate > today;
-        
-        // Criar cópia com nova data e número de parcela
-        installments.push({
-          ...item,
-          date: installmentDate.toISOString(),
-          dateStr: installmentDate.toISOString().split("T")[0],
-          installment_number: i + 1,
-          is_projection: isProjection,
-        });
-      }
-      return installments;
-    }
-
-    /**
-     * Gera APENAS parcelas futuras (projeções) para um item.
-     * Usado para expandir a visualização sob demanda.
-     * @param {Object} item
-     * @returns {Array}
-     */
-    function generateFutureInstallments(item) {
-      const today = getTodayAsDate();
-      return generateInstallments(item).filter(installment => {
-        const d = new Date(installment.date);
-        return d > today && installment.installment_number > 1;
-      });
-    }
-
-    /**
-     * Gera todas as parcelas de um array de itens, retornando
-     * um único array unificado (reais e projeções).
-     * @param {Array} items
-     * @returns {Array}
-     */
-    function expandInstallments(items) {
-      const expanded = [];
-      for (const item of items) {
-        if ((item.repeat_times || 1) > 1) {
-          // Tem parcelas: gerar todas
-          const installments = generateInstallments(item);
-          for (const inst of installments) {
-            expanded.push({
-              ...inst,
-              // id real para a 1a parcela, id virtual (-parent) para projeções
-              real_id: item.id,
-            });
-          }
-        } else {
-          // Sem parcelas: retornar como está
-          expanded.push({ ...item, is_projection: false, real_id: item.id });
-        }
-      }
-      return expanded;
-    }
-
-    /**
-     * Separa parcelas em: reais (data <= hoje) e projeções (data > hoje).
-     * Útil para analytics e sumários
-     * @param {Array} items - com is_projection já resolvido
-     * @returns {Object} { real: [], projected: [] }
-     */
-    function splitRealAndProjected(items) {
-      const real = [];
-      const projected = [];
-      for (const item of items) {
-        if (item.is_projection) {
-          projected.push(item);
-        } else {
-          real.push(item);
-        }
-      }
-      return { real, projected };
-    }
-
     // ============================================================
     // FILTRO DE PERÍODO PARA LISTAS (Expenses / Incomes)
     // ============================================================
 
     /**
-     * Retorna a data de inicio do período para filtro de listas (em UTC)
-     * @param {string} period - "1m", "3m", "6m", "12m", "all"
-     * @returns {Date|null} data de inicio ou null para "all"
-     */
-    function getPeriodStart(period) {
-      if (period === "all") return null;
-      const now = new Date();
-      const monthMap = { "1m": 0, "3m": 2, "6m": 5, "12m": 11 };
-      const backMonths = monthMap[period];
-      if (backMonths === undefined) return null;
-      // Início = N meses atrás a partir do mês atual
-      return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - backMonths, 1));
-    }
-
-    /**
-     * Retorna a data de fim do período (exclusivo, em UTC)
-     * @param {string} period - "1m", "3m", "6m", "12m", "all"
-     * @returns {Date|null} data de fim ou null se não houver limite superior
-     */
-    function getPeriodEnd(period) {
-      if (period === "all") return null;
-      const now = new Date();
-      // Fim = fim do mês atual (inclusivo, mas usando comparação < end)
-      return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-    }
-
-    /**
      * Filtra itens por período com base na data (evitando shift de timezone)
-     * Projeções futuras são filtradas se for selecionado "1m" (apenas mês atual)
+     * Delega para PeriodManager para obter a janela.
      * @param {Array} items - array de itens (expanded com is_projection)
      * @param {string} period - "1m", "3m", "6m", "12m", "all"
      * @returns {Array} itens filtrados
      */
     function filterByPeriod(items, period) {
       if (period === "all") return items;
-      const start = getPeriodStart(period);
+      const { start, end } = PeriodManager.listRange(period);
       if (!start) return items;
-      const end = getPeriodEnd(period);
       return items.filter(item => {
         const d = normalizeDate(item.date);
         return d >= start && (end === null || d < end);
@@ -492,16 +509,12 @@
     }
 
     /**
-     * Altera o período de visualização das listas
-     * @param {string} period - "1m", "3m", "6m", "12m", "all"
+     * Rótulo legível para o período das listas. Mantido como alias local
+     * para preservar a leitura do código existente.
      */
-    const periodLabelsMap = {
-      "all": "Todos",
-      "1m": "Mês atual",
-      "3m": "3 meses",
-      "6m": "6 meses",
-      "12m": "12 meses",
-    };
+    const periodLabelsMap = new Proxy({}, {
+      get: (_, key) => PeriodManager.label(key),
+    });
 
     function togglePeriodDropdown(section) {
       const menu = document.getElementById(`${section}-period-menu`);
@@ -574,6 +587,7 @@
       await loadExpenses();
       await loadIncomes();
       await loadPatrimonyChart();
+      await renderFutureCards();
       setPeriod("12m"); // Define período padrão e carrega análises
 
       // Listener para recalcular canvas ao redimensionar janela
@@ -903,7 +917,7 @@
         clearIncomeForm();
         await loadIncomes();
         await refreshAllData();
-        renderFutureCards();
+        await renderFutureCards();
       } catch (err) {
         alert("Erro ao salvar receita: " + err.message);
       }
@@ -915,7 +929,7 @@
         await apiRequest(`/treasury/incomes/${id}`, { method: "DELETE" });
         await loadIncomes();
         await refreshAllData();
-        renderFutureCards();
+        await renderFutureCards();
       } catch (err) {
         alert("Erro ao deletar receita: " + err.message);
       }
