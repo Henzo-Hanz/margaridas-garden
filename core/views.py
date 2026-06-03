@@ -30,7 +30,7 @@ Seguranca
 """
 
 from django.shortcuts import render, redirect
-from .forms import UserForm, LoginForm
+from .forms import UserForm, LoginForm,EditNameForm
 from .models import User, Expense, Income, Credential
 from .security import encrypt_password, decrypt_password
 from django.contrib.auth import login as auth_login, logout as auth_logout
@@ -783,7 +783,7 @@ def _materialize_expense_installment(parent, installment_date, installment_numbe
         # select_for_update na mae reduz risco de duplicacao em concorrencia
         Expense.objects.filter(pk=parent.pk).select_for_update().first()
         child, _created = Expense.objects.get_or_create(
-            parent_id=parent.id,
+            parent=parent,
             installment_number=installment_number,
             defaults={
                 "user": parent.user,
@@ -811,7 +811,7 @@ def _materialize_income_installment(parent, installment_date, installment_number
     with transaction.atomic():
         Income.objects.filter(pk=parent.pk).select_for_update().first()
         child, _created = Income.objects.get_or_create(
-            parent_id=parent.id,
+            parent=parent,
             installment_number=installment_number,
             defaults={
                 "user": parent.user,
@@ -1102,11 +1102,11 @@ def api_create_expense(request):
         method=method,
         notes=notes,
         repeat_times=repeat_times,
-        parent_id=None,
+        parent=None,
         installment_number=1,
     )
-    expense.parent_id = expense.id
-    expense.save(update_fields=["parent_id"])
+    expense.parent = expense
+    expense.save(update_fields=["parent"])
 
     return JsonResponse(_serialize_expense_installment(expense, expense.date, 1, False), status=201)
 
@@ -1149,7 +1149,7 @@ def api_update_expense(request, expense_id):
         return JsonResponse({"detail": str(e)}, status=400)
 
     if not expense.parent_id:
-        expense.parent_id = expense.id
+        expense.parent = expense
     expense.save()
 
     return JsonResponse(_serialize_expense_installment(expense, expense.date, expense.installment_number, False))
@@ -1234,11 +1234,11 @@ def api_create_income(request):
         date=parsed_date,
         notes=notes,
         repeat_times=repeat_times,
-        parent_id=None,
+        parent=None,
         installment_number=1,
     )
-    income.parent_id = income.id
-    income.save(update_fields=["parent_id"])
+    income.parent = income
+    income.save(update_fields=["parent"])
 
     return JsonResponse(_serialize_income_installment(income, income.date, 1, False), status=201)
 
@@ -1277,7 +1277,7 @@ def api_update_income(request, income_id):
         return JsonResponse({"detail": str(e)}, status=400)
 
     if not income.parent_id:
-        income.parent_id = income.id
+        income.parent = income
     income.save()
 
     return JsonResponse(
@@ -1480,6 +1480,133 @@ def api_analytics_download(request):
 
 @api_csrf_or_token_auth
 @api_rate_limit(action='analytics')
+def api_analytics_monthly_future(request):
+    """Projecao mensal de despesas e receitas para meses futuros.
+
+    Retorna apenas meses futuros (a partir do proximo mes) com dados
+    projetados. Meses com installments reais (repeat_times) usam dados
+    reais; meses sem installments usam a media dos ultimos 6 meses.
+    Cada entrada inclui is_projection para o frontend estilizar.
+    """
+    period = request.GET.get("period", "6m")
+    period_months = _get_period_months(period)
+    today = timezone.localdate()
+    current_month_start = today.replace(day=1)
+
+    all_expenses = list(_expense_parents(request.user))
+    all_incomes = list(_income_parents(request.user))
+
+    # Media dos ultimos 6 meses para projecao (apenas realizado)
+    recent_start = current_month_start - relativedelta(months=6)
+    recent_end = current_month_start - relativedelta(days=1)
+    total_recent_expenses = _sum_installments(
+        all_expenses, recent_start, recent_end, include_projected=False
+    )
+    total_recent_incomes = _sum_installments(
+        all_incomes, recent_start, recent_end, include_projected=False
+    )
+    avg_monthly_expenses = (total_recent_expenses / Decimal("6")).quantize(MONEY_QUANT)
+    avg_monthly_incomes = (total_recent_incomes / Decimal("6")).quantize(MONEY_QUANT)
+
+    # Range futuro: proximo mes ate N meses a frente
+    future_start = current_month_start + relativedelta(months=1)
+    future_end = future_start + relativedelta(months=period_months)
+
+    months_data = {}
+    for i in range(period_months):
+        target_date = future_start + relativedelta(months=i)
+        next_date = target_date + relativedelta(months=1)
+        month_key = target_date.strftime("%Y-%m")
+
+        month_expenses = _sum_installments(
+            all_expenses, target_date, next_date, include_projected=True
+        )
+        month_incomes = _sum_installments(
+            all_incomes, target_date, next_date, include_projected=True
+        )
+
+        is_pure_projection = (month_expenses == Decimal("0") and month_incomes == Decimal("0"))
+
+        if is_pure_projection:
+            month_expenses = avg_monthly_expenses
+            month_incomes = avg_monthly_incomes
+
+        month_balance = month_incomes - month_expenses
+
+        months_data[month_key] = {
+            "expenses": _money_to_json(month_expenses),
+            "incomes": _money_to_json(month_incomes),
+            "balance": _money_to_json(month_balance),
+            "is_projection": is_pure_projection,
+        }
+
+    return JsonResponse({
+        "months": months_data,
+        "avg_monthly_expenses": _money_to_json(avg_monthly_expenses),
+        "avg_monthly_incomes": _money_to_json(avg_monthly_incomes),
+    })
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics')
+def api_analytics_by_method_future(request):
+    """Projecao de despesas por metodo de pagamento para meses futuros.
+
+    Para o periodo futuro selecionado, calcula o total projetado por
+    metodo. Usa a distribuicao percentual dos ultimos 6 meses aplicada
+    ao total projetado do periodo quando nao ha installments futuras.
+    """
+    period = request.GET.get("period", "6m")
+    period_months = _get_period_months(period)
+    today = timezone.localdate()
+    current_month_start = today.replace(day=1)
+
+    all_expenses = list(_expense_parents(request.user))
+
+    # Distribuicao percentual historica por metodo (ultimos 6 meses, apenas realizado)
+    historical_start = current_month_start - relativedelta(months=6)
+    historical_end = current_month_start - relativedelta(days=1)
+
+    historical_by_method = {}
+    total_historical = Decimal("0.00")
+    for expense, _installment_date, _number, _is_virtual in _iter_installments(
+        all_expenses,
+        period_start=historical_start,
+        period_end=historical_end,
+        include_projected=False,
+    ):
+        historical_by_method.setdefault(expense.method, Decimal("0.00"))
+        historical_by_method[expense.method] += _as_money(expense.value)
+        total_historical += _as_money(expense.value)
+
+    # Total projetado futuro por metodo
+    future_start = current_month_start + relativedelta(months=1)
+    future_end = future_start + relativedelta(months=period_months)
+
+    future_by_method = {}
+    for expense, _installment_date, _number, _is_virtual in _iter_installments(
+        all_expenses,
+        period_start=future_start,
+        period_end=future_end,
+        include_projected=True,
+    ):
+        future_by_method.setdefault(expense.method, Decimal("0.00"))
+        future_by_method[expense.method] += _as_money(expense.value)
+
+    future_total = sum(future_by_method.values(), Decimal("0.00"))
+
+    # Se nao ha dados futuros, projeta usando distribuicao historica
+    if future_total == Decimal("0.00") and total_historical > Decimal("0.00"):
+        projected_total = (total_historical / Decimal("6") * Decimal(str(period_months))).quantize(MONEY_QUANT)
+        for method, hist_total in historical_by_method.items():
+            ratio = hist_total / total_historical
+            future_by_method[method] = (projected_total * ratio).quantize(MONEY_QUANT)
+
+    return JsonResponse({method: _money_to_json(total) for method, total in future_by_method.items()})
+
+
+@api_csrf_or_token_auth
+@api_rate_limit(action='analytics')
 def api_analytics_patrimony(request):
     """Projecao de saldo acumulado de 12 meses a partir do mes atual."""
     today = timezone.localdate()
@@ -1541,6 +1668,8 @@ def api_analytics_patrimony(request):
     })
     
 
+
+
 class CustomPasswordResetView(PasswordResetView):
     """View customizada para reset de senha.
 
@@ -1581,6 +1710,12 @@ def meu_perfil(request):
         HttpResponse: Renderizacao de 'meu_perfil.html' com contexto do usuario.
     """
     return render(request, "meu_perfil.html", {"user": request.user})
+
+def edit_name(request):
+    if request.method == "POST":
+        form = EditNameForm(request.POST, instance=request.user.profile)
+        if form.is_valid():
+            form.save()  
 
 
 

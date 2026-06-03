@@ -26,50 +26,6 @@ from django.core.cache import cache
 # CONSTANTES DE SEGURANCA
 # ============================================================================
 
-MAX_JSON_BODY_SIZE = 1024 * 1024
-"""Tamanho maximo do corpo JSON em bytes (1 MB). CWE-400: DoS via JSON."""
-
-MAX_BASE64_PAYLOAD_SIZE = 2_786_535
-"""Tamanho maximo do payload base64 (~2.67 MB)."""
-
-MAX_JSON_DEPTH = 10
-"""Profundidade maxima permitida para JSON aninhado. CWE-674."""
-
-CSRF_COOKIE_NAME = 'csrftoken'
-"""Nome padrao do cookie CSRF do Django."""
-
-
-# ============================================================================
-# VALIDACAO DE CORPO JSON SEGURO
-# ============================================================================
-
-def _check_json_depth(obj: any, current_depth: int = 0) -> None:
-    """Verifica se a profundidade do JSON excede o limite seguro.
-
-    Previne ataques de DoS via JSON com recursao profunda (JSON Bomb).
-    CWE-674: Uncontrolled Recursion.
-
-    Args:
-        obj: Objeto Python (dict, list, str, int, etc) a verificar.
-        current_depth: Profundidade atual na recursao.
-
-    Raises:
-        ValueError: Se a profundidade exceder MAX_JSON_DEPTH.
-    """
-
-import functools
-import json
-import secrets
-from django.http import JsonResponse
-from django.conf import settings
-from django.utils.deprecation import MiddlewareMixin
-from django.core.cache import cache
-
-
-# ============================================================================
-# CONSTANTES DE SEGURANCA
-# ============================================================================
-
 # Tamanho maximo do corpo JSON antes de decodificar (1 MB)
 # Mitiga DoS via JSON muito grande (CWE-400)
 MAX_JSON_BODY_SIZE = 1024 * 1024

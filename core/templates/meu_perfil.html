@@ -63,7 +63,7 @@ Meu Perfil - Margarida's Garden
             <h2 id="name-modal-title">Editar nome</h2>
             <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('name-modal')">&times;</button>
         </div>
-        <form class="profile-modal-form" id="name-form" method="post" action="/meu_perfil/">
+        <form class="profile-modal-form" id="name-form" method="post" action="/edit_name/">
             {% csrf_token %}
             <label for="profile-username">Nome de usuário</label>
             <input id="profile-username" name="username" type="text" value="{{ user.username }}" maxlength="150" autocomplete="username" required>
@@ -84,7 +84,7 @@ Meu Perfil - Margarida's Garden
         <form class="profile-modal-form" id="photo-form" method="post" action="/meu_perfil/" enctype="multipart/form-data">
             {% csrf_token %}
             <label for="profile-photo">Nova foto</label>
-            <input id="profile-photo" name="photo" type="file" accept="image/*">
+            <input id="profile-photo" name="photo" type="file" accept="image/*" onchange="checkSize(this)">
             <div class="profile-modal-actions">
                 <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('photo-modal')">Cancelar</button>
                 <button class="profile-modal-primary" type="submit">Salvar foto</button>
@@ -98,6 +98,17 @@ Meu Perfil - Margarida's Garden
 
 {% block scripts %}
 <script>
+    
+
+    function checkSize(input) {
+        if (input.files[0].size > 2 * 1024 * 1024) {
+        alert("Tamanho máximo de foto de perfil em 2MB.");
+        input.value = "";
+        }
+    }
+
+
+
     function openProfileModal(modalId) {
         const modal = document.getElementById(modalId);
         if (!modal) return;

@@ -79,7 +79,10 @@ class Expense(models.Model):
     method = models.CharField(max_length=20, choices=METHOD_CHOICES, default="cash")
     notes = models.TextField(blank=True, null=True)
     repeat_times = models.PositiveIntegerField(default=1)
-    parent_id = models.PositiveIntegerField(null=True, blank=True)
+    parent = models.ForeignKey(
+        'self', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='expense_children'
+    )
     installment_number = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -103,7 +106,7 @@ class Income(models.Model):
         date: Data do recebimento.
         notes: Observacoes opcionais.
         repeat_times: Numero de parcelas (default 1).
-        parent_id: ID da receita mae (null se nao for parcela).
+        parent: Receita mae (null se nao for parcela).
         installment_number: Numero da parcela (1, 2, 3...).
         created_at: Timestamp de criacao (auto-adicionado).
     """
@@ -114,7 +117,10 @@ class Income(models.Model):
     date = models.DateField(default=timezone.localdate)
     notes = models.TextField(blank=True, null=True)
     repeat_times = models.PositiveIntegerField(default=1)
-    parent_id = models.PositiveIntegerField(null=True, blank=True)
+    parent = models.ForeignKey(
+        'self', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='income_children'
+    )
     installment_number = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
 

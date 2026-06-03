@@ -970,7 +970,7 @@ class TreasuryCalculationRegressionTest(TestCase):
         ):
             Expense.objects.create(
                 user=self.user,
-                parent_id=mother.id,
+                parent=mother,
                 installment_number=n,
                 name=mother.name,
                 value=mother.value,
@@ -1126,7 +1126,7 @@ class InstallmentPromotionTest(TestCase):
 
         self.client.get("/api/treasury/expenses", **self._auth_headers())
         promoted = Expense.objects.exclude(pk=mother.pk).get(
-            user=self.user, parent_id=mother.id
+            user=self.user, parent=mother
         )
 
         response = self.client.put(
@@ -1159,7 +1159,7 @@ class InstallmentPromotionTest(TestCase):
 
         self.client.get("/api/treasury/expenses", **self._auth_headers())
         promoted = Expense.objects.exclude(pk=mother.pk).get(
-            user=self.user, parent_id=mother.id
+            user=self.user, parent=mother
         )
 
         response = self.client.delete(

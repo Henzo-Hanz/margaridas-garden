@@ -33,7 +33,9 @@ from .views import (
     api_incomes_router,
     api_analytics_summary,
     api_analytics_by_method,
+    api_analytics_by_method_future,
     api_analytics_monthly,
+    api_analytics_monthly_future,
     api_analytics_download,
     api_analytics_patrimony,
     api_analytics_future,
@@ -117,6 +119,16 @@ urlpatterns = [
         "api/treasury/analytics/patrimony",
         api_analytics_patrimony,
         name="api_analytics_patrimony",
+    ),
+    path(
+        "api/treasury/analytics/monthly-future",
+        api_analytics_monthly_future,
+        name="api_analytics_monthly_future",
+    ),
+    path(
+        "api/treasury/analytics/by-method-future",
+        api_analytics_by_method_future,
+        name="api_analytics_by_method_future",
     ),
 
     # ==================== Social Auth (OAuth2) ====================

@@ -8,11 +8,11 @@ Nota: validate_not_future_date e validate_reasonable_financial_value
 estao definidas mas nao sao utilizadas atualmente no codigo.
 """
 
+import re
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from dateutil.relativedelta import relativedelta
 from decimal import Decimal
-
 
 def validate_positive_value(value):
     """Valida que um valor numerico e positivo (> 0).
@@ -121,17 +121,28 @@ def validate_expense_income_name(name):
 
 
 def validate_password_strength(password):
-    """Valida a forca da senha (comprimento minimo).
+    """Valida a forca da senha com requisitos de complexidade.
+
+    Exige:
+        - Minimo 8 caracteres
+        - Pelo menos 1 letra maiuscula
+        - Pelo menos 1 letra minuscula
+        - Pelo menos 1 numero
+        - Pelo menos 1 caractere especial
 
     Args:
         password (str): Senha em texto plano.
 
     Raises:
-        ValidationError: Se a senha tiver menos de 8 caracteres.
-
-    Note:
-        Validacao basica. Para maior seguranca, considere adicionar
-        requisitos de complexidade (maiusculas, numeros, simbolos).
+        ValidationError: Se a senha nao atender aos requisitos.
     """
     if len(password) < 8:
         raise ValidationError('Senha deve ter pelo menos 8 caracteres.')
+    if not re.search(r'[A-Z]', password):
+        raise ValidationError('Senha deve conter pelo menos uma letra maiuscula.')
+    if not re.search(r'[a-z]', password):
+        raise ValidationError('Senha deve conter pelo menos uma letra minuscula.')
+    if not re.search(r'[0-9]', password):
+        raise ValidationError('Senha deve conter pelo menos um numero.')
+    if not re.search(r'[!@#$%^&*()_+\-=\[\]{}|;:,.<>?~]', password):
+        raise ValidationError('Senha deve conter pelo menos um caractere especial.')

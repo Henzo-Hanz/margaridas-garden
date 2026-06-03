@@ -45,6 +45,16 @@ SECRET_KEY = env.str('SECRET_KEY')
 DEBUG = env('DEBUG')
 ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1'])
 
+if DEBUG:
+    allowed = ALLOWED_HOSTS
+    if any(h not in ('localhost', '127.0.0.1', '.vercel.app', 'testserver') for h in allowed):
+        import warnings
+        warnings.warn(
+            "DEBUG=True com ALLOWED_HOSTS contendo dominios de producao! "
+            "Isso pode vazar informacoes sensiveis em producao.",
+            RuntimeWarning
+        )
+
 # =============================================================================
 # APLICACOES INSTALADAS
 # =============================================================================
@@ -79,6 +89,7 @@ MIDDLEWARE = [
     'hijack.middleware.HijackUserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'csp.middleware.CSPMiddleware',
     'social_django.middleware.SocialAuthExceptionMiddleware',
     #'utils.midlewares.ErrorNotificationMiddleware',
 ]
@@ -161,7 +172,8 @@ SOCIAL_AUTH_RAISE_EXCEPTIONS = False
 
 CACHES = {
     'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache_table',
     }
 }
 
@@ -323,18 +335,16 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'same-origin'
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
 
-SECURE_CONTENT_SECURITY_POLICY = {
-    'default-src': ("'self'",),
-    'script-src': ("'self'", "'unsafe-inline'", 'https:'),
-    'style-src': ("'self'", "'unsafe-inline'", 'https:'),
-    'img-src': ("'self'", 'data:', 'https:'),
-    'font-src': ("'self'", 'https:'),
-    'connect-src': ("'self'",),
-    'frame-src': ("'self'",),
-    'object-src': ("'none'",),
-    'base-uri': ("'self'",),
-    'form-action': ("'self'",),
-}
+CSP_DEFAULT_SRC = ("'self'",)
+CSP_SCRIPT_SRC = ("'self'", "'unsafe-inline'", "https:")
+CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", "https:")
+CSP_IMG_SRC = ("'self'", "data:", "https:")
+CSP_FONT_SRC = ("'self'", "https:")
+CSP_CONNECT_SRC = ("'self'",)
+CSP_FRAME_SRC = ("'self'",)
+CSP_OBJECT_SRC = ("'none'",)
+CSP_BASE_URI = ("'self'",)
+CSP_FORM_ACTION = ("'self'",)
 
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG

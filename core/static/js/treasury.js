@@ -286,7 +286,7 @@
         if (incomesEl) incomesEl.textContent = formatCurrency(data.incomes_total);
         if (balanceEl) {
           balanceEl.textContent = formatCurrency(data.balance);
-          balanceEl.style.color = data.balance < 0 ? "#ff6b6b" : "var(--flower-pink)";
+          balanceEl.style.color = colorBalance(data.balance);
         }
       } catch (err) {
         console.error("Erro ao renderizar projeções futuras:", err);
@@ -315,7 +315,10 @@
       updateSummaryCardStyle(true);
       clearAnalyticsButtonStyles();
       updateFutureButtonStyles();
+      updateFuturePeriodLabels();
       renderFutureCards();
+      loadMonthlyChartFuture(period);
+      loadMethodChartFuture(period);
     }
 
     /**
@@ -392,6 +395,23 @@
       const monthlyLabel = document.getElementById("monthly-period-label");
       if (monthlyLabel) {
         monthlyLabel.textContent = label.toLowerCase();
+      }
+    }
+
+    function updateFuturePeriodLabels() {
+      const labelMap = { "1m": "próximo mês", "3m": "próximos 3 meses", "6m": "próximos 6 meses", "12m": "próximos 12 meses" };
+      const label = labelMap[futurePeriod] || "período futuro";
+      const headerLabels = [
+        document.getElementById("header-period-label"),
+        document.getElementById("header-period-label-2"),
+        document.getElementById("header-period-label-3"),
+      ];
+      headerLabels.forEach((el) => {
+        if (el) el.textContent = `(${label})`;
+      });
+      const monthlyLabel = document.getElementById("monthly-period-label");
+      if (monthlyLabel) {
+        monthlyLabel.textContent = label;
       }
     }
 
@@ -479,11 +499,15 @@
       });
     }
 
+    function resolveCSSVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || null;
+    }
+
     function colorBalance(value) {
       const numericValue = Number(value) || 0;
       if (numericValue < 0) return "#ff6b6b";
       if (numericValue === 0) return "#999999";
-      return "var(--flower-pink)";
+      return resolveCSSVar("--grass-green") || "#5FDD4D";
     }
 
     function resetCanvas(canvasId) {
@@ -1113,6 +1137,151 @@
         console.error("Erro ao carregar gráfico de métodos:", err);
       }
     }
+
+    async function loadMethodChartFuture() {
+      try {
+        const res = await apiRequest(
+          `/treasury/analytics/by-method-future?period=${futurePeriod}`,
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar projeção por método");
+        }
+        const data = await res.json();
+        if (data && Object.keys(data).length > 0) {
+          const labels = Object.keys(data).map(getMethodLabel);
+          const values = Object.values(data);
+
+          const ctx = resetCanvas("methodChart");
+          if (!ctx) return;
+
+          const dataLabelsPlugin = {
+            id: "dataLabels",
+            afterDatasetsDraw(chart) {
+              const canvasContext = chart.ctx;
+              const positions = [];
+
+              chart.data.datasets.forEach((dataset, datasetIndex) => {
+                const meta = chart.getDatasetMeta(datasetIndex);
+
+                if (meta.hidden) {
+                  return;
+                }
+
+                meta.data.forEach((datapoint, index) => {
+                  if (!chart.getDataVisibility(index)) {
+                    return;
+                  }
+
+                  const { x, y } = datapoint.tooltipPosition();
+                  const value = dataset.data[index];
+                  const label = formatCurrency(value);
+
+                  canvasContext.font = "bold 11px Arial";
+                  const metrics = canvasContext.measureText(label);
+                  const textWidth = metrics.width;
+                  const textHeight = 14;
+
+                  let finalY = y;
+                  let collisionDetected = false;
+
+                  for (let pos of positions) {
+                    const distance = Math.abs(finalY - pos.y);
+                    if (
+                      distance < textHeight + 5 &&
+                      Math.abs(x - pos.x) < textWidth + 10
+                    ) {
+                      collisionDetected = true;
+                      finalY =
+                        pos.y < y
+                          ? pos.y - (textHeight + 5)
+                          : pos.y + (textHeight + 5);
+                      break;
+                    }
+                  }
+
+                  positions.push({
+                    x,
+                    y: finalY,
+                    width: textWidth,
+                    height: textHeight,
+                  });
+
+                  canvasContext.fillStyle = "black";
+                  canvasContext.font = "bold 11px Arial";
+                  canvasContext.textAlign = "center";
+                  canvasContext.textBaseline = "middle";
+
+                  for (let i = -2; i <= 2; i++) {
+                    for (let j = -2; j <= 2; j++) {
+                      if (i !== 0 || j !== 0) {
+                        canvasContext.fillText(label, x + i, finalY + j);
+                      }
+                    }
+                  }
+
+                  canvasContext.fillStyle = "white";
+                  canvasContext.fillText(label, x, finalY);
+                });
+              });
+            },
+          };
+
+          methodChart = new Chart(ctx, {
+            type: "doughnut",
+            data: {
+              labels: labels,
+              datasets: [
+                {
+                  data: values,
+                  backgroundColor: [
+                    "#ff54a9",
+                    "#FFD700",
+                    "#9966CC",
+                    "#fd6b36",
+                    "#5FDD4D",
+                    "#fd0389",
+                  ],
+                  borderColor: "#fff",
+                  borderWidth: 2,
+                  hoverOffset: 45,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  position: "left",
+                  labels: {
+                    font: {
+                      size: 16,
+                      weight: "bold",
+                    },
+                    padding: 20,
+                    usePointStyle: true,
+                    pointStyle: "circle",
+                  },
+                },
+                tooltip: {
+                  callbacks: {
+                    label: function (context) {
+                      return (
+                        context.label + ": " + formatCurrency(context.parsed)
+                      );
+                    },
+                  },
+                },
+              },
+            },
+            plugins: [dataLabelsPlugin],
+          });
+        }
+      } catch (err) {
+        console.error("Erro ao carregar projeção por método:", err);
+      }
+    }
     
     async function downloadChart(chart_to_download) {
       // Exporta o gráfico como data URL
@@ -1250,6 +1419,147 @@
         }
       } catch (err) {
         console.error("Erro ao carregar gráfico mensal:", err);
+      }
+    }
+
+    async function loadMonthlyChartFuture() {
+      try {
+        const res = await apiRequest(
+          `/treasury/analytics/monthly-future?period=${futurePeriod}`,
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Erro ao carregar projeção mensal");
+        }
+        const data = await res.json();
+        const monthsData = data.months;
+
+        if (monthsData && Object.keys(monthsData).length > 0) {
+          const months = Object.keys(monthsData).sort();
+          const expenses = months.map((m) => monthsData[m].expenses);
+          const incomes = months.map((m) => monthsData[m].incomes);
+          const balance = months.map((m) => monthsData[m].balance);
+          const isProjection = months.map((m) => monthsData[m].is_projection);
+
+          const labels = months.map((m) => {
+            const [year, month] = m.split("-");
+            return new Date(year, parseInt(month) - 1).toLocaleDateString(
+              "pt-BR",
+              { month: "short", year: "2-digit" },
+            );
+          });
+
+          // Separar dados: real future (repeat_times) vs pure projection (media)
+          const realExpenses = expenses.map((v, i) => isProjection[i] ? null : v);
+          const projExpenses = expenses.map((v, i) => isProjection[i] ? v : null);
+          const realIncomes = incomes.map((v, i) => isProjection[i] ? null : v);
+          const projIncomes = incomes.map((v, i) => isProjection[i] ? v : null);
+          const realBalance = balance.map((v, i) => isProjection[i] ? null : v);
+          const projBalance = balance.map((v, i) => isProjection[i] ? v : null);
+
+          // Conectar ultimo ponto real com primeiro projetado
+          const lastRealIdx = isProjection.indexOf(true) - 1;
+          if (lastRealIdx >= 0 && lastRealIdx < months.length - 1) {
+            projExpenses[lastRealIdx] = realExpenses[lastRealIdx];
+            projIncomes[lastRealIdx] = realIncomes[lastRealIdx];
+            projBalance[lastRealIdx] = realBalance[lastRealIdx];
+          }
+
+          const ctx = resetCanvas("monthlyChart");
+          if (!ctx) return;
+
+          monthlyChart = new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels: labels,
+              datasets: [
+                {
+                  label: "Despesas",
+                  data: realExpenses,
+                  backgroundColor: "#ff54a9",
+                  borderColor: "#ff54a9",
+                  borderWidth: 1,
+                },
+                {
+                  label: "Despesas (projetado)",
+                  data: projExpenses,
+                  backgroundColor: "rgba(255, 84, 169, 0.4)",
+                  borderColor: "#ff54a9",
+                  borderWidth: 2,
+                  borderDash: [5, 5],
+                },
+                {
+                  label: "Receitas",
+                  data: realIncomes,
+                  backgroundColor: "#FFD700",
+                  borderColor: "#FFD700",
+                  borderWidth: 1,
+                },
+                {
+                  label: "Receitas (projetado)",
+                  data: projIncomes,
+                  backgroundColor: "rgba(255, 215, 0, 0.4)",
+                  borderColor: "#FFD700",
+                  borderWidth: 2,
+                  borderDash: [5, 5],
+                },
+                {
+                  label: "Saldo",
+                  data: realBalance,
+                  backgroundColor: realBalance.map((v) => {
+                    if (v === null) return "transparent";
+                    return colorBalance(v);
+                  }),
+                  borderColor: realBalance.map((v) => {
+                    if (v === null) return "transparent";
+                    return colorBalance(v);
+                  }),
+                  borderWidth: 1,
+                },
+                {
+                  label: "Saldo (projetado)",
+                  data: projBalance,
+                  backgroundColor: projBalance.map((v) => {
+                    if (v === null) return "transparent";
+                    if (v < 0) return "rgba(255, 107, 107, 0.3)";
+                    if (v === 0) return "rgba(153, 153, 153, 0.3)";
+                    return "rgba(255, 105, 180, 0.3)";
+                  }),
+                  borderColor: projBalance.map((v) => {
+                    if (v === null) return "transparent";
+                    return colorBalance(v);
+                  }),
+                  borderWidth: 2,
+                  borderDash: [5, 5],
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  display: true,
+                  labels: {
+                    font: { size: 12 },
+                  },
+                },
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    callback: function (value) {
+                      return "R$ " + value.toLocaleString("pt-BR");
+                    },
+                  },
+                },
+              },
+            },
+          });
+        }
+      } catch (err) {
+        console.error("Erro ao carregar projeção mensal:", err);
       }
     }
 
