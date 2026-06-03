@@ -277,9 +277,10 @@
         }
         const data = await res.json();
 
-        const expensesEl = document.getElementById("future-expenses-total");
-        const incomesEl = document.getElementById("future-incomes-total");
-        const balanceEl = document.getElementById("future-balance-total");
+        // Preencher os cards de resumo existentes com dados futuros
+        const expensesEl = document.getElementById("expenses-total");
+        const incomesEl = document.getElementById("incomes-total");
+        const balanceEl = document.getElementById("balance-total");
 
         if (expensesEl) expensesEl.textContent = formatCurrency(data.expenses_total);
         if (incomesEl) incomesEl.textContent = formatCurrency(data.incomes_total);
@@ -289,17 +290,31 @@
         }
       } catch (err) {
         console.error("Erro ao renderizar projeções futuras:", err);
-      } finally {
-        updateFutureButtonStyles();
       }
     }
 
     /**
-     * Define o período de análise de projeções futuras e atualiza a UI
+     * Atualiza o estilo visual dos summary-cards (futuro vs passado)
+     * @param {boolean} isFuture - ativa modo projeção quando true
+     */
+    function updateSummaryCardStyle(isFuture) {
+      const container = document.getElementById("summary-cards-container");
+      if (container) {
+        container.classList.toggle("future-mode", isFuture);
+      }
+    }
+
+    /**
+     * Define o período de análise de projeções futuras e atualiza a UI.
+     * Agora os dados futuros são exibidos nos próprios cards de resumo
+     * do topo, com estilo visual alterado para indicar projeção.
      * @param {string} period - "1m", "3m", "6m", "12m"
      */
     function setFuturePeriod(period) {
       futurePeriod = period;
+      updateSummaryCardStyle(true);
+      clearAnalyticsButtonStyles();
+      updateFutureButtonStyles();
       renderFutureCards();
     }
 
@@ -311,6 +326,8 @@
      */
     function setPeriod(period) {
       currentPeriod = period;
+      updateSummaryCardStyle(false);
+      clearFutureButtonStyles();
       updateAnalyticsButtonStyles();
       updateAnalyticsPeriodLabels();
       loadAnalytics();
@@ -329,6 +346,32 @@
         const isActive = btnPeriod === currentPeriod;
         btn.classList.toggle("is-active", isActive);
         btn.setAttribute("aria-pressed", String(isActive));
+      });
+    }
+
+    /**
+     * Remove o estado ativo de todos os botões de período futuro.
+     */
+    function clearFutureButtonStyles() {
+      const buttonIds = ["btn-future-1m", "btn-future-3m", "btn-future-6m", "btn-future-12m"];
+      buttonIds.forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.classList.remove("is-active");
+        btn.setAttribute("aria-pressed", "false");
+      });
+    }
+
+    /**
+     * Remove o estado ativo de todos os botões de período passado.
+     */
+    function clearAnalyticsButtonStyles() {
+      const buttonIds = ["btn-1m", "btn-3m", "btn-6m", "btn-12m"];
+      buttonIds.forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.classList.remove("is-active");
+        btn.setAttribute("aria-pressed", "false");
       });
     }
 

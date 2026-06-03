@@ -11,3 +11,4 @@ testes/__pycache__
 .vscode
 .vercel
 .env*.local
+*.bak*
