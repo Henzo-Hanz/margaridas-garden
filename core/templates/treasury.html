@@ -22,19 +22,20 @@
           aria-expanded="false"
           aria-controls="profile-menu"
         >
-            {% if user.social_auth.exists %}
+            {% if user.pfp != None %}
+            <div class="profile-menu-avatar">
+            <img class="social-img" src="/pfp/{{ user.id }}/" alt="pfp de {{user.username}}" >
+            </div>
+            {% elif user.social_auth.exists %}
             {% with social=user.social_auth.first %}
             {% if social.extra_data.avatar_url %}
-          <div class="profile-menu-avatar" aria-hidden="true">
-              <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
-            </div>
-          {% else %}
-          <div class="profile-menu-avatar" aria-hidden="true">
-              {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-          {% endif %}
-          {% endwith %}
-          {% endif %}
+            <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            {% else %}
+            <div class="profile-menu-avatar" aria-hidden="true">
+                {{ user.username|default:"MG"|slice:":2"|upper }}
+            {% endif %}
+            {% endwith %}
+            {% endif %}
         </button>
         <div class="profile-menu hidden" id="profile-menu" role="menu">
           <div class="profile-menu-header">

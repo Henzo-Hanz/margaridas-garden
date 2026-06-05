@@ -43,6 +43,8 @@ from .views import (
     api_csrf_token,
     CustomPasswordResetView,
     meu_perfil,
+    save_pfp,
+    serve_pfp,
 )
 
 urlpatterns = [
@@ -56,6 +58,8 @@ urlpatterns = [
     path("garden/", garden, name="garden"),
     path("logout/", logout, name="logout"),
     path("meu_perfil/", meu_perfil, name="meu_perfil"),
+    path("save_pfp/",save_pfp,name="save_pfp"),
+    path("pfp/<int:user_id>/", serve_pfp, name="serve_pfp"),
 
     # ==================== Credential API (Garden) ====================
     path("api/passwords", api_credentials_router, name="api_credentials"),

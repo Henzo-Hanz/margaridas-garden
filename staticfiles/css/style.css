@@ -2050,7 +2050,7 @@ button, input[type="button"], input[type="submit"] {
 
     .social-img{
       border-radius: 50%;
-      border: 3px solid var(--grass-green);
+      border: 2px solid var(--grass-green);
     }
 
 
@@ -2434,7 +2434,8 @@ button.edit-button:hover {
 /* ==================== SHARED UTILITIES ==================== */
 
   .profile-menu-avatar .social-img{
-    height: 5rem;
+        height: 3.5em;
+        border: 3px solid var(--grass-green);
   }
 
 

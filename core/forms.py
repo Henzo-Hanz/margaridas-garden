@@ -64,6 +64,8 @@ class UserForm(forms.ModelForm):
             raise forms.ValidationError("O domínio do email inválido.")
         except Exception:
             raise forms.ValidationError("Erro ao verificar o domínio do email,tente novamente.")
+        
+        
 
     def clean_email(self):
         """Verifica se o email ja esta cadastrado no banco.
@@ -129,3 +131,6 @@ class EditNameForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ["username"] 
+
+
+        

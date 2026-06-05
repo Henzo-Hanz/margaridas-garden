@@ -42,7 +42,8 @@ from decimal import Decimal, InvalidOperation
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
 from django.middleware.csrf import get_token
-import json
+from PIL import Image
+import io
 import base64
 import requests
 from social_django.models import UserSocialAuth
@@ -51,6 +52,7 @@ from django.contrib.auth.views import PasswordResetView
 from django.contrib.admin import AdminSite
 from honeypot.decorators import check_honeypot
 from django.core.exceptions import ValidationError
+from django.contrib import messages
 from .validators import (
     validate_service_name, 
     validate_username, 
@@ -281,7 +283,7 @@ def _login_required_api(view_func):
 
     Returns:
         function: Wrapper que verifica autenticacao e retorna 401 JSON
-                  se o usuario nao estiver autenticado.
+                se o usuario nao estiver autenticado.
     """
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -326,11 +328,11 @@ def api_list_credentials(request):
 
     Query Params:
         show_password (str): Se "true", inclui a senha descriptografada.
-                             Padrao: "false".
+                            Padrao: "false".
 
     Returns:
         JsonResponse: Lista de objetos contendo id, service_name, username,
-                      password (oculta ou revelada), notes e created_at.
+                    password (oculta ou revelada), notes e created_at.
     """
     show_password = request.GET.get("show_password", "false").lower() == "true"
     creds = Credential.objects.filter(user=request.user)
@@ -1709,15 +1711,42 @@ def meu_perfil(request):
     Returns:
         HttpResponse: Renderizacao de 'meu_perfil.html' com contexto do usuario.
     """
+    if request.method == "POST":
+        form = EditNameForm(request.POST, instance=request.user)
+        if form.is_valid():
+            form.save()
     return render(request, "meu_perfil.html", {"user": request.user})
 
-def edit_name(request):
+def save_pfp(request):
     if request.method == "POST":
-        form = EditNameForm(request.POST, instance=request.user.profile)
-        if form.is_valid():
-            form.save()  
+        file = request.FILES.get("photo")
 
+        if not file:
+            messages.error(request, "Nenhum arquivo enviado.")
+            return redirect("meu_perfil")
+        
+        if file.size > 2000 * 1024:
+            messages.error(request, "Arquivo muito grande. Máximo 2MB.")
+            return redirect("meu_perfil")  
 
+        img = Image.open(file).convert("RGB")
+        img = img.resize((200, 200), Image.LANCZOS)
+        output = io.BytesIO()
+        img.save(output, format="WEBP", quality=80)
+
+        request.user.pfp = output.getvalue()
+        request.user.save()
+
+    return redirect("meu_perfil")
+
+def serve_pfp(request, user_id):
+    try:
+        user = User.objects.get(pk=user_id)
+        if user.pfp:
+            return HttpResponse(bytes(user.pfp), content_type="image/webp")
+    except User.DoesNotExist:
+        pass
+    return redirect("/staticfiles/default_avatar.png")
 
 admin_site = AdminSite(name='honeypoted_admin')
 """Admin site personalizado do Margarida's Garden.

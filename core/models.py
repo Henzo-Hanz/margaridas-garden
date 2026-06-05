@@ -36,6 +36,7 @@ class User(AbstractUser):
 
     email = models.EmailField(unique=True)
     password = models.CharField(max_length=128)
+    pfp=models.BinaryField(null=True, blank=True,editable=True)
 
     def __str__(self):
         return self.username

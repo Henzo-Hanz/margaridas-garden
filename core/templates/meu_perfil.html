@@ -15,7 +15,9 @@ Meu Perfil - Margarida's Garden
     <div class="profile-info">
         <div class="collumn">
             <div class="pfp-actions">
-            {% if user.social_auth.exists %}
+            {% if user.pfp != None %}
+            <img class="social-img" src="/pfp/{{ user.id }}/" alt="pfp de {{user.username}}" >
+            {% elif user.social_auth.exists %}
             {% with social=user.social_auth.first %}
             {% if social.extra_data.avatar_url %}
             <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
@@ -34,6 +36,9 @@ Meu Perfil - Margarida's Garden
             <img src="https://images.icon-icons.com/1558/PNG/512/353430-checkbox-edit-pen-pencil_107516.png" alt="">
                 </button>
             </div>
+            {% for message in messages %}
+            <p class="error-msg">{{ message }}</p>
+            {% endfor %}
             <div class="name-actions">
                 <h3 id="profile-display-name">{{ user.username }} </h3>
                 <button class="edit-button name-edit-button" type="button" aria-label="Editar nome" onclick="openProfileModal('name-modal')">
@@ -63,7 +68,7 @@ Meu Perfil - Margarida's Garden
             <h2 id="name-modal-title">Editar nome</h2>
             <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('name-modal')">&times;</button>
         </div>
-        <form class="profile-modal-form" id="name-form" method="post" action="/edit_name/">
+        <form class="profile-modal-form" id="name-form" method="post" action="">
             {% csrf_token %}
             <label for="profile-username">Nome de usuário</label>
             <input id="profile-username" name="username" type="text" value="{{ user.username }}" maxlength="150" autocomplete="username" required>
@@ -81,7 +86,7 @@ Meu Perfil - Margarida's Garden
             <h2 id="photo-modal-title">Editar foto</h2>
             <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('photo-modal')">&times;</button>
         </div>
-        <form class="profile-modal-form" id="photo-form" method="post" action="/meu_perfil/" enctype="multipart/form-data">
+        <form class="profile-modal-form" id="photo-form" method="post" action="/save_pfp/" enctype="multipart/form-data">
             {% csrf_token %}
             <label for="profile-photo">Nova foto</label>
             <input id="profile-photo" name="photo" type="file" accept="image/*" onchange="checkSize(this)">
@@ -141,7 +146,6 @@ Meu Perfil - Margarida's Garden
     const nameForm = document.getElementById("name-form");
     if (nameForm) {
         nameForm.addEventListener("submit", function(event) {
-            event.preventDefault();
             const nameInput = document.getElementById("profile-username");
             const displayName = document.getElementById("profile-display-name");
             if (nameInput && displayName && nameInput.value.trim()) {
@@ -154,7 +158,6 @@ Meu Perfil - Margarida's Garden
     const photoForm = document.getElementById("photo-form");
     if (photoForm) {
         photoForm.addEventListener("submit", function(event) {
-            event.preventDefault();
             const photoInput = document.getElementById("profile-photo");
             const file = photoInput && photoInput.files ? photoInput.files[0] : null;
             if (!file) {
