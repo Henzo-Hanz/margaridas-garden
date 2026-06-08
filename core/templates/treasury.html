@@ -33,25 +33,33 @@
             {% else %}
             <div class="profile-menu-avatar" aria-hidden="true">
                 {{ user.username|default:"MG"|slice:":2"|upper }}
+            </div>
             {% endif %}
             {% endwith %}
             {% endif %}
         </button>
+        <p>
+          {% with social=user.social_auth.first %}
+          {{social.profile.picture}}
+          {% endwith %}
+        </p>
         <div class="profile-menu hidden" id="profile-menu" role="menu">
           <div class="profile-menu-header">
-            {% if user.social_auth.exists %}
+            {% if user.pfp != None %}
+            <div class="profile-menu-avatar">
+            <img class="social-img" src="/pfp/{{ user.id }}/" alt="pfp de {{user.username}}" >
+            </div>
+            {% elif user.social_auth.exists %}
             {% with social=user.social_auth.first %}
             {% if social.extra_data.avatar_url %}
-          <div class="profile-menu-avatar" aria-hidden="true">
-              <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            {% else %}
+            <div class="profile-menu-avatar" aria-hidden="true">
+                {{ user.username|default:"MG"|slice:":2"|upper }}
             </div>
-          {% else %}
-          <div class="profile-menu-avatar" aria-hidden="true">
-              {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-          {% endif %}
-          {% endwith %}
-          {% endif %}
+            {% endif %}
+            {% endwith %}
+            {% endif %}
             <div class="profile-menu-user">
               <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>
               <span>{{ user.email|default:"email não informado" }}</span>

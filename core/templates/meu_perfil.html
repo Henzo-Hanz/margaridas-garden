@@ -7,7 +7,7 @@ Meu Perfil - Margarida's Garden
 
 <div class="treasury-container">
 <div class="wraper">
-    <button class="btn-back profile-back" onclick="window.location.href = '/index/'">← Voltar</button>
+    <button class="btn-back profile-back" onclick="window.history.back()">← Voltar</button>
     <div class="treasury-top-nav"> <h1>Meu Perfil</h1> </div>
 </div>
 <div class="meu-perfil-container">
@@ -58,7 +58,7 @@ Meu Perfil - Margarida's Garden
         <h4>Logado com email</h4>
         {% endif %}
         <a href="{% url 'password_reset' %}" class="profile-password-link">Mudar minha senha</a>
-        <a href "#" class="delete-acount" > Apagar minha conta </a>
+        <a href="#" class="delete-acount" > Apagar minha conta </a>
     </div>
 </div>
 </div>

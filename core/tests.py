@@ -1507,6 +1507,42 @@ class SessionSecurityTest(TestCase):
         self.client.logout()
         self.assertNotIn("_auth_user_id", self.client.session)
 
+    def test_login_switch_users(self):
+        """Login A → logout → login B → verifica que _auth_user_id muda"""
+        user_a = User.objects.create_user(
+            username="switchUserA", email="a@switch.com", password="passA123"
+        )
+        user_b = User.objects.create_user(
+            username="switchUserB", email="b@switch.com", password="passB123"
+        )
+
+        self.client.login(username="switchUserA", password="passA123")
+        self.assertEqual(
+            int(self.client.session["_auth_user_id"]), user_a.id,
+            "Falha: _auth_user_id deveria ser User A"
+        )
+
+        self.client.logout()
+        self.assertNotIn(
+            "_auth_user_id", self.client.session,
+            "Falha: _auth_user_id deveria sumir após logout"
+        )
+
+        self.client.login(username="switchUserB", password="passB123")
+        self.assertEqual(
+            int(self.client.session["_auth_user_id"]), user_b.id,
+            "Falha: _auth_user_id deveria ser User B, mas é User A"
+        )
+
+        response = self.client.get("/debug/session-info/")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(
+            data["user_id"], user_b.id,
+            f"DEBUG: session diz user_id={data['user_id']}, username={data['username']}, "
+            f"auth_user_id_in_session={data['auth_user_id_in_session']}"
+        )
+
 
 # ==================== TESTES DE FORÇA DE SENHA ====================
 

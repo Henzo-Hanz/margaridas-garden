@@ -49,6 +49,7 @@ import requests
 from social_django.models import UserSocialAuth
 from django.conf import settings
 from django.contrib.auth.views import PasswordResetView
+from django.views.decorators.cache import never_cache
 from django.contrib.admin import AdminSite
 from honeypot.decorators import check_honeypot
 from django.core.exceptions import ValidationError
@@ -117,6 +118,8 @@ def login(request):
         Nenhuma excecao e levantada intencionalmente. Erros sao retornados
         como mensagens no template para evitar vazamento de informacao.
     """
+    if request.user.is_authenticated:
+        auth_logout(request)
     error = None
     if request.method == "POST":
         form = LoginForm(request.POST)
@@ -310,6 +313,29 @@ def api_csrf_token(request):
     """
     token = get_token(request)
     return JsonResponse({"csrfToken": token})
+
+
+import logging
+logger = logging.getLogger(__name__)
+
+@never_cache
+def debug_session_info(request):
+    providers = []
+    if request.user.is_authenticated:
+        try:
+            providers = list(request.user.social_auth.values_list("provider", flat=True))
+        except Exception:
+            providers = []
+    return JsonResponse({
+        "authenticated": request.user.is_authenticated,
+        "session_key": request.session.session_key,
+        "auth_user_id_in_session": request.session.get("_auth_user_id", None),
+        "user_id": request.user.id if request.user.is_authenticated else None,
+        "username": request.user.username if request.user.is_authenticated else None,
+        "email": request.user.email if request.user.is_authenticated else None,
+        "social_providers": providers,
+        "session_data_keys": list(request.session.keys()),
+    })
 
 
 # ==================== CREDENTIALS API (Garden) ====================
@@ -1698,8 +1724,9 @@ class CustomPasswordResetView(PasswordResetView):
             form.add_error("email", "Nenhuma conta cadastrada com este e-mail.")
             return self.form_invalid(form)
         return super().form_valid(form)
-
-
+    
+@login_required(login_url="/login/")
+@api_csrf_or_token_auth
 def meu_perfil(request):
     """View para exibir o perfil do usuario.
 
@@ -1716,6 +1743,7 @@ def meu_perfil(request):
         if form.is_valid():
             form.save()
     return render(request, "meu_perfil.html", {"user": request.user})
+
 
 def save_pfp(request):
     if request.method == "POST":
