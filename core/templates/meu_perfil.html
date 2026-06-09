@@ -58,7 +58,7 @@ Meu Perfil - Margarida's Garden
         <h4>Logado com email</h4>
         {% endif %}
         <a href="{% url 'password_reset' %}" class="profile-password-link">Mudar minha senha</a>
-        <a href="#" class="delete-acount" > Apagar minha conta </a>
+        <button class="delete-acount" onclick="openProfileModal('delete-modal')"> Apagar minha conta </button>
     </div>
 </div>
 </div>
@@ -99,11 +99,52 @@ Meu Perfil - Margarida's Garden
 </div>
 </div>
 
+<div class="profile-modal-overlay hidden" id="delete-modal" onclick="closeProfileModalOnBackdrop(event, 'delete-modal')">
+    <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+        <div class="profile-modal-header">
+            <h2 id="delete-modal-title">Apagar minha conta</h2>
+            <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('delete-modal')">&times;</button>
+        </div>
+        <form class="profile-modal-form" id="delete-form">
+            {% csrf_token %}
+            <p style="margin:0; font-weight:700; color:var(--flower-rose); line-height:1.4;">
+                Esta ação é irreversível. Todos os seus dados serão perdidos permanentemente.
+            </p>
+
+            <label for="delete-confirm-username">
+                Digite seu nome de usuário <strong style="color:var(--flower-pink);">{{ user.username }}</strong> para confirmar
+            </label>
+            <input id="delete-confirm-username" type="text" autocomplete="off" required>
+
+            <label for="delete-confirm-phrase">
+                Digite <strong style="color:var(--flower-pink);">DELETAR</strong> para confirmar
+            </label>
+            <input id="delete-confirm-phrase" type="text" autocomplete="off" required>
+
+            <p class="error-msg" id="delete-error" style="display:none; margin:0;">Preencha corretamente os campos de confirmação.</p>
+            <div class="profile-modal-actions">
+                <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('delete-modal')">Cancelar</button>
+                <button class="delete-acount" type="submit" id="delete-confirm-btn">Apagar minha conta</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {% endblock %}
 
 {% block scripts %}
 <script>
-    
+    function getCsrfToken() {
+        const name = 'csrftoken';
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + '=')) {
+                return cookie.substring(name.length + 1);
+            }
+        }
+        return '';
+    }
 
     function checkSize(input) {
         if (input.files[0].size > 2 * 1024 * 1024) {
@@ -182,6 +223,56 @@ Meu Perfil - Margarida's Garden
             };
             reader.readAsDataURL(file);
             closeProfileModal("photo-modal");
+        });
+    }
+
+    const deleteForm = document.getElementById("delete-form");
+    if (deleteForm) {
+        deleteForm.addEventListener("submit", async function(event) {
+            event.preventDefault();
+            const btn = document.getElementById("delete-confirm-btn");
+            const errorEl = document.getElementById("delete-error");
+            const usernameInput = document.getElementById("delete-confirm-username");
+            const phraseInput = document.getElementById("delete-confirm-phrase");
+
+            if (usernameInput.value.trim() !== "{{ user.username }}") {
+                errorEl.textContent = "Nome de usuário não corresponde.";
+                errorEl.style.display = "block";
+                return;
+            }
+
+            if (phraseInput.value.trim() !== "DELETAR") {
+                errorEl.textContent = "Digite DELETAR no campo de confirmação.";
+                errorEl.style.display = "block";
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Apagando...";
+            errorEl.style.display = "none";
+
+            try {
+                const res = await fetch("/api/delete_account/", {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": getCsrfToken(),
+                    },
+                });
+
+                if (res.ok) {
+                    window.location.href = "/";
+                } else {
+                    const data = await res.json();
+                    errorEl.textContent = data.detail || "Erro ao deletar conta. Tente novamente.";
+                    errorEl.style.display = "block";
+                }
+            } catch {
+                errorEl.textContent = "Erro de conexão. Tente novamente.";
+                errorEl.style.display = "block";
+            }
+
+            btn.disabled = false;
+            btn.textContent = "Apagar minha conta";
         });
     }
 </script>

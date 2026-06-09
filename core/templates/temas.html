@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Temas - Margarida's Garden{% endblock %}
+{% block content %}
+<div class="temas-page">
+  <div class="temas-header">
+    <h1>🎨 Escolha seu tema</h1>
+    <p>Personalize a aparência do Margarida's Garden</p>
+  </div>
+
+  <div class="temas-grid">
+    <div class="tema-card" data-theme-name="jardim" onclick="selectTheme('jardim')">
+      <div class="tema-swatch">
+        <span style="background: #a8d8ea"></span>
+        <span style="background: #6BBF5A"></span>
+        <span style="background: #e8a0b4"></span>
+        <span style="background: #f8f6f0"></span>
+      </div>
+      <div class="tema-body">
+        <h3>🌼 Jardim</h3>
+        <p>Gramado vivo, céu azul e flores delicadas. O tema original e acolhedor.</p>
+        <button class="tema-btn" id="btn-jardim">Aplicar</button>
+      </div>
+    </div>
+
+    <div class="tema-card" data-theme-name="noturno" onclick="selectTheme('noturno')">
+      <div class="tema-swatch">
+        <span style="background: #0f1a16"></span>
+        <span style="background: #3a8a5a"></span>
+        <span style="background: #d4a830"></span>
+        <span style="background: #1e3028"></span>
+      </div>
+      <div class="tema-body">
+        <h3>🌙 Noturno</h3>
+        <p>Escuro e misterioso como um jardim à noite, com detalhes que brilham como vaga-lumes.</p>
+        <button class="tema-btn" id="btn-noturno">Aplicar</button>
+      </div>
+    </div>
+
+    <div class="tema-card" data-theme-name="herbario" onclick="selectTheme('herbario')">
+      <div class="tema-swatch">
+        <span style="background: #efe6d4"></span>
+        <span style="background: #7d8d5e"></span>
+        <span style="background: #c48080"></span>
+        <span style="background: #3d3529"></span>
+      </div>
+      <div class="tema-body">
+        <h3>🌿 Herbário</h3>
+        <p>Estilo vintage inspirado em ilustrações botânicas antigas. Tons sépia e papel envelhecido.</p>
+        <button class="tema-btn" id="btn-herbario">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align: center">
+    <button class="btn-back" onclick="window.location.href = '/dashboard/'">
+      <span aria-hidden="true">←</span>
+      <span>Voltar ao dashboard</span>
+    </button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/staticfiles/js/profile-menu.js"></script>
+<script>
+function selectTheme(theme) {
+  applyTheme(theme);
+  document.querySelectorAll(".tema-card").forEach(c => c.classList.remove("active"));
+  document.querySelector(`.tema-card[data-theme-name="${theme}"]`).classList.add("active");
+  document.querySelectorAll(".tema-btn").forEach(b => {
+    b.className = "tema-btn tema-btn-aplicar";
+    b.textContent = "Aplicar";
+  });
+  const btn = document.getElementById(`btn-${theme}`);
+  btn.className = "tema-btn tema-btn-ativo";
+  btn.textContent = "Ativo";
+}
+
+const currentTheme = getTheme();
+selectTheme(currentTheme);
+</script>
+{% endblock %}

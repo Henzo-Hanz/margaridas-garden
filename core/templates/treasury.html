@@ -419,7 +419,7 @@
             class="chart-bubble"
           >
             <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
-              Despesas vs Receitas ( <span id="monthly-period-label">últimos 6 meses</span> )
+              Despesas vs Receitas  <span id="monthly-period-label">últimos 6 meses</span> 
             </h3>
             <div class="about-chart" id="about-chart-monthly">
                 <p>Este gráfico mostra as despesas e receitas ao longo do tempo,além de mostrar se você está gastando 
@@ -482,7 +482,10 @@
     </div>
   </div>
 
-  {% endblock %} {% block scripts %}
+  {% endblock %} 
+  {% block scripts %}
+  <script src="/staticfiles/js/profile-menu.js"></script>
+  <script>initProfileMenu()</script>
   {% comment %} importa a biblioteca de gráficos {% endcomment %}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
   {% comment %} importa as funções de autenticação {% endcomment %}

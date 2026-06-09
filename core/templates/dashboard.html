@@ -6,7 +6,75 @@
 {% block content %}
 <div class="dashboard-container">
   <div class="dashboard-content">
-    {% comment %} lembrar de tirar essa verificação de login {% endcomment %}
+    <div class="dashboard-top">
+      <div></div>
+      <div class="profile-actions">
+        <button
+          class="profile-photo"
+          type="button"
+          onclick="mostrar_menu(event)"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="profile-menu"
+        >
+            {% if user.pfp != None %}
+            <img class="social-img" src="/pfp/{{ user.id }}/" alt="pfp de {{user.username}}" >
+            {% elif user.social_auth.exists %}
+            {% with social=user.social_auth.first %}
+            {% if social.extra_data.avatar_url %}
+            <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            {% else %}
+            <div class="profile-menu-avatar" aria-hidden="true">
+                {{ user.username|default:"MG"|slice:":2"|upper }}
+            </div>
+            {% endif %}
+            {% endwith %}
+            {% endif %}
+        </button>
+        <div class="profile-menu hidden" id="profile-menu" role="menu">
+          <div class="profile-menu-header">
+            {% if user.pfp != None %}
+            <div class="profile-menu-avatar">
+            <img class="social-img" src="/pfp/{{ user.id }}/" alt="pfp de {{user.username}}" >
+            </div>
+            {% elif user.social_auth.exists %}
+            {% with social=user.social_auth.first %}
+            {% if social.extra_data.avatar_url %}
+            <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            {% else %}
+            <div class="profile-menu-avatar" aria-hidden="true">
+                {{ user.username|default:"MG"|slice:":2"|upper }}
+            </div>
+            {% endif %}
+            {% endwith %}
+            {% endif %}
+            <div class="profile-menu-user">
+              <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>
+              <span>{{ user.email|default:"email não informado" }}</span>
+            </div>
+          </div>
+          <div class="profile-menu-section">
+            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/meu_perfil/'">
+              Meu perfil
+            </div>
+            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/garden/'">
+              Margarida's Garden
+            </div>
+            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/treasury/'">
+              Margarida's Treasury
+            </div>
+            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/temas/'">
+              Temas
+            </div>
+          </div>
+          <div class="profile-menu-section">
+            <div class="profile-menu-item profile-menu-item-danger" role="menuitem" tabindex="0" onclick="logout()">
+              Sair
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     {% if user.is_authenticated %}
     <h1 class="dashboard-title">Bem-vindo(a), {{ user.username }}! </h1>
     {% else %}
@@ -58,14 +126,11 @@
       </div>
     </div>
   </div>
-
-  <!-- Logout Button -->
-  <div class="dashboard-footer">
-    <button onclick="logout()" class="btn-logout">Sair</button>
-  </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
+<script src="/staticfiles/js/profile-menu.js"></script>
+<script>initProfileMenu()</script>
 <script src="/staticfiles/js/redirect.js"></script>
 {% endblock %}

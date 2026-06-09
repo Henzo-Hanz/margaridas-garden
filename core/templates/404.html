@@ -9,6 +9,6 @@
 {% block content %}
   <div class="erros-bg">
       <img class="erros-img" src="{% static 'img/404.jpg' %}" alt="{% translate 'Page not found' %}"/>
-      <a class="erros-link" href="{% url 'index' %}">{% translate 'voltar ao Home' %}</a>
+      <a class="erros-link" href="{% url 'index' %}">{% translate '← voltar ao index' %}</a>
   </div>
 {% endblock %}

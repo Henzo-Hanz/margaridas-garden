@@ -221,6 +221,23 @@ def garden(request):
     return render(request, "garden.html")
 
 
+@login_required(login_url="/login/")
+@ensure_csrf_cookie
+def temas(request):
+    """Pagina de selecao de temas visuais.
+
+    Rota protegida. Permite ao usuario escolher entre
+    os temas Jardim, Noturno e Herbario.
+
+    Args:
+        request: HttpRequest do Django (requer usuario autenticado).
+
+    Returns:
+        HttpResponse renderizado com temas.html.
+    """
+    return render(request, "temas.html")
+
+
 def logout(request):
     """Desconecta o usuario e revoga token OAuth2 do GitHub.
 
@@ -1721,7 +1738,7 @@ class CustomPasswordResetView(PasswordResetView):
         """
         email = form.cleaned_data.get("email")
         if not User.objects.filter(email=email, is_active=True).exists():
-            form.add_error("email", "Nenhuma conta cadastrada com este e-mail.")
+            form.add_error("email", "email inválido,tente novamente.")
             return self.form_invalid(form)
         return super().form_valid(form)
     
@@ -1775,6 +1792,15 @@ def serve_pfp(request, user_id):
     except User.DoesNotExist:
         pass
     return redirect("/staticfiles/default_avatar.png")
+
+@api_csrf_or_token_auth
+def api_delete_account(request):
+    if request.method != "POST":
+        return JsonResponse({"detail": "Método não permitido"}, status=405)
+
+    request.user.delete()
+    return JsonResponse({"detail": "Conta deletada com sucesso"}, status=200)
+
 
 admin_site = AdminSite(name='honeypoted_admin')
 """Admin site personalizado do Margarida's Garden.

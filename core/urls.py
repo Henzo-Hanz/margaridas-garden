@@ -27,6 +27,7 @@ from .views import (
     dashboard,
     treasury,
     garden,
+    temas,
     logout,
     api_credentials_router,
     api_expenses_router,
@@ -46,6 +47,7 @@ from .views import (
     save_pfp,
     serve_pfp,
     debug_session_info,
+    api_delete_account,
 )
 
 urlpatterns = [
@@ -58,6 +60,7 @@ urlpatterns = [
     path("treasury/", treasury, name="treasury"),
     path("garden/", garden, name="garden"),
     path("logout/", logout, name="logout"),
+    path("temas/", temas, name="temas"),
     path("meu_perfil/", meu_perfil, name="meu_perfil"),
     path("save_pfp/",save_pfp,name="save_pfp"),
     path("pfp/<int:user_id>/", serve_pfp, name="serve_pfp"),
@@ -94,6 +97,7 @@ urlpatterns = [
 
     # ==================== CSRF Token (Frontend) ====================
     path("api/csrf", api_csrf_token, name="api_csrf"),
+    path("api/delete_account/", api_delete_account, name="api_delete_account"),
 
     # ==================== Treasury - Analytics API ====================
     path(

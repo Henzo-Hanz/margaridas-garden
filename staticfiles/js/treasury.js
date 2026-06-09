@@ -1,53 +1,8 @@
-    function closeProfileMenu() {
-      const menu = document.querySelector(".profile-menu");
-      const trigger = document.querySelector(".profile-photo");
-      if (!menu) return;
-
-      menu.classList.add("hidden");
-      if (trigger) {
-        trigger.setAttribute("aria-expanded", "false");
-      }
-    }
-
-    function mostrar_menu(event) {
-      if (event) {
-        event.stopPropagation();
-      }
-
-      const menu = document.querySelector(".profile-menu");
-      const trigger = document.querySelector(".profile-photo");
-      if (!menu) return;
-
-      const isOpen = menu.classList.toggle("hidden") === false;
-      if (trigger) {
-        trigger.setAttribute("aria-expanded", String(isOpen));
-      }
-    }
-
-    function initProfileMenu() {
-      document.addEventListener("click", (event) => {
-        if (!(event.target instanceof Element) || !event.target.closest(".profile-actions")) {
-          closeProfileMenu();
-        }
-      });
-
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") {
-          closeProfileMenu();
-        }
-      });
-
-      document.querySelectorAll(".profile-menu-item[role='menuitem']").forEach((item) => {
-        item.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            event.currentTarget.click();
-          }
-        });
-      });
-    }
     
-    
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
     // Gerenciar state dos modais de gráficos
     let chartModalState = {
       methodChart: { clonedCanvas: null },
@@ -1395,11 +1350,12 @@
               maintainAspectRatio: false,
               plugins: {
                 customCanvasBackgroundColor: {
-                  color: "#f0f0f0",
+                  color: cssVar("--bg-surface") || "#f0f0f0",
                 },
                 legend: {
                   display: true,
                   labels: {
+                    color: cssVar("--text-secondary") || "#666",
                     font: { size: 12 },
                   },
                 },
@@ -1408,6 +1364,7 @@
                 y: {
                   beginAtZero: true,
                   ticks: {
+                    color: cssVar("--text-secondary") || "#666",
                     callback: function (value) {
                       return "R$ " + value.toLocaleString("pt-BR");
                     },
@@ -1538,9 +1495,13 @@
               responsive: true,
               maintainAspectRatio: false,
               plugins: {
+                customCanvasBackgroundColor: {
+                  color: cssVar("--bg-surface") || "#f0f0f0",
+                },
                 legend: {
                   display: true,
                   labels: {
+                    color: cssVar("--text-secondary") || "#666",
                     font: { size: 12 },
                   },
                 },
@@ -1549,14 +1510,14 @@
                 y: {
                   beginAtZero: true,
                   ticks: {
+                    color: cssVar("--text-secondary") || "#666",
                     callback: function (value) {
                       return "R$ " + value.toLocaleString("pt-BR");
                     },
                   },
                 },
               },
-            },
-          });
+        }});
         }
       } catch (err) {
         console.error("Erro ao carregar projeção mensal:", err);
@@ -1699,9 +1660,13 @@
               responsive: true,
               maintainAspectRatio: false,
               plugins: {
+                customCanvasBackgroundColor: {
+                  color: cssVar("--bg-surface") || "#f0f0f0",
+                },
                 legend: {
                   display: true,
                   labels: {
+                    color: cssVar("--text-secondary") || "#666",
                     font: { size: 12 },
                   },
                 },
@@ -1710,6 +1675,7 @@
                 y: {
                   beginAtZero: true,
                   ticks: {
+                    color: cssVar("--text-secondary") || "#666",
                     callback: function (value) {
                       return "R$ " + value.toLocaleString("pt-BR");
                     },
