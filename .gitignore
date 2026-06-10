@@ -12,3 +12,4 @@ testes/__pycache__
 .vercel
 .env*.local
 *.bak*
+*.backup*

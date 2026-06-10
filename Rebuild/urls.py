@@ -12,13 +12,11 @@ nao esta sendo utilizada (admin permanece em /admin/).
 
 from django.urls import path, include
 from core.views import admin_site
-import secrets
+from utils.admin_url import _current_secret
 
-Safe_url = secrets.token_urlsafe(128)
-"""URL unica para acesso ao admin (nao implementada - admin em /admin/)."""
 
 urlpatterns = [
-    path('admin/', admin_site.urls),
+    path(f'{_current_secret}/', admin_site.urls),
     path('hijack/', include('hijack.urls')),
     path("", include("core.urls")),
 ]

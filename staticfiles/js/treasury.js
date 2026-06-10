@@ -474,19 +474,86 @@
         if (existingChart) existingChart.destroy();
       }
 
-      if (canvasId === "methodChart" && methodChart) {
-        methodChart.destroy();
-        methodChart = null;
-      } else if (canvasId === "monthlyChart" && monthlyChart) {
-        monthlyChart.destroy();
-        monthlyChart = null;
-      } else if (canvasId === "patrimonyChart" && patrimonyChart) {
-        patrimonyChart.destroy();
-        patrimonyChart = null;
-      }
+      if (canvasId === "methodChart") methodChart = null;
+      else if (canvasId === "monthlyChart") monthlyChart = null;
+      else if (canvasId === "patrimonyChart") patrimonyChart = null;
 
       return canvas.getContext("2d");
     }
+
+    // ============================================================
+    // SHARED PLUGIN: dataLabels for doughnut charts
+    // ============================================================
+
+    const dataLabelsPlugin = {
+      id: "dataLabels",
+      afterDatasetsDraw(chart) {
+        const canvasContext = chart.ctx;
+        const positions = [];
+
+        chart.data.datasets.forEach((dataset, datasetIndex) => {
+          const meta = chart.getDatasetMeta(datasetIndex);
+
+          if (meta.hidden) {
+            return;
+          }
+
+          meta.data.forEach((datapoint, index) => {
+            if (!chart.getDataVisibility(index)) {
+              return;
+            }
+
+            const { x, y } = datapoint.tooltipPosition();
+            const value = dataset.data[index];
+            const label = formatCurrency(value);
+
+            canvasContext.font = "bold 11px Arial";
+            const metrics = canvasContext.measureText(label);
+            const textWidth = metrics.width;
+            const textHeight = 14;
+
+            let finalY = y;
+
+            for (let pos of positions) {
+              const distance = Math.abs(finalY - pos.y);
+              if (
+                distance < textHeight + 5 &&
+                Math.abs(x - pos.x) < textWidth + 10
+              ) {
+                finalY =
+                  pos.y < y
+                    ? pos.y - (textHeight + 5)
+                    : pos.y + (textHeight + 5);
+                break;
+              }
+            }
+
+            positions.push({
+              x,
+              y: finalY,
+              width: textWidth,
+              height: textHeight,
+            });
+
+            canvasContext.fillStyle = "black";
+            canvasContext.font = "bold 11px Arial";
+            canvasContext.textAlign = "center";
+            canvasContext.textBaseline = "middle";
+
+            for (let i = -2; i <= 2; i++) {
+              for (let j = -2; j <= 2; j++) {
+                if (i !== 0 || j !== 0) {
+                  canvasContext.fillText(label, x + i, finalY + j);
+                }
+              }
+            }
+
+            canvasContext.fillStyle = "white";
+            canvasContext.fillText(label, x, finalY);
+          });
+        });
+      },
+    };
 
     // ============================================================
     // FILTRO DE PERÍODO PARA LISTAS (Expenses / Incomes)
@@ -953,90 +1020,6 @@
           const ctx = resetCanvas("methodChart");
           if (!ctx) return;
 
-          // Plugin para exibir valores nas fatias
-          const dataLabelsPlugin = {
-            id: "dataLabels",
-            afterDatasetsDraw(chart) {
-              const canvasContext = chart.ctx;
-              const positions = []; // Array para rastrear posições dos textos
-
-              chart.data.datasets.forEach((dataset, datasetIndex) => {
-                const meta = chart.getDatasetMeta(datasetIndex);
-
-                // Verificar se o dataset inteiro está oculto
-                if (meta.hidden) {
-                  return;
-                }
-
-                meta.data.forEach((datapoint, index) => {
-                  // Chart.js 3.x: getDataVisibility(index) é a API correta para
-                  // checar se um item do doughnut foi ocultado pela legenda.
-                  // datapoint.hidden NÃO é atualizado pelo click handler da legenda.
-                  if (!chart.getDataVisibility(index)) {
-                    return;
-                  }
-
-                  const { x, y } = datapoint.tooltipPosition();
-                  const value = dataset.data[index];
-                  const label = formatCurrency(value);
-
-                  // Medir tamanho do texto para detecção de colisão
-                  canvasContext.font = "bold 11px Arial";
-                  const metrics = canvasContext.measureText(label);
-                  const textWidth = metrics.width;
-                  const textHeight = 14; // Aproximado para 11px
-
-                  // Verificar colisão com textos anteriores
-                  let finalY = y;
-                  let collisionDetected = false;
-
-                  for (let pos of positions) {
-                    const distance = Math.abs(finalY - pos.y);
-                    if (
-                      distance < textHeight + 5 &&
-                      Math.abs(x - pos.x) < textWidth + 10
-                    ) {
-                      collisionDetected = true;
-                      // Mover para cima ou para baixo
-                      finalY =
-                        pos.y < y
-                          ? pos.y - (textHeight + 5)
-                          : pos.y + (textHeight + 5);
-                      break;
-                    }
-                  }
-
-                  // Registrar posição do texto
-                  positions.push({
-                    x,
-                    y: finalY,
-                    width: textWidth,
-                    height: textHeight,
-                  });
-
-                  // Desenhar com contorno preto para melhor visibilidade
-                  canvasContext.fillStyle = "black";
-                  canvasContext.font = "bold 11px Arial";
-                  canvasContext.textAlign = "center";
-                  canvasContext.textBaseline = "middle";
-
-                  // Desenhar contorno (shadow effect)
-                  for (let i = -2; i <= 2; i++) {
-                    for (let j = -2; j <= 2; j++) {
-                      if (i !== 0 || j !== 0) {
-                        canvasContext.fillText(label, x + i, finalY + j);
-                      }
-                    }
-                  }
-
-                  // Desenhar texto branco por cima
-                  canvasContext.fillStyle = "white";
-                  canvasContext.fillText(label, x, finalY);
-                });
-              });
-            },
-          };
-
           methodChart = new Chart(ctx, {
             type: "doughnut",
             data: {
@@ -1109,78 +1092,6 @@
 
           const ctx = resetCanvas("methodChart");
           if (!ctx) return;
-
-          const dataLabelsPlugin = {
-            id: "dataLabels",
-            afterDatasetsDraw(chart) {
-              const canvasContext = chart.ctx;
-              const positions = [];
-
-              chart.data.datasets.forEach((dataset, datasetIndex) => {
-                const meta = chart.getDatasetMeta(datasetIndex);
-
-                if (meta.hidden) {
-                  return;
-                }
-
-                meta.data.forEach((datapoint, index) => {
-                  if (!chart.getDataVisibility(index)) {
-                    return;
-                  }
-
-                  const { x, y } = datapoint.tooltipPosition();
-                  const value = dataset.data[index];
-                  const label = formatCurrency(value);
-
-                  canvasContext.font = "bold 11px Arial";
-                  const metrics = canvasContext.measureText(label);
-                  const textWidth = metrics.width;
-                  const textHeight = 14;
-
-                  let finalY = y;
-                  let collisionDetected = false;
-
-                  for (let pos of positions) {
-                    const distance = Math.abs(finalY - pos.y);
-                    if (
-                      distance < textHeight + 5 &&
-                      Math.abs(x - pos.x) < textWidth + 10
-                    ) {
-                      collisionDetected = true;
-                      finalY =
-                        pos.y < y
-                          ? pos.y - (textHeight + 5)
-                          : pos.y + (textHeight + 5);
-                      break;
-                    }
-                  }
-
-                  positions.push({
-                    x,
-                    y: finalY,
-                    width: textWidth,
-                    height: textHeight,
-                  });
-
-                  canvasContext.fillStyle = "black";
-                  canvasContext.font = "bold 11px Arial";
-                  canvasContext.textAlign = "center";
-                  canvasContext.textBaseline = "middle";
-
-                  for (let i = -2; i <= 2; i++) {
-                    for (let j = -2; j <= 2; j++) {
-                      if (i !== 0 || j !== 0) {
-                        canvasContext.fillText(label, x + i, finalY + j);
-                      }
-                    }
-                  }
-
-                  canvasContext.fillStyle = "white";
-                  canvasContext.fillText(label, x, finalY);
-                });
-              });
-            },
-          };
 
           methodChart = new Chart(ctx, {
             type: "doughnut",
@@ -1603,17 +1514,6 @@
             );
           });
 
-          // Definir estilos de borda: tracejado para projeção
-          const solidBorder = [];
-          const dashedBorder = [];
-          isProjection.forEach((proj) => {
-            if (proj) {
-              dashedBorder.push(5, 5);
-            } else {
-              solidBorder.push(0);
-            }
-          });
-
           const ctx = resetCanvas("patrimonyChart");
           if (!ctx) return;
 
@@ -1642,17 +1542,31 @@
               labels: labels,
               datasets: [
                 {
-                  label: "Saldo acumulado projetado",
-                  data: projAccum,
+                  label: "Saldo acumulado (realizado)",
+                  data: realAccum,
                   borderCapStyle: "square",
-                  backgroundColor: "#00d9ffff",
+                  backgroundColor: "#00c3ffff",
                   borderColor: "#00c3ffff",
-                  pointStyle: "rectRot",
-                  borderWidth: 2,
-                  borderDash: [5, 5],
+                  pointStyle: "circle",
+                  pointBackgroundColor: "#00c3ffff",
+                  borderWidth: 3,
                   tension: 0.4,
                   fill: false,
                   spanGaps: false,
+                },
+                {
+                  label: "Saldo acumulado (projetado)",
+                  data: projAccum,
+                  borderCapStyle: "square",
+                  backgroundColor: "rgba(0, 195, 255, 0.3)",
+                  borderColor: "#00c3ffff",
+                  pointStyle: "rectRot",
+                  pointBackgroundColor: "#00c3ffff",
+                  borderWidth: 2,
+                  borderDash: [5, 5],
+                  tension: 0.4,
+                  fill: "-1",
+                  spanGaps: true,
                 },
               ],
             },

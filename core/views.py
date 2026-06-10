@@ -1653,63 +1653,97 @@ def api_analytics_by_method_future(request):
 @api_csrf_or_token_auth
 @api_rate_limit(action='analytics')
 def api_analytics_patrimony(request):
-    """Projecao de saldo acumulado de 12 meses a partir do mes atual."""
-    today = timezone.localdate()
-    current_month_start = today.replace(day=1)
+    """Projecao de saldo acumulado de 12 meses a partir do mes atual.
+
+    Duas passagens:
+      1a passagem: coleta dados de installments de cada mes (incluindo
+         parcelas futuras). Meses sem installments sao marcados como
+         pure_projection.
+      2a passagem: calcula a media dos meses COM dados.
+      3a passagem: preenche meses sem dados e calcula o accumulated
+         balance cumulativo. A flag is_projection e determinada por
+         tempo (mes futuro = projetado), nao por existencia de dados.
+         Meses passados/atual sem dados recebem 0 (nao a media).
+    """
+    current_month_start = timezone.localdate().replace(day=1)
     all_expenses = list(_expense_parents(request.user))
     all_incomes = list(_income_parents(request.user))
 
-    recent_start = current_month_start - relativedelta(months=6)
-    recent_end = current_month_start - relativedelta(days=1)
-    total_recent_expenses = _sum_installments(all_expenses, recent_start, recent_end)
-    total_recent_incomes = _sum_installments(all_incomes, recent_start, recent_end)
+    months_raw = []
 
-    avg_monthly_expenses = (total_recent_expenses / Decimal("6")).quantize(MONEY_QUANT)
-    avg_monthly_incomes = (total_recent_incomes / Decimal("6")).quantize(MONEY_QUANT)
-    monthly_net_balance = (avg_monthly_incomes - avg_monthly_expenses).quantize(MONEY_QUANT)
+    # --- 1a passagem: coletar dados de cada mes ---
+    for i in range(12):
+        target_date = current_month_start + relativedelta(months=i)
+        next_date = target_date + relativedelta(months=1)
+        month_expenses = _sum_installments(
+            all_expenses, target_date, next_date, include_projected=True
+        )
+        month_incomes = _sum_installments(
+            all_incomes, target_date, next_date, include_projected=True
+        )
+        months_raw.append({
+            "expenses": month_expenses,
+            "incomes": month_incomes,
+            "is_pure_projection": (month_expenses == Decimal("0") and month_incomes == Decimal("0")),
+        })
 
+    # --- 2a passagem: calcular media dos meses com dados ---
+    months_with_data = [m for m in months_raw if not m["is_pure_projection"]]
+    if months_with_data:
+        sum_exp = sum(m["expenses"] for m in months_with_data)
+        sum_inc = sum(m["incomes"] for m in months_with_data)
+        count = len(months_with_data)
+        avg_monthly_expenses = (sum_exp / Decimal(str(count))).quantize(MONEY_QUANT)
+        avg_monthly_incomes = (sum_inc / Decimal(str(count))).quantize(MONEY_QUANT)
+    else:
+        avg_monthly_expenses = Decimal("0.00")
+        avg_monthly_incomes = Decimal("0.00")
+
+    # --- 3a passagem: preencher meses sem dados + accumulated ---
     months_data = {}
     accumulated_balance = Decimal("0.00")
-    current_accumulated_balance = Decimal("0.00")
 
-    for i in range(12):
+    for i, raw in enumerate(months_raw):
         target_date = current_month_start + relativedelta(months=i)
         month_key = target_date.strftime("%Y-%m")
 
-        if i == 0:
-            month_expenses = _sum_installments(all_expenses, target_date, today)
-            month_incomes = _sum_installments(all_incomes, target_date, today)
-            month_balance = month_incomes - month_expenses
-            accumulated_balance += month_balance
-            current_accumulated_balance = accumulated_balance
+        # is_projection baseado em tempo, nao em existencia de dados
+        is_proj = _is_strictly_future_month(target_date)
 
-            months_data[month_key] = {
-                "expenses": _money_to_json(month_expenses),
-                "incomes": _money_to_json(month_incomes),
-                "balance": _money_to_json(month_balance),
-                "accumulated_balance": _money_to_json(accumulated_balance),
-                "is_projection": False,
-            }
+        if raw["is_pure_projection"]:
+            if is_proj:
+                # Mes futuro sem dados → usa media
+                month_expenses = avg_monthly_expenses
+                month_incomes = avg_monthly_incomes
+            else:
+                # Mes passado/atual sem dados → usa 0
+                month_expenses = Decimal("0.00")
+                month_incomes = Decimal("0.00")
         else:
-            accumulated_balance += monthly_net_balance
-            months_data[month_key] = {
-                "expenses": _money_to_json(avg_monthly_expenses),
-                "incomes": _money_to_json(avg_monthly_incomes),
-                "balance": _money_to_json(monthly_net_balance),
-                "accumulated_balance": _money_to_json(accumulated_balance),
-                "is_projection": True,
-            }
+            month_expenses = raw["expenses"]
+            month_incomes = raw["incomes"]
+
+        month_balance = month_incomes - month_expenses
+        accumulated_balance += month_balance
+
+        months_data[month_key] = {
+            "expenses": _money_to_json(month_expenses),
+            "incomes": _money_to_json(month_incomes),
+            "balance": _money_to_json(month_balance),
+            "accumulated_balance": _money_to_json(accumulated_balance),
+            "is_projection": is_proj,
+        }
 
     return JsonResponse({
         "months": months_data,
         "statistics": {
             "avg_monthly_expenses": _money_to_json(avg_monthly_expenses),
             "avg_monthly_incomes": _money_to_json(avg_monthly_incomes),
-            "monthly_net_balance": _money_to_json(monthly_net_balance),
-            "current_accumulated_balance": _money_to_json(current_accumulated_balance),
-            "will_be_positive": monthly_net_balance > 0,
-            "note": "Projecao baseada na media dos ultimos 6 meses",
-        }
+            "monthly_net_balance": _money_to_json(avg_monthly_incomes - avg_monthly_expenses),
+            "accumulated_balance_end": _money_to_json(accumulated_balance),
+            "will_be_positive": (avg_monthly_incomes - avg_monthly_expenses) > 0,
+            "note": "Projeção baseada na média dos meses com dados dentro do período",
+        },
     })
     
 
@@ -1791,7 +1825,7 @@ def serve_pfp(request, user_id):
             return HttpResponse(bytes(user.pfp), content_type="image/webp")
     except User.DoesNotExist:
         pass
-    return redirect("/staticfiles/default_avatar.png")
+    return None
 
 @api_csrf_or_token_auth
 def api_delete_account(request):

@@ -397,8 +397,7 @@
               </button>
             <div class="chart-container">
               <div id="methodChartModal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('methodChartModal', event)" style="cursor: pointer;">
-                <canvas id="methodChart-modal" style="position: relative; width: 90%; height: 90%; max-height: 80vh;">
-                </canvas>
+                <div class="modal-overlay-content"></div>
                 <button class="Close-button" onclick="closeModal('methodChartModal', event)" style="cursor: pointer;">
                 X
                 </button>
@@ -431,7 +430,7 @@
               </button>
             <div class="chart-container">
               <div id="monthlyChartModal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('monthlyChartModal', event)" style="cursor: pointer;">
-                <canvas id="monthlyChart-modal" style="position: relative; width: 90%; height: 90%; max-height: 80vh;"></canvas>
+                <div class="modal-overlay-content"></div>
                 <button class="Close-button" onclick="closeModal('monthlyChartModal', event)" style="cursor: pointer;">
                 X
                 </button>
@@ -464,7 +463,10 @@
               </button>
             <div class="chart-container">
               <div id="patrimonyChartModal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('patrimonyChartModal', event)" style="cursor: pointer;">
-                <canvas id="patrimonyChart-modal" style="position: relative; width: 90%; height: 90%; max-height: 80vh;"></canvas>
+                <div class="modal-overlay-content"></div>
+                <button class="Close-button" onclick="closeModal('patrimonyChartModal', event)" style="cursor: pointer;">
+                X
+                </button>
               </div>
               <canvas id="patrimonyChart"></canvas>
               <div class="chart-actions">
