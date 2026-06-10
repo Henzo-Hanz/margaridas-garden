@@ -1304,10 +1304,6 @@
 
         if (monthsData && Object.keys(monthsData).length > 0) {
           const months = Object.keys(monthsData).sort();
-          const expenses = months.map((m) => monthsData[m].expenses);
-          const incomes = months.map((m) => monthsData[m].incomes);
-          const balance = months.map((m) => monthsData[m].balance);
-          const isProjection = months.map((m) => monthsData[m].is_projection);
 
           const labels = months.map((m) => {
             const [year, month] = m.split("-");
@@ -1316,22 +1312,6 @@
               { month: "short", year: "2-digit" },
             );
           });
-
-          // Separar dados: real future (repeat_times) vs pure projection (media)
-          const realExpenses = expenses.map((v, i) => isProjection[i] ? null : v);
-          const projExpenses = expenses.map((v, i) => isProjection[i] ? v : null);
-          const realIncomes = incomes.map((v, i) => isProjection[i] ? null : v);
-          const projIncomes = incomes.map((v, i) => isProjection[i] ? v : null);
-          const realBalance = balance.map((v, i) => isProjection[i] ? null : v);
-          const projBalance = balance.map((v, i) => isProjection[i] ? v : null);
-
-          // Conectar ultimo ponto real com primeiro projetado
-          const lastRealIdx = isProjection.indexOf(true) - 1;
-          if (lastRealIdx >= 0 && lastRealIdx < months.length - 1) {
-            projExpenses[lastRealIdx] = realExpenses[lastRealIdx];
-            projIncomes[lastRealIdx] = realIncomes[lastRealIdx];
-            projBalance[lastRealIdx] = realBalance[lastRealIdx];
-          }
 
           const ctx = resetCanvas("monthlyChart");
           if (!ctx) return;
@@ -1343,62 +1323,24 @@
               datasets: [
                 {
                   label: "Despesas",
-                  data: realExpenses,
+                  data: months.map((m) => monthsData[m].expenses),
                   backgroundColor: "#ff54a9",
                   borderColor: "#ff54a9",
                   borderWidth: 1,
                 },
                 {
-                  label: "Despesas (projetado)",
-                  data: projExpenses,
-                  backgroundColor: "rgba(255, 84, 169, 0.4)",
-                  borderColor: "#ff54a9",
-                  borderWidth: 2,
-                  borderDash: [5, 5],
-                },
-                {
                   label: "Receitas",
-                  data: realIncomes,
+                  data: months.map((m) => monthsData[m].incomes),
                   backgroundColor: "#FFD700",
                   borderColor: "#FFD700",
                   borderWidth: 1,
                 },
                 {
-                  label: "Receitas (projetado)",
-                  data: projIncomes,
-                  backgroundColor: "rgba(255, 215, 0, 0.4)",
-                  borderColor: "#FFD700",
-                  borderWidth: 2,
-                  borderDash: [5, 5],
-                },
-                {
                   label: "Saldo",
-                  data: realBalance,
-                  backgroundColor: realBalance.map((v) => {
-                    if (v === null) return "transparent";
-                    return colorBalance(v);
-                  }),
-                  borderColor: realBalance.map((v) => {
-                    if (v === null) return "transparent";
-                    return colorBalance(v);
-                  }),
+                  data: months.map((m) => monthsData[m].balance),
+                  backgroundColor: months.map((m) => colorBalance(monthsData[m].balance)),
+                  borderColor: months.map((m) => colorBalance(monthsData[m].balance)),
                   borderWidth: 1,
-                },
-                {
-                  label: "Saldo (projetado)",
-                  data: projBalance,
-                  backgroundColor: projBalance.map((v) => {
-                    if (v === null) return "transparent";
-                    if (v < 0) return "rgba(255, 107, 107, 0.3)";
-                    if (v === 0) return "rgba(153, 153, 153, 0.3)";
-                    return "rgba(255, 105, 180, 0.3)";
-                  }),
-                  borderColor: projBalance.map((v) => {
-                    if (v === null) return "transparent";
-                    return colorBalance(v);
-                  }),
-                  borderWidth: 2,
-                  borderDash: [5, 5],
                 },
               ],
             },
@@ -1541,21 +1483,21 @@
             data: {
               labels: labels,
               datasets: [
+                // {
+                //   label: "Saldo acumulado (realizado)",
+                //   data: realAccum,
+                //   borderCapStyle: "square",
+                //   backgroundColor: "#00c3ffff",
+                //   borderColor: "#00c3ffff",
+                //   pointStyle: "circle",
+                //   pointBackgroundColor: "#00c3ffff",
+                //   borderWidth: 3,
+                //   tension: 0.4,
+                //   fill: false,
+                //   spanGaps: false,
+                // },
                 {
-                  label: "Saldo acumulado (realizado)",
-                  data: realAccum,
-                  borderCapStyle: "square",
-                  backgroundColor: "#00c3ffff",
-                  borderColor: "#00c3ffff",
-                  pointStyle: "circle",
-                  pointBackgroundColor: "#00c3ffff",
-                  borderWidth: 3,
-                  tension: 0.4,
-                  fill: false,
-                  spanGaps: false,
-                },
-                {
-                  label: "Saldo acumulado (projetado)",
+                  label: "Saldo acumulado",
                   data: projAccum,
                   borderCapStyle: "square",
                   backgroundColor: "rgba(0, 195, 255, 0.3)",
