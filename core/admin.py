@@ -63,3 +63,5 @@ admin_site.register(Group)
 admin_site.register(UserSocialAuth)
 admin_site.register(Nonce)
 admin_site.register(Association)
+
+# admin_site.register()

@@ -91,7 +91,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'csp.middleware.CSPMiddleware',
     'social_django.middleware.SocialAuthExceptionMiddleware',
-    #'utils.midlewares.ErrorNotificationMiddleware',
+    'utils.midlewares.ErrorNotificationMiddleware',
 ]
 
 # =============================================================================
