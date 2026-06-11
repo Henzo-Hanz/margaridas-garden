@@ -46,6 +46,32 @@ class ConfigurationValidator:
     ]
 
     @classmethod
+    def validate_cache(cls):
+        """Verifica se o cache do Django esta operacional.
+
+        Testa set/get/delete no backend configurado. Se falhar,
+        o rate limiting (login e API) ficara desativado silenciosamente.
+
+        Returns:
+            bool: True se o cache esta operacional.
+        """
+        from django.core.cache import cache
+        try:
+            cache.set('__startup_healthcheck__', 'ok', 10)
+            result = cache.get('__startup_healthcheck__')
+            cache.delete('__startup_healthcheck__')
+            if result == 'ok':
+                backend = settings.CACHES['default']['BACKEND'].split('.')[-1]
+                print(f"[OK] Cache operacional ({backend})")
+                return True
+            print("[!] Cache retornou valor inesperado no healthcheck")
+            return False
+        except Exception as e:
+            print(f"[ERRO] Cache do Django nao esta funcionando: {e}")
+            print("   O rate limiting (login e API) sera desativado!")
+            return False
+
+    @classmethod
     def validate_env_file(cls):
         """Verifica se o arquivo .env existe no diretorio raiz.
 
@@ -54,9 +80,9 @@ class ConfigurationValidator:
         """
         env_path = Path(settings.BASE_DIR) / '.env'
         if not env_path.exists():
-            print(f"⚠️ AVISO: Arquivo .env não encontrado em {env_path}")
+            print(f"[AVISO] Arquivo .env nao encontrado em {env_path}")
             return False
-        print(f"✓ Arquivo .env encontrado")
+        print(f"[OK] Arquivo .env encontrado")
         return True
 
     @classmethod
@@ -72,11 +98,11 @@ class ConfigurationValidator:
             if not value:
                 missing.append(setting)
         if missing:
-            print(f"\n❌ ERRO: Chaves OAuth faltando ou vazias:")
+            print(f"\n[ERRO] Chaves OAuth faltando ou vazias:")
             for setting in missing:
                 print(f"   - {setting}")
             return False
-        print(f"✓ Todas as {len(cls.REQUIRED_OAUTH_SETTINGS)} chaves OAuth carregadas")
+        print(f"[OK] Todas as {len(cls.REQUIRED_OAUTH_SETTINGS)} chaves OAuth carregadas")
         return True
 
     @classmethod
@@ -92,11 +118,11 @@ class ConfigurationValidator:
             if not value:
                 missing.append(setting)
         if missing:
-            print(f"\n⚠️ AVISO: Configurações gerais faltando:")
+            print(f"\n[AVISO] Configuracoes gerais faltando:")
             for setting in missing:
                 print(f"   - {setting}")
             return False
-        print(f"✓ Todas as configurações gerais carregadas")
+        print(f"[OK] Todas as configuracoes gerais carregadas")
         return True
 
     @classmethod
@@ -111,20 +137,21 @@ class ConfigurationValidator:
             dict: Resultados individuais de cada validacao.
         """
         print("\n" + "="*60)
-        print("🔍 VALIDANDO CONFIGURAÇÕES DO PROJETO")
+        print("[VALIDANDO CONFIGURACOES DO PROJETO]")
         print("="*60 + "\n")
 
         results = {
             'env_file': cls.validate_env_file(),
             'oauth': cls.validate_oauth_settings(),
             'general': cls.validate_general_settings(),
+            'cache': cls.validate_cache(),
         }
 
         print("\n" + "="*60)
         if all(results.values()):
-            print("✅ TODAS AS VALIDAÇÕES PASSARAM")
+            print("[OK] TODAS AS VALIDACOES PASSARAM")
         else:
-            print("❌ ALGUMAS VALIDAÇÕES FALHARAM")
+            print("[ERRO] ALGUMAS VALIDACOES FALHARAM")
         print("="*60 + "\n")
 
         if raise_errors and not all(results.values()):

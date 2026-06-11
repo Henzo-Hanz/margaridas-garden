@@ -2,23 +2,25 @@
 URLs raiz do projeto Rebuild (Margarida's Garden).
 
 Inclui:
-    - Admin personalizado (honeypoted_admin) em /admin/
+    - Admin real em URL secreta rotativa (derivada de SECRET_KEY + tempo)
+    - Fake admin honeypot em /admin/ (admin_honeypot)
     - Hijack (impersonacao de usuarios) em /hijack/
     - Todas as URLs do app core (incluindo APIs e pages)
-
-Nota: Safe_url gera uma URL secreta para o admin, mas atualmente
-nao esta sendo utilizada (admin permanece em /admin/).
 """
 
 from django.urls import path, include
 from core.views import admin_site
 from utils.admin_url import _current_secret
-from django.contrib import admin
+
 
 urlpatterns = [
+    # honeypoted admin
+    path('admin/', include('admin_honeypot.urls', namespace='admin_honeypot')),
+    # real admin
     path(f'{_current_secret}/', admin_site.urls),
+    # hijack lib
     path('hijack/', include('hijack.urls')),
-    path('admin/', admin.site.urls),
+    # apliccation urls
     path("", include("core.urls")),
 ]
 

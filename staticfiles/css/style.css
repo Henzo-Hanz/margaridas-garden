@@ -1577,6 +1577,14 @@ button, input[type="button"], input[type="submit"] {
   margin-bottom: 1rem;
 }
 
+.form-grid--5col {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.tab-content 
+
+
+
 .form-group input,
 .form-group select,
 .form-group textarea {
@@ -2620,6 +2628,15 @@ transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 
 /* ==================== MEDIA QUERIES ==================== */
 
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .form-grid--5col {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .form-grid--5col > .form-group:nth-child(5) {
+    grid-column: span 2;
+  }
+}
 
 @media (max-width: 768px) {
   .dashboard-title {

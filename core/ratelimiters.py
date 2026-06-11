@@ -8,16 +8,20 @@ SEC-002: MITIGACAO DE BRUTE FORCE E CREDENTIAL STUFFING
 
 Aplicacoes:
     - Login: ate 5 tentativas a cada 15 minutos por IP
-    - API: ate 100 requisicoes por minuto por usuario/IP
 
 Nota sobre deployment:
     LocMemCache nao funciona entre multiplos workers do Gunicorn.
     Para producao com escalabilidade, configure Redis ou Memcached.
+    O rate limit de API e implementado via decorator em api_security.py.
 """
 
 import hashlib
+import logging
 from django.core.cache import cache
 from django.conf import settings
+from utils.midlewares import notify_error
+
+logger = logging.getLogger(__name__)
 
 
 class RateLimiter:
@@ -79,13 +83,18 @@ class RateLimiter:
         Args:
             identifier: Identificador a registrar.
             increment (int): Quantidade a incrementar. Padrao: 1.
+
+        Returns:
+            bool: True se o cache funcionou, False se falhou.
         """
         key = self._get_key(identifier)
         try:
             current = cache.get(key, 0)
             cache.set(key, current + increment, self.timeout)
-        except Exception:
-            pass
+            return True
+        except Exception as e:
+            logger.error("Cache falhou no rate limiter (rate limiting desativado): %s", e)
+            return False
 
     def get_remaining(self, identifier):
         """Retorna o numero de tentativas restantes.
@@ -117,13 +126,6 @@ login_ratelimiter = RateLimiter(
 )
 """Instancia global de RateLimiter para login: 5 tentativas / 15 min."""
 
-api_ratelimiter = RateLimiter(
-    key_prefix="api",
-    default_limit=getattr(settings, "API_RATE_LIMIT", 100),
-    timeout=getattr(settings, "API_RATE_TIMEOUT", 60)
-)
-"""Instancia global de RateLimiter para APIs: 100 requisicoes / min."""
-
 
 def check_login_rate_limit(request):
     """Verifica se o IP do cliente pode tentar login.
@@ -147,6 +149,7 @@ def record_login_attempt(request, success=False):
     """Registra o resultado de uma tentativa de login.
 
     Reseta o contador em caso de sucesso; incrementa em caso de falha.
+    Se o cache falhar, notifica o admin com contexto do request.
 
     Args:
         request: HttpRequest do Django.
@@ -157,4 +160,9 @@ def record_login_attempt(request, success=False):
     if success:
         login_ratelimiter.reset(ip)
     else:
-        login_ratelimiter.hit(ip)
+        if not login_ratelimiter.hit(ip):
+            notify_error(
+                request,
+                "Cache falhou no rate limiter de login",
+                error_type="cache_login_rate_limiter"
+            )

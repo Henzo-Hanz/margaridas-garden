@@ -67,11 +67,12 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'social_django',
-    'core',
+    'core.apps.CoreConfig',
     'hijack',
     'hijack.contrib.admin',
     'modern_csrf',
     'honeypot',
+    'admin_honeypot',
 ]
 
 # =============================================================================
@@ -91,7 +92,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'csp.middleware.CSPMiddleware',
     'social_django.middleware.SocialAuthExceptionMiddleware',
-    'utils.midlewares.ErrorNotificationMiddleware',
+    #'utils.midlewares.ErrorNotificationMiddleware',
 ]
 
 # =============================================================================
@@ -174,6 +175,13 @@ SOCIAL_AUTH_RAISE_EXCEPTIONS = False
 # =============================================================================
 # CACHE (usado pelo Rate Limiter)
 # =============================================================================
+
+# DatabaseCache: contadores persistem no banco compartilhado (PostgreSQL em
+# producao). Essencial para Vercel serverless — LocMemCache zera a cada
+# cold start, tornando o rate limiter ineficaz. A tabela 'django_cache_table'
+# e criada automaticamente no startup por Is_Cold_Start.ready().
+#
+# Para alto throughput, trocar para Redis: django.core.cache.backends.redis.RedisCache.
 
 CACHES = {
     'default': {

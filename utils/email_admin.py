@@ -10,7 +10,7 @@ as configuracoes do projeto.
 """
 
 from django.core.mail import send_mail
-from django.conf import settings as django_settings
+from django.conf import settings 
 from Rebuild import settings
 
 
@@ -44,20 +44,20 @@ def init_admin_email():
         - Timestamp do startup (settings.TIME_NOW)
         - Modo Debug ativo ou nao
         - URL base da aplicacao
-        - URL protegida do admin (via Safe_url)
+        - URL protegida do admin (via _current_secret)
 
     Nota: Esta funcao e chamada automaticamente em Is_Cold_Start.ready()
     quando um novo deploy e detectado.
     """
-    from Rebuild import urls
+    from utils.admin_url import _current_secret
 
     mensagem = (
         f"O servidor foi iniciado as {settings.TIME_NOW} \n\n"
         f"modo Debug: {settings.DEBUG}.\n\n"
         f"Link to index: {settings.BASE_URL}\n\n"
-        f"Link protegido para admin: {settings.BASE_URL}/{urls.Safe_url}\n\n"
+        f"Link protegido para admin: {settings.BASE_URL}/{_current_secret}/\n\n"
     )
     assunto = "Status do Server"
-    #enviar_email_generico(assunto, mensagem)
+    enviar_email_generico(assunto, mensagem)
 
 

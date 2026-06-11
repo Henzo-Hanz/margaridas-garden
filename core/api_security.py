@@ -15,11 +15,15 @@ Arquitetura de seguranca:
 
 import functools
 import json
+import logging
 import secrets
 from django.http import JsonResponse
 from django.conf import settings
 from django.utils.deprecation import MiddlewareMixin
 from django.core.cache import cache
+from utils.midlewares import notify_error
+
+logger = logging.getLogger(__name__)
 
 
 # ============================================================================
@@ -164,9 +168,13 @@ def api_rate_limit(action: str = "api"):
             # Incrementa o contador
             try:
                 cache.set(cache_key, counter + 1, timeout)
-            except Exception:
-                # Em caso de falha no cache, nao bloqueia
-                pass
+            except Exception as e:
+                logger.error("Cache falhou no API rate limiter (rate limiting desativado): %s", e)
+                notify_error(
+                    request,
+                    f"Cache falhou no API rate limiter (acao={action}): {e}",
+                    error_type="cache_api_rate_limiter"
+                )
 
             return view_func(request, *args, **kwargs)
         return wrapper

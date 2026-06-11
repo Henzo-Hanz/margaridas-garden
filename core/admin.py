@@ -18,6 +18,7 @@ from hijack.contrib.admin import HijackUserAdminMixin
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import Group
 from social_django.models import UserSocialAuth, Nonce, Association
+from admin_honeypot.models import LoginAttempt
 
 
 class UserAdmin(HijackUserAdminMixin, admin.ModelAdmin):
@@ -52,6 +53,10 @@ class CredentialAdmin(admin.ModelAdmin):
 
     list_display = ("service_name", "username", "user")
 
+class LoginAttemptAdmin(admin.ModelAdmin):
+    list_display = ('username', 'ip_address','user_agent' ,'session_key', 'timestamp',)
+    search_fields = ('username', 'ip_address')
+    ordering = ('-timestamp',)
 
 # Registro dos modelos no admin personalizado
 admin_site.register(User, UserAdmin)
@@ -63,5 +68,4 @@ admin_site.register(Group)
 admin_site.register(UserSocialAuth)
 admin_site.register(Nonce)
 admin_site.register(Association)
-
-# admin_site.register()
+admin_site.register(LoginAttempt, LoginAttemptAdmin)
