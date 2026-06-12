@@ -146,3 +146,30 @@ def validate_password_strength(password):
         raise ValidationError('Senha deve conter pelo menos um numero.')
     if not re.search(r'[!@#$%^&*()_+\-=\[\]{}|;:,.<>?~]', password):
         raise ValidationError('Senha deve conter pelo menos um caractere especial.')
+
+
+def check_password_strength(password):
+    """Retorna lista de requisitos nao atendidos. Lista vazia = forte.
+
+    Diferente de validate_password_strength, esta funcao nao lanca
+    excecao. Usada pelo frontend e pelo backend para exibir todos
+    os requisitos faltantes de uma vez.
+
+    Args:
+        password (str): Senha em texto plano.
+
+    Returns:
+        list: Lista de strings com os requisitos nao atendidos.
+    """
+    errors = []
+    if len(password) < 8:
+        errors.append("minimo 8 caracteres")
+    if not re.search(r'[A-Z]', password):
+        errors.append("pelo menos uma letra maiuscula")
+    if not re.search(r'[a-z]', password):
+        errors.append("pelo menos uma letra minuscula")
+    if not re.search(r'[0-9]', password):
+        errors.append("pelo menos um numero")
+    if not re.search(r'[!@#$%^&*()_+\-=\[\]{}|;:,.<>?~]', password):
+        errors.append("pelo menos um caractere especial")
+    return errors

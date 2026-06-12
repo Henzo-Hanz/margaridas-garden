@@ -31,7 +31,7 @@ Seguranca
 
 from django.shortcuts import render, redirect
 from .forms import UserForm, LoginForm,EditNameForm
-from .models import User, Expense, Income, Credential
+from .models import User, Expense, Income, Credential, CredentialAccessLog
 from .security import encrypt_password, decrypt_password
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
@@ -55,10 +55,11 @@ from honeypot.decorators import check_honeypot
 from django.core.exceptions import ValidationError
 from django.contrib import messages
 from .validators import (
-    validate_service_name, 
-    validate_username, 
-    validate_notes_length, 
+    validate_service_name,
+    validate_username,
+    validate_notes_length,
     validate_password_strength,
+    check_password_strength,
     validate_positive_value,
     validate_reasonable_financial_value,
     validate_expense_income_name
@@ -437,9 +438,15 @@ def api_create_credential(request):
         validate_service_name(service_name)
         validate_username(username)
         validate_notes_length(notes, 200)  # Match template maxlength
-        validate_password_strength(password)
     except ValidationError as e:
         return JsonResponse({"detail": str(e)}, status=400)
+
+    bypass = data.get("bypass_validation", False)
+    if not bypass:
+        try:
+            validate_password_strength(password)
+        except ValidationError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
 
     cred = Credential.objects.create(
         user=request.user,
@@ -534,11 +541,13 @@ def api_update_credential(request, credential_id):
             return JsonResponse({"detail": str(e)}, status=400)
             
     if "password" in data and data["password"] is not None:
-        try:
-            validate_password_strength(data["password"])
-            cred.encrypted_password = encrypt_password(data["password"])
-        except ValidationError as e:
-            return JsonResponse({"detail": str(e)}, status=400)
+        bypass = data.get("bypass_validation", False)
+        if not bypass:
+            try:
+                validate_password_strength(data["password"])
+            except ValidationError as e:
+                return JsonResponse({"detail": str(e)}, status=400)
+        cred.encrypted_password = encrypt_password(data["password"])
     
     if "notes" in data:
         try:
@@ -583,6 +592,17 @@ def api_reveal_credential_password(request, credential_id):
         cred = Credential.objects.get(id=credential_id, user=request.user)
     except Credential.DoesNotExist:
         return JsonResponse({"detail": "Credencial não encontrada"}, status=404)
+
+    action = request.GET.get("action", "reveal")
+    if action not in ("reveal", "copy"):
+        action = "reveal"
+
+    CredentialAccessLog.objects.create(
+        user=request.user,
+        credential=cred,
+        action=action,
+        ip_address=request.META.get("REMOTE_ADDR"),
+    )
 
     return JsonResponse(
         {

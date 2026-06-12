@@ -114,6 +114,20 @@
     </form>
   </div>
 </div>
+
+<!-- Modal de confirmacao de senha fraca -->
+<div id="bypass-modal" class="modal-overlay-garden hidden">
+  <div class="modal-garden bypass-modal">
+    <h2>&#9888;&#65039; Senha Fraca</h2>
+    <p>E recomendavel montar uma senha com pelo menos:</p>
+    <ul id="bypass-errors-list"></ul>
+    <p style="margin-top: 0.75rem">Tem certeza que quer salvar ela?</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-small" id="bypass-cancel">Voltar e corrigir</button>
+      <button type="button" class="btn-submit" id="bypass-confirm">Salvar mesmo assim</button>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}

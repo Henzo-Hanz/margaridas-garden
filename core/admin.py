@@ -11,7 +11,7 @@ Inclui:
     - Mixin HijackUserAdminMixin para impersonacao de usuarios
 """
 
-from .models import User, Expense, Income, Credential
+from .models import User, Expense, Income, Credential, CredentialAccessLog
 from .views import admin_site
 from django.contrib import admin
 from hijack.contrib.admin import HijackUserAdminMixin
@@ -53,10 +53,28 @@ class CredentialAdmin(admin.ModelAdmin):
 
     list_display = ("service_name", "username", "user")
 
+class CredentialAccessLogAdmin(admin.ModelAdmin):
+    """Admin do log de auditoria de acesso a credenciais."""
+
+    list_display = ("user", "credential", "action", "ip_address", "timestamp")
+    list_filter = ("action", "timestamp")
+    search_fields = ("user__username", "credential__service_name", "ip_address")
+    readonly_fields = ("user", "credential", "action", "ip_address", "timestamp")
+
+
 class LoginAttemptAdmin(admin.ModelAdmin):
     list_display = ('username', 'ip_address','user_agent' ,'session_key', 'timestamp',)
     search_fields = ('username', 'ip_address')
     ordering = ('-timestamp',)
+
+class UserSocialAuthAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",              
+        "user",
+        "provider",        
+        "uid",              
+        "extra_data",      
+    )
 
 # Registro dos modelos no admin personalizado
 admin_site.register(User, UserAdmin)
@@ -65,7 +83,8 @@ admin_site.register(Income, IncomeAdmin)
 admin_site.register(Credential, CredentialAdmin)
 admin_site.register(LogEntry)
 admin_site.register(Group)
-admin_site.register(UserSocialAuth)
+admin_site.register(UserSocialAuth, UserSocialAuthAdmin)
 admin_site.register(Nonce)
 admin_site.register(Association)
+admin_site.register(CredentialAccessLog, CredentialAccessLogAdmin)
 admin_site.register(LoginAttempt, LoginAttemptAdmin)

@@ -1029,6 +1029,33 @@ button, input[type="button"], input[type="submit"] {
   transform: translateY(-1px);
 }
 
+.btn-copy-pwd {
+  background: linear-gradient(135deg, var(--flower-peach), var(--flower-pink));
+  color: white;
+  font-weight: 600;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-copy-pwd::before {
+  margin-right: 0.35rem;
+  font-size: 0.75rem;
+}
+
+.btn-copy-pwd.copied {
+  background: linear-gradient(135deg, var(--grass-green), var(--grass-dark));
+  pointer-events: none;
+}
+
+.btn-copy-pwd.copied::before {
+  content: "✓";
+  font-weight: 700;
+}
+
+.btn-copy-pwd:active {
+  transform: scale(0.94);
+}
+
 .btn-edit {
   background: linear-gradient(135deg, #B19CD9, #9966CC);
   color: white;
@@ -1066,6 +1093,7 @@ button, input[type="button"], input[type="submit"] {
 
 .modal-overlay-garden:not(.hidden) {
   display: flex;
+  backdrop-filter: blur(5px);
 }
 
 .modal-overlay-garden.hidden {
@@ -1848,6 +1876,7 @@ button, input[type="button"], input[type="submit"] {
 
 .modal-overlay:not(.hidden) {
   display: flex;
+  backdrop-filter: blur(5px);
 }
 
 .modal-header {
@@ -3262,5 +3291,70 @@ transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 @media (max-width: 640px) {
   .temas-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== BYPASS MODAL (Senha Fraca) ==================== */
+
+.bypass-modal h2 {
+  color: var(--flower-rose);
+  text-align: center;
+}
+
+.bypass-modal p {
+  color: var(--text-secondary);
+  text-align: center;
+  font-size: 0.95rem;
+}
+
+#bypass-errors-list {
+  list-style: disc;
+  padding-left: 1.5rem;
+  margin: 1rem 0;
+  color: var(--flower-rose);
+  font-size: 0.9rem;
+}
+
+#bypass-errors-list li {
+  margin-bottom: 0.25rem;
+}
+
+/* ==================== COPY TOAST ==================== */
+
+.copy-toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, var(--bg-elevated), var(--bg-card));
+  color: var(--text-dark);
+  padding: 0.85rem 1.8rem 0.85rem 1.2rem;
+  border-radius: 12px;
+  box-shadow: 0 6px 28px var(--shadow);
+  z-index: 5000;
+  border: 1px solid var(--border-light);
+  border-left: 4px solid var(--flower-peach);
+  font-family: "Nunito", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  animation: toast-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.copy-toast::before {
+  content: "🌱";
+  font-size: 1.1rem;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(1.2rem) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
   }
 }

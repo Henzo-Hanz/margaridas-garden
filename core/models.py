@@ -9,6 +9,7 @@ Modelos:
     Expense:    Despesa financeira com metodo de pagamento.
     Income:     Receita financeira.
     Credential: Credencial com senha criptografada (Fernet).
+    CredentialAccessLog: Auditoria de acesso a senhas.
     SiteConfig: Chave/valor para config de deploy.
 """
 
@@ -166,6 +167,35 @@ class Credential(models.Model):
 
     def __str__(self):
         return f"{self.service_name} ({self.username})"
+
+
+class CredentialAccessLog(models.Model):
+    """Registro de auditoria de acesso a senhas.
+
+    Armazena cada revelacao ou copia de senha para trilha
+    de auditoria. Consultavel via Django Admin.
+
+    Attributes:
+        user: Usuario que realizou o acesso.
+        credential: Credencial acessada.
+        action: "reveal" ou "copy".
+        ip_address: IP de origem da requisicao.
+        timestamp: Momento do acesso (auto-adicionado).
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="credential_access_logs")
+    credential = models.ForeignKey(Credential, on_delete=models.CASCADE, related_name="access_logs")
+    action = models.CharField(max_length=20)
+    ip_address = models.GenericIPAddressField(blank=True, null=True)
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-timestamp"]
+        verbose_name = "Log de Acesso a Credencial"
+        verbose_name_plural = "Logs de Acesso a Credenciais"
+
+    def __str__(self):
+        return f"{self.user} {self.action} {self.credential} em {self.timestamp}"
 
 
 class SiteConfig(models.Model):
