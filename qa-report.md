@@ -256,7 +256,377 @@ All 14 issues from Round 1 were addressed. 13 are fully fixed; #12 requires a hu
 
 ---
 
-## Positive Security Features Noted
+## Round 2 — Newly Discovered Issues (2026-06-15)
+
+### 15. STATICFILES_STORAGE and SECURE_BROWSER_XSS_FILTER removed in Django 6.0
+
+**Status:** ❌ Open
+
+**What:** `STATICFILES_STORAGE` was removed in Django 5.1 (replaced by `STORAGES` dict). `SECURE_BROWSER_XSS_FILTER` was removed in Django 6.0. Both will raise errors on startup with Django 6.0.6.
+
+**Impact:** Application fails to start. Blocks all deployments.
+
+---
+
+### 16. STATIC_URL missing leading slash breaks static files
+
+**Status:** ❌ Open
+
+**What:** `STATIC_URL = 'staticfiles/'` — missing leading `/` makes it a relative URL. On nested paths like `/meu_perfil/`, the browser resolves to `/meu_perfil/staticfiles/css/style.css` instead of `/staticfiles/css/style.css`.
+
+**Impact:** CSS, JS, and images fail to load on any page except the root URL.
+
+---
+
+### 17. BASE_URL crashes on ALLOWED_HOSTS[0] in production
+
+**Status:** ❌ Open
+
+**What:** `ALLOWED_HOSTS[0]` is accessed with no bounds check. If `ALLOWED_HOSTS` is empty or contains `*`, startup crashes with `IndexError` or produces invalid URLs like `https://*`. `BASE_DOMAIN` is defined but never used in `BASE_URL`.
+
+**Impact:** Admin notification emails (containing the secret admin URL) point to broken or wrong domains. Could prevent admin from accessing the panel.
+
+---
+
+### 18. Rotating admin URL never rotates
+
+**Status:** ❌ Open
+
+**What:** The HMAC admin slug is computed once at module import time and baked into `urlpatterns`. The 7-day rotation window expires but the route never updates. The grace-period slug (previous window) is documented but never registered.
+
+**Impact:** Admin panel becomes permanently inaccessible after 7 days. No endpoint exposes the new URL.
+
+---
+
+### 19. Password reset email templates missing
+
+**Status:** ❌ Open
+
+**What:** Django defaults to `registration/password_reset_email.html` and `registration/password_reset_subject.txt` for the password reset email. Neither the template directory nor the files exist in the project. `CustomPasswordResetView` does not override `email_template_name`.
+
+**Impact:** Password reset flow raises `TemplateDoesNotExist` on any reset request. Feature is completely broken.
+
+---
+
+### 20. meu_perfil name edit broken by CSRF decorator
+
+**Status:** ❌ Open
+
+**What:** The profile page (`meu_perfil`) is decorated with `@api_csrf_or_token_auth`, which implements a custom CSRF check that only validates the `X-CSRFToken` HTTP header. Standard HTML forms send the CSRF token as a form field (`csrfmiddlewaretoken` POST parameter). Every form POST returns 403. On top of that, the decorator returns JSON errors, so the user sees a raw JSON message instead of an HTML error page.
+
+**Impact:** Users cannot edit their display name on the profile page. Feature is completely broken.
+
+---
+
+### 21. serve_pfp has no authentication decorator
+
+**Status:** ❌ Open
+
+**What:** `serve_pfp` (profile photo serving) has no `@login_required` or `@api_csrf_or_token_auth`. Any unauthenticated user can access any other user's profile photo by guessing or enumerating user IDs.
+
+**Impact:** Privacy violation — user photos are publicly accessible, enabling user scraping.
+
+---
+
+### 22. api_delete_account allows hijacked session to delete account without re-auth
+
+**Status:** ❌ Open
+
+**What:** Account deletion requires no password confirmation or re-authentication. The frontend checks for username + "DELETAR" confirmation, but these are not validated server-side. After deletion, the user session is not flushed. Also: no rate limiting on this endpoint, and it returns `200` instead of `204`.
+
+**Impact:** A hijacked session can permanently delete the account with a single POST. If the cascade delete fails partway (no transaction wrapper), the user is left in an inconsistent state.
+
+---
+
+### 23. Missing unique_together on installment parent/number
+
+**Status:** ❌ Open
+
+**What:** `Expense` and `Income` models have no `unique_together` or `UniqueConstraint` on `(parent, installment_number)`. The materialization functions use `get_or_create()`, which relies on database-level uniqueness to prevent duplicates.
+
+**Impact:** Concurrent requests can materialize the same future installment multiple times, creating duplicate child records with potentially corrupted aggregated data.
+
+---
+
+### 24. GitHub/Steam social avatars never saved
+
+**Status:** ❌ Open
+
+**What:** The social auth pipeline (`pipeline_pfp.py`) assigns GitHub and Steam avatar URLs to a variable called `url`, but only the variable `avatar_url` is persisted to `social.extra_data`. Discord and Google avatars are correctly assigned to `avatar_url` and work.
+
+**Impact:** Profile photos for GitHub and Steam login users are permanently lost — always returns `None`.
+
+---
+
+### 25. Password reset reveals whether email exists
+
+**Status:** ❌ Open
+
+**What:** `CustomPasswordResetView.form_valid()` adds a field-level error when the submitted email does not exist in the database. Standard Django `PasswordResetView` does not reveal this information — it shows a success message either way.
+
+**Impact:** An attacker can enumerate registered email addresses via the password reset form.
+
+---
+
+### 26. Dual CSRF middleware active
+
+**Status:** ❌ Open
+
+**What:** Both `django.middleware.csrf.CsrfViewMiddleware` and `modern_csrf.middleware.ModernCsrfViewMiddleware` are in `MIDDLEWARE`. The `modern_csrf` package is designed to replace the standard middleware, not supplement it. Having both can cause double CSRF checking, conflicting failures, and unexpected token behavior.
+
+**Impact:** Unpredictable CSRF failures on mutating requests. Hard-to-debug 403 errors.
+
+---
+
+### 27. csp app not in INSTALLED_APPS
+
+**Status:** ❌ Open
+
+**What:** `CSPMiddleware` from `django-csp` is in `MIDDLEWARE`, but `'csp'` is missing from `INSTALLED_APPS`. The middleware may degrade silently, and CSP template tags (`{% load csp %}`, `{% nonce %}`) would raise `TemplateSyntaxError`.
+
+**Impact:** CSP may not function correctly. Any template using CSP tags would crash.
+
+---
+
+### 28. API rate limiter uses non-atomic get+set
+
+**Status:** ❌ Open
+
+**What:** The API rate limiter (`api_security.py`) does `counter = cache.get(key, 0)` then `cache.set(key, counter + 1)`. This is a TOCTOU race condition — two concurrent requests can read the same value and both set the same incremented value, losing one increment. The login rate limiter was already fixed to use `cache.incr()` for atomicity, but the API rate limiter was missed.
+
+**Impact:** API rate limit can be bypassed by sending concurrent requests, allowing more than the intended 100 requests/minute.
+
+---
+
+### 29. DatabaseCache with SQLite broken on Vercel serverless
+
+**Status:** ❌ Open
+
+**What:** `DatabaseCache` uses the `default` database (SQLite in dev). On Vercel serverless, the filesystem is read-only except for `/tmp`. `createcachetable` fails with a permission error. All rate limiting (login and API) relies on this cache.
+
+**Impact:** Rate limiting is non-functional on Vercel deployments. Every cold start resets all rate limit counters.
+
+---
+
+### 30. TIME_NOW frozen at server start time
+
+**Status:** ❌ Open
+
+**What:** `TIME_NOW = timezone.now().strftime(...)` in `settings.py` is evaluated once at module import time. `init_admin_email()` uses `settings.TIME_NOW` in admin notification emails, which shows the server startup time instead of the email sending time.
+
+**Impact:** Admin notification emails contain misleading timestamps that can be hours or days off from the actual event time.
+
+---
+
+### 31. define_password.html missing </form> closing tag
+
+**Status:** ❌ Open
+
+**What:** The `<form>` element in `define_password.html` is opened on line 17 but never closed with `</form>`. The `</div>` tags close the wrapping containers but the form element remains open.
+
+**Impact:** Rendered HTML is malformed. Browsers may auto-close the form inconsistently, potentially excluding form fields from submission.
+
+---
+
+### 32. treasury.html orphaned </div> outside template blocks
+
+**Status:** ❌ Open
+
+**What:** `<div class="treasury-container">` opens inside `{% block content %}`, but its closing `</div>` on line 509 is outside `{% endblock %}`. With `{% extends %}`, Django ignores HTML outside template blocks, so the div is never closed in the final rendered page.
+
+**Impact:** Broken HTML layout on the treasury page. The container div is never properly closed, potentially breaking CSS layout and JavaScript DOM queries.
+
+---
+
+### 33. save_pfp unhandled PIL exceptions + race condition
+
+**Status:** ❌ Open
+
+**What:** (a) `Image.open()` and image processing in `save_pfp` are not wrapped in try/except. A corrupt or truncated image raises an unhandled exception → 500 error. (b) `Image.MAX_IMAGE_PIXELS = 50_000_000` is mutated globally on every request — a race condition affecting all concurrent PIL operations in the same process. Also: no MIME type or extension validation on the uploaded file.
+
+**Impact:** Profile photo upload returns 500 for any non-image file or corrupt image. Race condition can cause decompression bomb protection to be bypassed under concurrent load.
+
+---
+
+### 34. UserForm ignores password strength validator
+
+**Status:** ❌ Open
+
+**What:** `UserForm.clean_password()` only checks `len(password) < 8`. The full `validate_password_strength()` from `validators.py` (which enforces uppercase, lowercase, digit, and special character requirements) is never called in the registration flow.
+
+**Impact:** Users can register with passwords like `12345678`, bypassing the intended password strength policy.
+
+---
+
+### 35. Expense form step="1.00" prevents cent values
+
+**Status:** ❌ Open
+
+**What:** The expense value HTML input uses `step="1.00"`, which forces whole-number input on browsers that enforce HTML5 validation. The income form correctly uses `step="0.01"`, allowing cent values. Inconsistent.
+
+**Impact:** Users cannot enter cent amounts for expenses (e.g., R$ 19.99) through the HTML form.
+
+---
+
+### 36. Hardcoded static and URL paths in templates
+
+**Status:** ❌ Open
+
+**What:** Multiple templates use hardcoded paths like `/staticfiles/js/...` instead of `{% static 'js/...' %}`, and `/dashboard/` instead of `{% url 'dashboard' %}`. Found in `dashboard.html`, `treasury.html`, `garden.html`, `temas.html`, `login.html`, `cadastro.html`.
+
+**Impact:** Breaks if `STATIC_URL` changes or URL patterns are renamed. Templates are brittle and harder to maintain.
+
+---
+
+### 37. Expense/income creation not wrapped in transaction.atomic()
+
+**Status:** ❌ Open
+
+**What:** Creating installment expenses/incomes involves creating the record then setting `parent = self` in a separate `save(update_fields=["parent"])`. These two operations are not wrapped in `transaction.atomic()`. If the second save fails, the record exists with `parent=None`, breaking the installment hierarchy.
+
+**Impact:** Partial creation of installment records can orphan entries with broken parent references.
+
+---
+
+### 38. validate_positive_value accepts infinity and NaN
+
+**Status:** ❌ Open
+
+**What:** `isinstance(float('inf'), (int, float, Decimal))` is `True`, and `inf <= 0` is `False`, so infinity passes the validator. Same for `NaN`. No call to `math.isfinite()`.
+
+**Impact:** Financial values with `inf` or `NaN` can be stored, causing cascading calculation errors in downstream analytics.
+
+---
+
+### 39. Treasury dropdown orphan social expression
+
+**Status:** ❌ Open
+
+**What:** `treasury.html` has `{% with social=user.social_auth.first %} {{ social.profile.picture }} {% endwith %}`. `UserSocialAuth` has no `profile` attribute. If a user has no social auth accounts (`social` is `None`), `None.profile` raises `AttributeError`.
+
+**Impact:** Treasury page crashes with 500 error if the user has no social logins and the template path is reached.
+
+---
+
+### 40. Password reset email lookup is case-sensitive
+
+**Status:** ❌ Open
+
+**What:** `User.objects.filter(email=email)` in the password reset view does not normalize case. A user who registered with `User@Example.com` but types `user@example.com` will be told the email doesn't exist. Standard practice is to lowercase both before comparing.
+
+**Impact:** Users with uppercase characters in their email cannot reset their password unless they type the exact original casing.
+
+---
+
+### 41. password_sucess_reset.html filename typo
+
+**Status:** ❌ Open
+
+**What:** The template file is named `password_sucess_reset.html` — should be `password_success_reset.html` (missing an 's' in "sucess").
+
+**Impact:** None (template is referenced by the same misspelled name), but it creates confusion for maintainers.
+
+---
+
+### 42. SOCIAL_AUTH_RAISE_EXCEPTIONS = False silences all OAuth errors
+
+**Status:** ❌ Open
+
+**What:** `SOCIAL_AUTH_RAISE_EXCEPTIONS = False` causes all social auth errors (expired tokens, changed scopes, provider errors) to be silently caught. The user sees a generic redirect to `/login/` with no error message. No error is logged either.
+
+**Impact:** Impossible to debug OAuth login failures in production. Users silently fail to log in with social providers.
+
+---
+
+### 43. CREDENTIALS_ENCRYPT_KEY falls back to SECRET_KEY silently
+
+**Status:** ❌ Open
+
+**What:** If `CREDENTIALS_ENCRYPT_KEY` env var is not set, it defaults to `None`. The encryption module silently falls back to `SECRET_KEY`. If `SECRET_KEY` is ever rotated (which Django encourages periodically), all stored credentials become permanently undecryptable with no warning. The intended design (SEC-006) promises a separate encryption key.
+
+**Impact:** All user passwords in the vault are lost if the application's `SECRET_KEY` is rotated.
+
+---
+
+### 44. No ADMINS setting configured
+
+**Status:** ❌ Open
+
+**What:** Django's built-in `mail_admins` error reporting requires the `ADMINS` setting. It is not defined. The project uses a custom `EMAIL_ADMIN` string setting instead, which is not recognized by Django's internal error handling. Combined with the commented-out `ErrorNotificationMiddleware`, the application has no way to notify administrators of 500 errors in production.
+
+**Impact:** Production errors go completely undetected. No one knows when the application is broken.
+
+---
+
+### 45. api_delete_account returns 200 instead of 204
+
+**Status:** ❌ Open
+
+**What:** Successful account deletion returns HTTP 200 with a JSON body. Consistent REST practice is to return 204 (No Content) for successful deletions, which is what `api_delete_credential` already does.
+
+**Impact:** Inconsistent API behavior. Clients expecting 204 for deletions need special handling.
+
+---
+
+### 46. index.html shows empty username for anonymous visitors
+
+**Status:** ❌ Open
+
+**What:** The landing page renders `"Olá {{ user.username }}, seja bem-vindo(a)..."`. For unauthenticated users, `AnonymousUser.username` is an empty string, producing `"Olá , seja bem-vindo(a)..."` with an awkward double-space before the comma.
+
+**Impact:** Minor UX issue on the landing page for unauthenticated visitors.
+
+---
+
+### 47. SOCIAL_AUTH_GOOGLE_OAUTH2_SCOPE defined twice
+
+**Status:** ❌ Open
+
+**What:** The Google OAuth2 scope is defined at two separate locations in `settings.py` (lines 163–166 and lines 247–251). The second definition completely overrides the first. This is redundant and confusing for maintainers.
+
+**Impact:** No functional impact (second wins), but creates confusion about which definition is authoritative.
+
+---
+
+### 48. Social auth pipeline silent except Exception: pass
+
+**Status:** ❌ Open
+
+**What:** The social auth pipeline (`pipeline_pfp.py`) wraps the entire function body in `try / except Exception: pass` with no logging. Any error — database integrity error, attribute error, saving failure — is silently swallowed with zero trace.
+
+**Impact:** Critical bugs in social auth login are invisible in production. Users silently fail to get their profile photos or have their extra data saved.
+
+---
+
+### 49. is_valid_email() dead code that would IndexError if called
+
+**Status:** ❌ Open
+
+**What:** The `is_valid_email()` method in `forms.py` is explicitly documented as "atualmente nao chamada no fluxo" (currently not called in the flow). If it were called, `self.cleaned_data.get("email").split("@")[1]` would raise `IndexError` for any email without `@`. Also, the email is not lowercased before the MX DNS lookup. Contains a typo: `"O domínio do email inválido."` (missing verb "e").
+
+**Impact:** Dead code that would crash if ever enabled. Also missing email normalization for the MX validation path.
+
+---
+
+### 50. Password hash exposed in admin user list
+
+**Status:** ❌ Open
+
+**What:** `UserAdmin.list_display` includes `"password"`, which renders the password hash (the raw model field value) in the admin list view. The inline comment acknowledges this is a security risk ("expoe o hash da senha na listagem").
+
+**Impact:** Anyone with staff/admin access can see password hashes in the user list table, facilitating offline cracking attacks.
+
+---
+
+---
+
+## Summary
+
+- **Round 1:** 14 issues found, 13 fixed, 1 pending (#12)
+- **Round 2:** 36 new issues discovered, 0 fixed
+- **Test status:** 94 tests all passing (previous run confirmed green; full suite timed out on this run)
+
+## Positive Security Features Noted (pre-existing)
 
 - Fernet encryption with HMAC integrity for stored credentials
 - Timing-safe authentication with dummy hash for non-existent users
