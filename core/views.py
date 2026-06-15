@@ -35,7 +35,7 @@ from .models import User, Expense, Income, Credential, CredentialAccessLog
 from .security import encrypt_password, decrypt_password
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse, HttpResponse, HttpResponseNotFound
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from datetime import date as date_cls, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -127,17 +127,17 @@ def login(request):
         if form.is_valid():
             email = form.cleaned_data["email"]
             password = form.cleaned_data["password"]
-            is_allowed, rate_limit_msg = check_login_rate_limit(request)
+            is_allowed, rate_limit_msg = check_login_rate_limit(request, email=email)
             if not is_allowed:
                 error = rate_limit_msg
             else:
                 user = timing_safe_authenticate(email, password)
                 if user is not None:
-                    record_login_attempt(request, success=True)
+                    record_login_attempt(request, success=True, email=email)
                     auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
                     return redirect("/dashboard")
                 else:
-                    record_login_attempt(request, success=False)
+                    record_login_attempt(request, success=False, email=email)
                     error = "Credenciais inválidas."
     else:
         form = LoginForm()
@@ -338,6 +338,8 @@ logger = logging.getLogger(__name__)
 
 @never_cache
 def debug_session_info(request):
+    if not settings.DEBUG:
+        return HttpResponseNotFound()
     providers = []
     if request.user.is_authenticated:
         try:
@@ -463,7 +465,8 @@ def api_create_credential(request):
             "has_password": bool(cred.encrypted_password),
             "notes": cred.notes,
             "created_at": cred.created_at.isoformat(),
-        }
+        },
+        status=201,
     )
 
 
@@ -1816,6 +1819,7 @@ def meu_perfil(request):
     return render(request, "meu_perfil.html", {"user": request.user})
 
 
+@login_required(login_url="/login/")
 def save_pfp(request):
     if request.method == "POST":
         file = request.FILES.get("photo")
@@ -1823,11 +1827,12 @@ def save_pfp(request):
         if not file:
             messages.error(request, "Nenhum arquivo enviado.")
             return redirect("meu_perfil")
-        
+
         if file.size > 2000 * 1024:
             messages.error(request, "Arquivo muito grande. Máximo 2MB.")
-            return redirect("meu_perfil")  
+            return redirect("meu_perfil")
 
+        Image.MAX_IMAGE_PIXELS = 50_000_000
         img = Image.open(file).convert("RGB")
         img = img.resize((200, 200), Image.LANCZOS)
         output = io.BytesIO()
@@ -1843,9 +1848,9 @@ def serve_pfp(request, user_id):
         user = User.objects.get(pk=user_id)
         if user.pfp:
             return HttpResponse(bytes(user.pfp), content_type="image/webp")
+        return HttpResponseNotFound()
     except User.DoesNotExist:
-        pass
-    return None
+        return HttpResponseNotFound()
 
 @api_csrf_or_token_auth
 def api_delete_account(request):

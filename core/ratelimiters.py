@@ -78,7 +78,10 @@ class RateLimiter:
         return True
 
     def hit(self, identifier, increment=1):
-        """Registra uma tentativa (incrementa o contador).
+        """Registra uma tentativa via incremento atomico.
+
+        Usa cache.incr() para evitar race conditions entre requisicoes
+        concorrentes (CWE-367: Time-of-check Time-of-use).
 
         Args:
             identifier: Identificador a registrar.
@@ -89,8 +92,8 @@ class RateLimiter:
         """
         key = self._get_key(identifier)
         try:
-            current = cache.get(key, 0)
-            cache.set(key, current + increment, self.timeout)
+            cache.add(key, 0, self.timeout)
+            cache.incr(key, increment)
             return True
         except Exception as e:
             logger.error("Cache falhou no rate limiter (rate limiting desativado): %s", e)
@@ -127,13 +130,17 @@ login_ratelimiter = RateLimiter(
 """Instancia global de RateLimiter para login: 5 tentativas / 15 min."""
 
 
-def check_login_rate_limit(request):
-    """Verifica se o IP do cliente pode tentar login.
+def check_login_rate_limit(request, email=None):
+    """Verifica se o IP/email do cliente pode tentar login.
+
+    Rastreia por IP e por email para mitigar ataques de botnet
+    (que compartilham o mesmo email de IPs diferentes).
 
     Considera o header X-Forwarded-For para ambientes com proxy/reverso.
 
     Args:
         request: HttpRequest do Django.
+        email: Email do usuario tentando login (opcional).
 
     Returns:
         tuple: (bool, str | None) - (permitido, mensagem_de_erro).
@@ -142,23 +149,30 @@ def check_login_rate_limit(request):
     ip = ip.split(',')[0].strip()
     if not login_ratelimiter.is_allowed(ip):
         return False, "Muitas tentativas. Aguarde 15 minutos antes de tentar novamente."
+    if email and not login_ratelimiter.is_allowed(email):
+        return False, "Muitas tentativas. Aguarde 15 minutos antes de tentar novamente."
     return True, None
 
 
-def record_login_attempt(request, success=False):
+def record_login_attempt(request, success=False, email=None):
     """Registra o resultado de uma tentativa de login.
 
     Reseta o contador em caso de sucesso; incrementa em caso de falha.
+    Rastreia por IP e por email para prevenir contorno via botnet.
+
     Se o cache falhar, notifica o admin com contexto do request.
 
     Args:
         request: HttpRequest do Django.
         success (bool): True se o login foi bem-sucedido.
+        email: Email do usuario (opcional).
     """
     ip = request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR', '0.0.0.0'))
     ip = ip.split(',')[0].strip()
     if success:
         login_ratelimiter.reset(ip)
+        if email:
+            login_ratelimiter.reset(email)
     else:
         if not login_ratelimiter.hit(ip):
             notify_error(
@@ -166,3 +180,5 @@ def record_login_attempt(request, success=False):
                 "Cache falhou no rate limiter de login",
                 error_type="cache_login_rate_limiter"
             )
+        if email:
+            login_ratelimiter.hit(email)

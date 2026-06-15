@@ -235,7 +235,7 @@ Meu Perfil - Margarida's Garden
             const usernameInput = document.getElementById("delete-confirm-username");
             const phraseInput = document.getElementById("delete-confirm-phrase");
 
-            if (usernameInput.value.trim() !== "{{ user.username }}") {
+            if (usernameInput.value.trim() !== "{{ user.username|escapejs }}") {
                 errorEl.textContent = "Nome de usuário não corresponde.";
                 errorEl.style.display = "block";
                 return;

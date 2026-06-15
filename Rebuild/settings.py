@@ -28,7 +28,7 @@ from pathlib import Path
 from environ import environ
 import os
 
-env = environ.Env(DEBUG=(bool, True))
+env = environ.Env(DEBUG=(bool, False))
 
 # =============================================================================
 # CAMINHOS
@@ -328,7 +328,7 @@ BASE_DOMAIN = "localhost" if DEBUG else env.str('BASE_DOMAIN', 'localhost')
 BASE_URL = (
     'http://localhost:8000'
     if DEBUG
-    else f'https://{BASE_DOMAIN[0]}{ALLOWED_HOSTS[0]}' if BASE_DOMAIN else ''
+    else f'https://{ALLOWED_HOSTS[0]}'
 )
 
 # =============================================================================

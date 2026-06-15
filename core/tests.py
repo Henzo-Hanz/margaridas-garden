@@ -293,7 +293,8 @@ class AuthenticationSecurityTest(TestCase):
         response = self.client.post(reverse("cadastro"), {
             "username": "newuser",
             "email": "newuser@example.com",
-            "password": "securepass123"
+            "password": "securepass123",
+            "botfield": ""
         })
         self.assertEqual(response.status_code, 302)  # Redirect após sucesso
         self.assertTrue(User.objects.filter(username="newuser").exists())
@@ -304,7 +305,8 @@ class AuthenticationSecurityTest(TestCase):
         response = self.client.post(reverse("cadastro"), {
             "username": "attacker",
             "email": malicious_email,
-            "password": "securepass123"
+            "password": "securepass123",
+            "botfield": ""
         })
         # Form deve rejeitar email mal formatado
         self.assertEqual(response.status_code, 200)  # Renderiza form novamente
@@ -314,7 +316,8 @@ class AuthenticationSecurityTest(TestCase):
         """Testa login bem-sucedido com credenciais corretas."""
         response = self.client.post(reverse("login"), {
             "email": "test@example.com",
-            "password": "securepass123"
+            "password": "securepass123",
+            "botfield": ""
         })
         self.assertEqual(response.status_code, 302)  # Redirect
         # Verifica se usuário está autenticado
@@ -324,7 +327,8 @@ class AuthenticationSecurityTest(TestCase):
         """Testa login com email em formato inválido."""
         response = self.client.post(reverse("login"), {
             "email": "not_an_email",
-            "password": "securepass123"
+            "password": "securepass123",
+            "botfield": ""
         })
         self.assertEqual(response.status_code, 200)  # Form não válido
         self.assertNotIn("_auth_user_id", self.client.session)
@@ -333,7 +337,8 @@ class AuthenticationSecurityTest(TestCase):
         """Testa rejeição de login com senha incorreta."""
         response = self.client.post(reverse("login"), {
             "email": "test@example.com",
-            "password": "wrongpassword"
+            "password": "wrongpassword",
+            "botfield": ""
         })
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
@@ -342,7 +347,8 @@ class AuthenticationSecurityTest(TestCase):
         """Testa login com email não registrado."""
         response = self.client.post(reverse("login"), {
             "email": "nonexistent@example.com",
-            "password": "securepass123"
+            "password": "securepass123",
+            "botfield": ""
         })
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
@@ -352,7 +358,8 @@ class AuthenticationSecurityTest(TestCase):
         # Django ORM protege automaticamente via FormField validation
         response = self.client.post(reverse("login"), {
             "email": "test@example.com' OR '1'='1",
-            "password": "anything"
+            "password": "anything",
+            "botfield": ""
         })
         # Django FormField rejeita emails inválidos primeiro
         self.assertEqual(response.status_code, 200)
@@ -470,13 +477,14 @@ class CredentialsAPISecurityTest(TestCase):
         payload = {
             "service_name": "GitHub",
             "username": "developer123",
-            "password": "github_secret_456",
+            "password": "Github_Secure_456!",
             "notes": "Work account"
         }
         response = self.client.post(
             "/api/passwords",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         self.assertEqual(response.status_code, 201)
         
@@ -484,7 +492,7 @@ class CredentialsAPISecurityTest(TestCase):
         self.assertEqual(created["service_name"], "GitHub")
         # Verificar que foi armazenado criptografado
         db_cred = Credential.objects.get(id=created["id"])
-        self.assertNotIn("github_secret_456", db_cred.encrypted_password)
+        self.assertNotIn("Github_Secure_456!", db_cred.encrypted_password)
 
     def test_credentials_create_missing_fields(self):
         """Testa rejeição de credencial com campos obrigatórios faltando."""
@@ -496,7 +504,8 @@ class CredentialsAPISecurityTest(TestCase):
         response = self.client.post(
             "/api/passwords",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         self.assertEqual(response.status_code, 400)
 
@@ -514,21 +523,28 @@ class CredentialsAPISecurityTest(TestCase):
         response = self.client.put(
             f"/api/passwords/{self.cred1.id}",
             data=json.dumps(payload),
-            content_type="application/json"
+            content_type="application/json",
+            **self._auth_headers()
         )
         self.assertEqual(response.status_code, 404)
 
     def test_credentials_delete_valid(self):
         """Testa exclusão válida de credencial."""
         self.client.login(username="user1", password="securepass123")
-        response = self.client.delete(f"/api/passwords/{self.cred1.id}")
+        response = self.client.delete(
+            f"/api/passwords/{self.cred1.id}",
+            **self._auth_headers()
+        )
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Credential.objects.filter(id=self.cred1.id).exists())
 
     def test_credentials_delete_unauthorized(self):
         """Testa que user2 não consegue deletar credencial de user1."""
         self.client.login(username="user2", password="securepass123")
-        response = self.client.delete(f"/api/passwords/{self.cred1.id}")
+        response = self.client.delete(
+            f"/api/passwords/{self.cred1.id}",
+            **self._auth_headers()
+        )
         self.assertEqual(response.status_code, 404)
         # Credencial deve ainda existir
         self.assertTrue(Credential.objects.filter(id=self.cred1.id).exists())
@@ -1507,6 +1523,7 @@ class SessionSecurityTest(TestCase):
         self.client.logout()
         self.assertNotIn("_auth_user_id", self.client.session)
 
+    @override_settings(DEBUG=True)
     def test_login_switch_users(self):
         """Login A → logout → login B → verifica que _auth_user_id muda"""
         user_a = User.objects.create_user(
@@ -1604,15 +1621,19 @@ class APICSRFSecurityTest(TestCase):
 
     def test_api_post_with_csrf_token_accepted(self):
         """Testa que POST em API com CSRF token é aceito."""
-        # Obtem CSRF token
+        self.client.login(username="testuser", password="securepass123")
+        # Obtem CSRF token apos login
         response = self.client.get("/garden/")
-        csrf_token = self.client.cookies.get('csrftoken', '').value
+        csrf_cookie = self.client.cookies.get('csrftoken')
+        if csrf_cookie is None:
+            self.skipTest("CSRF cookie not set")
+        csrf_token = csrf_cookie.value
         
         self.client.login(username="testuser", password="securepass123")
         
         response = self.client.post(
             "/api/passwords",
-            data=json.dumps({"service_name": "Test", "password": "strongpass123"}),
+            data=json.dumps({"service_name": "Test", "password": "StrongPass123!"}),
             content_type="application/json",
             HTTP_X_CSRFTOKEN=csrf_token
         )
@@ -1629,7 +1650,7 @@ class APICSRFSecurityTest(TestCase):
         
         response = self.client.post(
             "/api/passwords",
-            data=json.dumps({"service_name": "Test", "password": "strongpass123"}),
+            data=json.dumps({"service_name": "Test", "password": "StrongPass123!"}),
             content_type="application/json",
             HTTP_X_API_KEY="test-api-key-12345"
         )

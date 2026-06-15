@@ -20,6 +20,7 @@ import secrets
 from django.http import JsonResponse
 from django.conf import settings
 from django.utils.deprecation import MiddlewareMixin
+from django.views.decorators.csrf import csrf_exempt
 from django.core.cache import cache
 from utils.midlewares import notify_error
 
@@ -50,6 +51,27 @@ CSRF_COOKIE_NAME = 'csrftoken'
 # ============================================================================
 # VALIDACAO DE CORPO JSON SEGURO
 # ============================================================================
+
+def _strip_null_bytes(obj: any) -> any:
+    """Remove null bytes de strings recursivamente.
+    
+    Previne ValueError ao salvar strings com \\x00 no banco de dados.
+    CWE-626: Null Byte Injection.
+    
+    Args:
+        obj: Objeto Python (dict, list, str, etc.)
+        
+    Returns:
+        Objeto com null bytes removidos das strings.
+    """
+    if isinstance(obj, str):
+        return obj.replace('\x00', '')
+    elif isinstance(obj, dict):
+        return {k: _strip_null_bytes(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [_strip_null_bytes(item) for item in obj]
+    return obj
+
 
 def _check_json_depth(obj: any, current_depth: int = 0) -> None:
     """
@@ -101,6 +123,8 @@ def parse_json_body_safe(request) -> dict | None:
             return None
     try:
         data = json.loads(request.body)
+        # Remover null bytes para prevenir ValueError no banco
+        data = _strip_null_bytes(data)
         # Verificar profundidade maxima
         _check_json_depth(data)
         return data
@@ -214,6 +238,7 @@ def api_csrf_or_token_auth(view_func):
         function: Wrapper que valida autenticacao + CSRF ou API Key.
     """
     @functools.wraps(view_func)
+    @csrf_exempt
     def wrapper(request, *args, **kwargs):
         # Se nao estiver autenticado, nao ha risco de CSRF
         if not request.user.is_authenticated:
@@ -243,7 +268,7 @@ def api_csrf_or_token_auth(view_func):
             )
 
         # Opcao 2: Valida CSRF via double-submit cookie direto
-        cookie_token = request.META.get('CSRF_COOKIE', '')
+        cookie_token = request.COOKIES.get(settings.CSRF_COOKIE_NAME, '')
         header_token = request.META.get('HTTP_X_CSRFTOKEN', '')
 
         if not cookie_token or not header_token:

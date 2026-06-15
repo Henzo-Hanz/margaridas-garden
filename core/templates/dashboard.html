@@ -17,7 +17,7 @@
           aria-expanded="false"
           aria-controls="profile-menu"
         >
-            {% if user.pfp != None %}
+          {% if user.pfp != None %}
             <img class="social-img" src="/pfp/{{ user.id }}/" alt="pfp de {{user.username}}" >
             {% elif user.social_auth.exists %}
             {% with social=user.social_auth.first %}
@@ -29,6 +29,10 @@
             </div>
             {% endif %}
             {% endwith %}
+            {% else %}
+            <div class="profile-menu-avatar" aria-hidden="true">
+                {{ user.username|default:"MG"|slice:":2"|upper }}
+            </div>
             {% endif %}
         </button>
         <div class="profile-menu hidden" id="profile-menu" role="menu">
