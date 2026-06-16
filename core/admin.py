@@ -29,7 +29,7 @@ class UserAdmin(HijackUserAdminMixin, admin.ModelAdmin):
     remover 'password' do list_display.
     """
 
-    list_display = ("id", "username", "password", "email")
+    list_display = ("id", "username", "email")
 
 
 class ExpenseAdmin(admin.ModelAdmin):

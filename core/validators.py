@@ -4,63 +4,28 @@ Validadores customizados para campos do Margarida's Garden.
 Fornece funcoes de validacao para nomes, valores financeiros,
 senhas e observacoes utilizadas nas views e formularios da aplicacao.
 
-Nota: validate_not_future_date e validate_reasonable_financial_value
-estao definidas mas nao sao utilizadas atualmente no codigo.
+
 """
 
-import re
+import re, math
 from django.core.exceptions import ValidationError
-from django.utils import timezone
-from dateutil.relativedelta import relativedelta
 from decimal import Decimal
 
 def validate_positive_value(value):
-    """Valida que um valor numerico e positivo (> 0).
+    """Valida que um valor numerico e positivo (> 0) e finito.
 
     Args:
         value: Valor a ser validado (int, float ou Decimal).
 
     Raises:
-        ValidationError: Se o valor nao for numerico ou for <= 0.
+        ValidationError: Se o valor nao for numerico, for <= 0, ou for infinito/NaN.
     """
     if not isinstance(value, (int, float, Decimal)):
         raise ValidationError('O valor deve ser um número.')
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValidationError('O valor deve ser um número finito.')
     if value <= 0:
         raise ValidationError('O valor deve ser positivo.')
-
-
-def validate_not_future_date(value):
-    """Valida que uma data nao esta no futuro.
-
-    Args:
-        value: Data a ser validada (datetime).
-
-    Raises:
-        ValidationError: Se a data for futura em relacao a agora.
-
-    Note:
-        Nao utilizada atualmente. Mantida para uso futuro.
-    """
-    if value > timezone.now():
-        raise ValidationError('Data não pode ser futura.')
-
-
-def validate_reasonable_financial_value(value):
-    """Valida que um valor financeiro esta dentro de limites aceitaveis.
-
-    Args:
-        value: Valor a ser validado (float).
-
-    Raises:
-        ValidationError: Se o valor for < 0.01 ou > 1.000.000.
-
-    Note:
-        Nao utilizada atualmente. Mantida para uso futuro.
-    """
-    if value < 0.01:
-        raise ValidationError('O valor deve ser maior que zero.')
-    if value > 1000000:
-        raise ValidationError('O valor é demasiado grande.')
 
 
 def validate_notes_length(notes, max_length=200):
@@ -173,3 +138,26 @@ def check_password_strength(password):
     if not re.search(r'[!@#$%^&*()_+\-=\[\]{}|;:,.<>?~]', password):
         errors.append("pelo menos um caractere especial")
     return errors
+
+
+class CustomPasswordStrengthValidator:
+    """Validador Django que aplica as mesmas regras de validate_password_strength.
+
+    Usado em AUTH_PASSWORD_VALIDATORS para que o reset de senha e outras
+    operacoes que usam validadores nativos do Django exijam a mesma
+    complexidade que o registro de usuario exige.
+    """
+
+    def validate(self, password, user=None):
+        try:
+            validate_password_strength(password)
+        except ValidationError as e:
+            from django.core.exceptions import ValidationError as DjangoValidationError
+            raise DjangoValidationError(str(e))
+
+    def get_help_text(self):
+        return (
+            "Sua senha deve conter pelo menos 8 caracteres, "
+            "uma letra maiuscula, uma letra minuscula, "
+            "um numero e um caractere especial."
+        )

@@ -10,8 +10,7 @@ as configuracoes do projeto.
 """
 
 from django.core.mail import send_mail
-from django.conf import settings 
-from Rebuild import settings
+from django.conf import settings
 
 
 def enviar_email_generico(assunto, mensagem, destinatarios=None):
@@ -52,7 +51,7 @@ def init_admin_email():
     from utils.admin_url import _current_secret
 
     mensagem = (
-        f"O servidor foi iniciado as {settings.TIME_NOW} \n\n"
+        f"O servidor foi iniciado as {settings.TIME_NOW()} \n\n"
         f"modo Debug: {settings.DEBUG}.\n\n"
         f"Link to index: {settings.BASE_URL}\n\n"
         f"Link protegido para admin: {settings.BASE_URL}/{_current_secret}/\n\n"

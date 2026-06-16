@@ -61,7 +61,6 @@ from .validators import (
     validate_password_strength,
     check_password_strength,
     validate_positive_value,
-    validate_reasonable_financial_value,
     validate_expense_income_name
 )
 # --- IMPORTS DE SEGURANCA (SEC-001, SEC-002) ---
@@ -1233,7 +1232,7 @@ def api_delete_expense(request, expense_id):
         return JsonResponse({"detail": "Despesa nao encontrada"}, status=404)
 
     expense.delete()
-    return JsonResponse({"message": "Despesa deletada com sucesso"})
+    return HttpResponse(status=204)
 
 
 @api_csrf_or_token_auth
@@ -1363,7 +1362,7 @@ def api_delete_income(request, income_id):
         return JsonResponse({"detail": "Receita nao encontrada"}, status=404)
 
     income.delete()
-    return JsonResponse({"message": "Receita deletada com sucesso"})
+    return HttpResponse(status=204)
 
 
 @api_csrf_or_token_auth
@@ -1784,23 +1783,8 @@ class CustomPasswordResetView(PasswordResetView):
 
     template_name = 'EmailReset.html'
 
-    def form_valid(self, form):
-        """Valida se o email existe e o usuario esta ativo antes de enviar.
-
-        Args:
-            form: PasswordResetForm com campo 'email'.
-
-        Returns:
-            HttpResponse: Redirecionamento ou formulario com erro.
-        """
-        email = form.cleaned_data.get("email")
-        if not User.objects.filter(email=email, is_active=True).exists():
-            form.add_error("email", "email inválido,tente novamente.")
-            return self.form_invalid(form)
-        return super().form_valid(form)
-    
 @login_required(login_url="/login/")
-@api_csrf_or_token_auth
+@ensure_csrf_cookie
 def meu_perfil(request):
     """View para exibir o perfil do usuario.
 
@@ -1816,7 +1800,13 @@ def meu_perfil(request):
         form = EditNameForm(request.POST, instance=request.user)
         if form.is_valid():
             form.save()
-    return render(request, "meu_perfil.html", {"user": request.user})
+            messages.success(request, "Nome atualizado com sucesso!")
+            return redirect("meu_perfil")
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{error}")
+    return render(request, "meu_perfil.html")
 
 
 @login_required(login_url="/login/")
@@ -1832,18 +1822,38 @@ def save_pfp(request):
             messages.error(request, "Arquivo muito grande. Máximo 2MB.")
             return redirect("meu_perfil")
 
-        Image.MAX_IMAGE_PIXELS = 50_000_000
-        img = Image.open(file).convert("RGB")
-        img = img.resize((200, 200), Image.LANCZOS)
-        output = io.BytesIO()
-        img.save(output, format="WEBP", quality=80)
+        allowed_types = ["image/jpeg", "image/png", "image/webp"]
+        if file.content_type not in allowed_types:
+            messages.error(request, "Formato de arquivo inválido. Apenas JPEG, PNG e WEBP.")
+            return redirect("meu_perfil")
 
-        request.user.pfp = output.getvalue()
-        request.user.save()
+        header = file.read(12)
+        file.seek(0)
+        is_png = header[:4] == b"\x89\x50\x4e\x47"
+        is_jpeg = header[:2] == b"\xff\xd8"
+        is_webp = header[:4] == b"RIFF" and header[8:12] == b"WEBP"
+        if not (is_png or is_jpeg or is_webp):
+            messages.error(request, "Formato de arquivo inválido. Apenas JPEG, PNG e WEBP.")
+            return redirect("meu_perfil")
+
+        try:
+            with Image.open(file) as img:
+                img = img.convert("RGB")
+                img = img.resize((200, 200), Image.LANCZOS)
+                output = io.BytesIO()
+                img.save(output, format="WEBP", quality=80)
+                request.user.pfp = output.getvalue()
+                request.user.save()
+        except Exception:
+            messages.error(request, "Erro ao processar a imagem. Arquivo pode estar corrompido.")
+            return redirect("meu_perfil")
 
     return redirect("meu_perfil")
 
+@login_required(login_url="/login/")
 def serve_pfp(request, user_id):
+    if request.user.id != user_id:
+        return HttpResponseNotFound()
     try:
         user = User.objects.get(pk=user_id)
         if user.pfp:
@@ -1853,12 +1863,19 @@ def serve_pfp(request, user_id):
         return HttpResponseNotFound()
 
 @api_csrf_or_token_auth
+@api_rate_limit(action="delete_account")
 def api_delete_account(request):
     if request.method != "POST":
         return JsonResponse({"detail": "Método não permitido"}, status=405)
 
+    data = parse_json_body_safe(request)
+    password = data.get("password", "") if data else ""
+    if not request.user.check_password(password):
+        return JsonResponse({"detail": "Senha incorreta. A exclusão requer confirmação da senha."}, status=403)
+
+    auth_logout(request)
     request.user.delete()
-    return JsonResponse({"detail": "Conta deletada com sucesso"}, status=200)
+    return JsonResponse({"detail": "Conta deletada com sucesso"}, status=204)
 
 
 admin_site = AdminSite(name='honeypoted_admin')

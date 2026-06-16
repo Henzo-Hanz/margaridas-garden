@@ -38,7 +38,7 @@ function renderCredentials(creds) {
           <button class="btn-small btn-show-pwd" data-id="${c.id}">Ver</button>
           <button class="btn-small btn-copy-pwd" data-id="${c.id}">Copiar</button>
         </div>
-        <div> ${c.notes ?`<span class="username">` : '<span class="username">Notas adicionais: <br/> Sem notas'} </span></div>
+        <div> ${c.notes ? `<span class="username">${escapeHtml(c.notes)}</span>` : '<span class="username">Notas adicionais: <br/> Sem notas</span>'} </div>
       </div>
       <div class="credential-actions">
         <button class="btn-small btn-edit" data-id="${c.id}">Editar</button>

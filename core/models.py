@@ -90,6 +90,7 @@ class Expense(models.Model):
 
     class Meta:
         ordering = ["-date"]
+        unique_together = [["parent", "installment_number"]]
 
     def __str__(self):
         return f"{self.name} - R${self.value}"
@@ -128,6 +129,7 @@ class Income(models.Model):
 
     class Meta:
         ordering = ["-date"]
+        unique_together = [["parent", "installment_number"]]
 
     def __str__(self):
         return f"{self.name} - R${self.value}"

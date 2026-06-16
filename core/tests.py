@@ -202,7 +202,7 @@ class UserFormTest(TestCase):
         form_data = {
             "username": "newuser",
             "email": "new@example.com",
-            "password": "securepass123"
+            "password": "SecurePass123!"
         }
         form = UserForm(data=form_data)
         self.assertTrue(form.is_valid())
@@ -237,7 +237,7 @@ class UserFormTest(TestCase):
         form_data = {
             "username": "newuser",
             "email": "not_an_email",
-            "password": "securepass123"
+            "password": "SecurePass123!"
         }
         form = UserForm(data=form_data)
         self.assertFalse(form.is_valid())
@@ -293,7 +293,7 @@ class AuthenticationSecurityTest(TestCase):
         response = self.client.post(reverse("cadastro"), {
             "username": "newuser",
             "email": "newuser@example.com",
-            "password": "securepass123",
+            "password": "SecurePass123!",
             "botfield": ""
         })
         self.assertEqual(response.status_code, 302)  # Redirect após sucesso
@@ -305,7 +305,7 @@ class AuthenticationSecurityTest(TestCase):
         response = self.client.post(reverse("cadastro"), {
             "username": "attacker",
             "email": malicious_email,
-            "password": "securepass123",
+            "password": "SecurePass123!",
             "botfield": ""
         })
         # Form deve rejeitar email mal formatado
@@ -1181,7 +1181,7 @@ class InstallmentPromotionTest(TestCase):
         response = self.client.delete(
             f"/api/treasury/expenses/{promoted.id}", **self._auth_headers()
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 204)
 
         # Mae segue viva
         self.assertTrue(Expense.objects.filter(pk=mother.pk).exists())

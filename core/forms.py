@@ -17,7 +17,7 @@ LoginForm:
 
 from django import forms
 from .models import User
-import dns.resolver
+from .validators import validate_password_strength
 
 
 class UserForm(forms.ModelForm):
@@ -26,16 +26,9 @@ class UserForm(forms.ModelForm):
     Realiza as seguintes validacoes:
         - Unicidade do email (via clean_email)
         - Comprimento minimo de senha: 8 caracteres (via clean_password)
-        - (Opcional) Consulta DNS MX para validar dominio do email
-          (via is_valid_email - atualmente nao chamada no fluxo)
 
     Attributes:
         password: Campo de senha com widget PasswordInput (oculta digitacao).
-
-    Note:
-        O metodo is_valid_email() esta definido mas nao e chamado
-        automaticamente no fluxo de validacao. Para ativa-lo, adicione
-        uma chamada explicita em clean().
     """
 
     password = forms.CharField(widget=forms.PasswordInput)
@@ -44,55 +37,35 @@ class UserForm(forms.ModelForm):
         model = User
         fields = ["username", "email", "password"]
 
-    def is_valid_email(self):
-        """Valida o dominio do email via consulta DNS MX.
-
-        Realiza uma resolucao de registro MX para o dominio do email.
-        Falha se o dominio nao possui servidores de email configurados.
-
-        Returns:
-            bool: True se o dominio possui registros MX.
-
-        Raises:
-            ValidationError: Se o dominio nao existe (NXDOMAIN) ou
-                            se ocorrer erro na consulta DNS.
-        """
-        try:
-            dns.resolver.resolve(self.cleaned_data.get("email").split("@")[1], 'MX')
-            return True
-        except dns.resolver.NXDOMAIN:
-            raise forms.ValidationError("O domínio do email inválido.")
-        except Exception:
-            raise forms.ValidationError("Erro ao verificar o domínio do email,tente novamente.")
-        
-        
-
     def clean_email(self):
         """Verifica se o email ja esta cadastrado no banco.
 
         Returns:
-            str: Email validado.
+            str: Email validado (normalizado para minusculas).
 
         Raises:
             ValidationError: Se o email ja existe no banco.
         """
         email = self.cleaned_data.get("email")
+        if email:
+            email = email.lower().strip()
         if User.objects.filter(email=email).exists():
             raise forms.ValidationError("Este email já está cadastrado.")
         return email
 
     def clean_password(self):
-        """Valida o comprimento minimo da senha (8 caracteres).
+        """Valida o comprimento minimo e a forca da senha.
 
         Returns:
             str: Senha validada.
 
         Raises:
-            ValidationError: Se a senha tiver menos de 8 caracteres.
+            ValidationError: Se a senha nao atender aos criterios.
         """
         password = self.cleaned_data.get("password")
         if len(password) < 8:
             raise forms.ValidationError("Senha deve ter pelo menos 8 caracteres")
+        validate_password_strength(password)
         return password
 
     def save(self, commit=True):

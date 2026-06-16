@@ -153,7 +153,7 @@ urlpatterns = [
     path(
         'password_reset/done/',
         auth_views.PasswordResetDoneView.as_view(
-            template_name='password_sucess_reset.html'
+            template_name='password_success_reset.html'
         ),
         name='password_reset_done',
     ),

@@ -35,11 +35,6 @@ logger = logging.getLogger(__name__)
 # Mitiga DoS via JSON muito grande (CWE-400)
 MAX_JSON_BODY_SIZE = 1024 * 1024
 
-# Tamanho maximo do payload base64 (~2.67 MB)
-# Base64~: 4 chars para cada 3 bytes de dados originais.
-# Para uma imagem de 2MB, o base64 sera ~2.67MB
-MAX_BASE64_PAYLOAD_SIZE = 2_786_535
-
 # Profundidade maxima permitida para JSON aninhado
 # Previne stack overflow em parsers recursivos (CWE-674)
 MAX_JSON_DEPTH = 10
@@ -121,8 +116,13 @@ def parse_json_body_safe(request) -> dict | None:
                 return None
         except (ValueError, TypeError):
             return None
+    # Verificar tamanho real do body (defesa em profundidade — Django ja carregou,
+    # mas esta checa antes do parse para evitar processar payloads acima do limite)
+    body = request.body
+    if len(body) > MAX_JSON_BODY_SIZE:
+        return None
     try:
-        data = json.loads(request.body)
+        data = json.loads(body)
         # Remover null bytes para prevenir ValueError no banco
         data = _strip_null_bytes(data)
         # Verificar profundidade maxima
@@ -177,27 +177,26 @@ def api_rate_limit(action: str = "api"):
             limit = getattr(settings, "API_RATE_LIMIT", 100)
             timeout = getattr(settings, "API_RATE_TIMEOUT", 60)
 
-            # Verifica e incrementa o contador atomico
-            counter = cache.get(cache_key, 0)
-            if not isinstance(counter, int):
-                counter = 0
-
-            # Se excedeu o limite, bloqueia
-            if counter >= limit:
-                return JsonResponse(
-                    {"detail": "Limite de requisicoes excedido. Aguarde 1 minuto."},
-                    status=429  # HTTP 429 Too Many Requests
-                )
-
-            # Incrementa o contador
+            # Verifica e incrementa o contador atomicamente (evita TOCTOU)
             try:
-                cache.set(cache_key, counter + 1, timeout)
+                counter = cache.incr(cache_key, delta=1)
+            except ValueError:
+                cache.add(cache_key, 1, timeout)
+                counter = 1
             except Exception as e:
                 logger.error("Cache falhou no API rate limiter (rate limiting desativado): %s", e)
                 notify_error(
                     request,
                     f"Cache falhou no API rate limiter (acao={action}): {e}",
                     error_type="cache_api_rate_limiter"
+                )
+                return view_func(request, *args, **kwargs)
+
+            # Se excedeu o limite, bloqueia
+            if counter > limit:
+                return JsonResponse(
+                    {"detail": "Limite de requisicoes excedido. Aguarde 1 minuto."},
+                    status=429  # HTTP 429 Too Many Requests
                 )
 
             return view_func(request, *args, **kwargs)

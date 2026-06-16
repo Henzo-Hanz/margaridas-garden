@@ -121,6 +121,11 @@ Meu Perfil - Margarida's Garden
             </label>
             <input id="delete-confirm-phrase" type="text" autocomplete="off" required>
 
+            <label for="delete-password">
+                Digite sua <strong style="color:var(--flower-pink);">senha</strong> para confirmar
+            </label>
+            <input id="delete-password" type="password" autocomplete="current-password" required>
+
             <p class="error-msg" id="delete-error" style="display:none; margin:0;">Preencha corretamente os campos de confirmação.</p>
             <div class="profile-modal-actions">
                 <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('delete-modal')">Cancelar</button>
@@ -133,19 +138,9 @@ Meu Perfil - Margarida's Garden
 {% endblock %}
 
 {% block scripts %}
+{% load static %}
+<script src="{% static 'js/auth.js' %}"></script>
 <script>
-    function getCsrfToken() {
-        const name = 'csrftoken';
-        const cookies = document.cookie.split(';');
-        for (let cookie of cookies) {
-            cookie = cookie.trim();
-            if (cookie.startsWith(name + '=')) {
-                return cookie.substring(name.length + 1);
-            }
-        }
-        return '';
-    }
-
     function checkSize(input) {
         if (input.files[0].size > 2 * 1024 * 1024) {
         alert("Tamanho máximo de foto de perfil em 2MB.");
@@ -251,12 +246,16 @@ Meu Perfil - Margarida's Garden
             btn.textContent = "Apagando...";
             errorEl.style.display = "none";
 
+            const passwordInput = document.getElementById("delete-password");
+
             try {
                 const res = await fetch("/api/delete_account/", {
                     method: "POST",
                     headers: {
+                        "Content-Type": "application/json",
                         "X-CSRFToken": getCsrfToken(),
                     },
+                    body: JSON.stringify({ password: passwordInput.value }),
                 });
 
                 if (res.ok) {

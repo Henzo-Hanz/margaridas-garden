@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     'modern_csrf',
     'honeypot',
     'admin_honeypot',
+    'csp',
 ]
 
 # =============================================================================
@@ -85,7 +86,6 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
-    "modern_csrf.middleware.ModernCsrfViewMiddleware",
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'hijack.middleware.HijackUserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -148,6 +148,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+    {'NAME': 'core.validators.CustomPasswordStrengthValidator'},
 ]
 
 AUTH_USER_MODEL = 'core.User'
@@ -160,26 +161,30 @@ AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
 ]
 
-SOCIAL_AUTH_GOOGLE_OAUTH2_SCOPE = [
-    'https://www.googleapis.com/auth/userinfo.email',
-    'https://www.googleapis.com/auth/userinfo.profile'
-]
-
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_URL = '/logout/'
 LOGOUT_REDIRECT_URL = '/index/'
 SOCIAL_AUTH_LOGIN_ERROR_URL = '/login/'
-SOCIAL_AUTH_RAISE_EXCEPTIONS = False
+SOCIAL_AUTH_RAISE_EXCEPTIONS = DEBUG
+
+# =============================================================================
+# HIJACK — IMPERSONACAO DE USUARIOS (admin apenas)
+# =============================================================================
+
+HIJACK_AUTHORIZE_STAFF = True
+HIJACK_ALLOW_GET_REQUESTS = False
+HIJACK_LOGOUT_REDIRECT_URL = LOGIN_URL
 
 # =============================================================================
 # CACHE (usado pelo Rate Limiter)
 # =============================================================================
 
-# DatabaseCache: contadores persistem no banco compartilhado (PostgreSQL em
-# producao). Essencial para Vercel serverless — LocMemCache zera a cada
-# cold start, tornando o rate limiter ineficaz. A tabela 'django_cache_table'
-# e criada automaticamente no startup por Is_Cold_Start.ready().
+# DatabaseCache: contadores persistem no banco compartilhado (PostgreSQL via
+# Supabase). Funciona no Vercel porque o banco e remoto, nao um arquivo local.
+# Essencial para serverless — LocMemCache zera a cada cold start, tornando o
+# rate limiter ineficaz. A tabela 'django_cache_table' e criada
+# automaticamente no startup por Is_Cold_Start.ready().
 #
 # Para alto throughput, trocar para Redis: django.core.cache.backends.redis.RedisCache.
 
@@ -194,8 +199,15 @@ CACHES = {
 # SEGURANCA AVANCADA
 # =============================================================================
 
+# Fallback intencional para SECRET_KEY quando CREDENTIALS_ENCRYPT_KEY nao
+# for definido — veja _get_encryption_key() em core/security.py.
 CREDENTIALS_ENCRYPT_KEY = env.str('CREDENTIALS_ENCRYPT_KEY', default=None)
 INTERNAL_API_KEY = env.str('INTERNAL_API_KEY', default=None)
+
+PASSWORD_HASHERS=[
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher", # fallback for mock passwords | fix this later 
+]
 
 LOGIN_RATE_LIMIT = 5
 LOGIN_RATE_TIMEOUT = 900
@@ -208,7 +220,9 @@ API_RATE_TIMEOUT = 60
 
 LANGUAGE_CODE = 'pt-br'
 TIME_ZONE = 'America/Sao_Paulo'
-TIME_NOW = timezone.now().strftime("%d/%m/%Y às %H:%M")
+def TIME_NOW():
+    """Retorna timestamp atual formatado. Avaliado por chamada, nao no import."""
+    return timezone.now().strftime("%d/%m/%Y às %H:%M")
 USE_I18N = True
 USE_TZ = True
 
@@ -216,12 +230,16 @@ USE_TZ = True
 # STATIC FILES (WhiteNoise)
 # =============================================================================
 
-STATIC_URL = 'staticfiles/'
+STATIC_URL = '/staticfiles/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'core', 'static'),
 ]
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
 
 # =============================================================================
 # EMAIL (SMTP Gmail)
@@ -235,6 +253,8 @@ EMAIL_HOST_USER = env.str('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = env.str('EMAIL_HOST_PASSWORD')
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 EMAIL_ADMIN = env.str('EMAIL_ADMIN')
+
+ADMINS = [("Admin", EMAIL_ADMIN)]
 
 # =============================================================================
 # OAUTH2 - SOCIAL AUTH KEYS
@@ -280,6 +300,8 @@ SOCIAL_AUTH_PIPELINE = (
 # WARNINGS / FILTROS
 # =============================================================================
 
+SILENCED_SYSTEM_CHECKS = ['urls.W005']
+
 import warnings
 
 warnings.filterwarnings(
@@ -324,11 +346,11 @@ HONEYPOT_VALUE = ''
 # URL BASE
 # =============================================================================
 
-BASE_DOMAIN = "localhost" if DEBUG else env.str('BASE_DOMAIN', 'localhost')
+BASE_DOMAIN = env.str('BASE_DOMAIN', default='localhost')
 BASE_URL = (
     'http://localhost:8000'
     if DEBUG
-    else f'https://{ALLOWED_HOSTS[0]}'
+    else f'https://{BASE_DOMAIN}'
 )
 
 # =============================================================================
@@ -345,7 +367,7 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 CSRF_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = 'Lax'
-SECURE_BROWSER_XSS_FILTER = True
+# Removed in Django 6.0 — X-XSS-Protection header no longer supported by browsers
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'same-origin'
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'

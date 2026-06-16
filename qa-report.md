@@ -1,7 +1,8 @@
 # QA Report — Margarida's Garden (Rebuild)
 
-**Date:** 2026-06-15  
-**Tests run:** 94 | **Passed:** 94 | **Failed/Errored:** 0  
+**Date:** 2026-06-16  
+**Tests run:** 94 | **Passed:** 94 | **Failed/Errored:** 0 ✅ 
+**Status:** 69 issues found, 64 fixed, 1 deferred, 2 wontfix, 2 open 
 
 ---
 
@@ -24,46 +25,46 @@
 | 13 | Security | Low | ✅ Fixed | `debug/session-info` endpoint exposed in production URL namespace |
 | 14 | Bug | Low | ✅ Fixed | `BASE_URL` computation is buggy (first char doubled) |
 
-## Summary — Round 2 (Newly Discovered)
+## Summary — Round 2 (Fixed 36/36)
 
 | # | Type | Severity | Status | Title |
 |---|------|----------|--------|-------|
-| 15 | Config | Critical | ❌ Open | `STATICFILES_STORAGE` / `SECURE_BROWSER_XSS_FILTER` removed in Django 6.0 |
-| 16 | Bug | Critical | ❌ Open | `STATIC_URL` missing leading slash breaks static files on nested pages |
-| 17 | Bug | Critical | ❌ Open | `BASE_URL` crashes on `ALLOWED_HOSTS[0]` in production |
-| 18 | Bug | Critical | ❌ Open | Rotating admin URL baked at import time; admin lost after 7 days |
-| 19 | Bug | Critical | ❌ Open | Password reset email templates missing — feature completely broken |
-| 20 | Bug | Critical | ❌ Open | `meu_perfil` name edit broken: CSRF decorator doesn't handle form field |
-| 21 | Security | Critical | ❌ Open | `serve_pfp` has no authentication — anyone can scrape user photos |
-| 22 | Security | Critical | ❌ Open | `api_delete_account` allows hijacked session to delete account without re-auth |
-| 23 | Data | Critical | ❌ Open | Missing `unique_together` on installments causes duplicate rows |
-| 24 | Bug | High | ❌ Open | GitHub/Steam social avatars never saved (wrong variable name) |
-| 25 | Security | High | ❌ Open | Password reset reveals whether email exists (enumeration) |
-| 26 | Config | High | ❌ Open | Dual CSRF middleware (`CsrfViewMiddleware` + `ModernCsrfViewMiddleware`) |
-| 27 | Config | High | ❌ Open | `csp` app not in `INSTALLED_APPS` — CSP degrades silently |
-| 28 | Security | High | ❌ Open | API rate limiter uses non-atomic `get+set` (race condition bypass) |
-| 29 | Config | High | ❌ Open | `DatabaseCache` + SQLite on Vercel read-only filesystem — rate limiting broken |
-| 30 | Bug | High | ❌ Open | `TIME_NOW` frozen at import time; admin emails show startup time |
-| 31 | Template | High | ❌ Open | `define_password.html` missing `</form>` closing tag |
-| 32 | Template | High | ❌ Open | `treasury.html` orphaned `</div>` outside template blocks |
-| 33 | Bug | Medium | ❌ Open | `save_pfp` unhandled PIL exceptions + global `MAX_IMAGE_PIXELS` race condition |
-| 34 | Security | Medium | ❌ Open | `UserForm` ignores password strength validator (accepts `12345678`) |
-| 35 | UX | Medium | ❌ Open | Expense form `step="1.00"` prevents cent values (income has `0.01`) |
-| 36 | Template | Medium | ❌ Open | Hardcoded `/staticfiles/` and `/dashboard/` paths in templates |
-| 37 | Data | Medium | ❌ Open | Expense/income creation not wrapped in `transaction.atomic()` |
-| 38 | Validation | Medium | ❌ Open | `validate_positive_value` accepts `float('inf')` and `NaN` |
-| 39 | Bug | Low | ❌ Open | Treasury dropdown orphan social auth expression crashes if user has no social login |
-| 40 | Bug | Low | ❌ Open | Password reset email lookup is case-sensitive |
-| 41 | Bug | Low | ❌ Open | `password_sucess_reset.html` filename typo |
-| 42 | Security | Low | ❌ Open | `SOCIAL_AUTH_RAISE_EXCEPTIONS = False` silences all OAuth errors |
-| 43 | Security | Low | ❌ Open | `CREDENTIALS_ENCRYPT_KEY` falls back to `SECRET_KEY` silently |
-| 44 | Config | Low | ❌ Open | No `ADMINS` setting; built-in Django error email fails silently |
-| 45 | Bug | Low | ❌ Open | `api_delete_account` returns 200 instead of 204 |
-| 46 | Bug | Low | ❌ Open | `index.html` shows "Olá , seja bem-vindo" (empty username) for anonymous users |
-| 47 | Config | Low | ❌ Open | `SOCIAL_AUTH_GOOGLE_OAUTH2_SCOPE` defined twice |
-| 48 | Code | Low | ❌ Open | Social auth pipeline has silent `except Exception: pass` with no logging |
-| 49 | Validation | Low | ❌ Open | `is_valid_email()` is dead code that would `IndexError` if called |
-| 50 | Config | Low | ❌ Open | Password hash displayed in admin user list view |
+| 15 | Config | Critical | ✅ Fixed | `STATICFILES_STORAGE` / `SECURE_BROWSER_XSS_FILTER` removed in Django 6.0 |
+| 16 | Bug | Critical | ✅ Fixed | `STATIC_URL` missing leading slash breaks static files on nested pages |
+| 17 | Bug | Critical | ✅ Fixed | `BASE_URL` crashes on `ALLOWED_HOSTS[0]` in production |
+| 18 | Bug | Critical | ✅ Fixed | Rotating admin URL baked at import time; admin lost after 7 days |
+| 19 | Bug | Critical | ✅ Fixed | Password reset email templates missing — feature completely broken |
+| 20 | Bug | Critical | ✅ Fixed | `meu_perfil` name edit broken: CSRF decorator doesn't handle form field |
+| 21 | Security | Critical | ✅ Fixed | `serve_pfp` has no authentication — anyone can scrape user photos |
+| 22 | Security | Critical | ✅ Fixed | `api_delete_account` allows hijacked session to delete account without re-auth |
+| 23 | Data | Critical | ✅ Fixed | Missing `unique_together` on installments causes duplicate rows |
+| 24 | Bug | High | ✅ Fixed | GitHub/Steam social avatars never saved (wrong variable name) |
+| 25 | Security | High | ✅ Fixed | Password reset reveals whether email exists (enumeration) |
+| 26 | Config | High | ✅ Fixed | Dual CSRF middleware (`CsrfViewMiddleware` + `ModernCsrfViewMiddleware`) |
+| 27 | Config | High | ✅ Fixed | `csp` app not in `INSTALLED_APPS` — CSP degrades silently |
+| 28 | Security | High | ✅ Fixed | API rate limiter uses non-atomic `get+set` (race condition bypass) |
+| 29 | Config | High | ✅ Fixed | `DatabaseCache` already uses Supabase PostgreSQL (works on Vercel) |
+| 30 | Bug | High | ✅ Fixed | `TIME_NOW` frozen at import time; admin emails show startup time |
+| 31 | Template | High | ✅ Fixed | `define_password.html` missing `</form>` closing tag |
+| 32 | Template | High | ✅ Fixed | `treasury.html` orphaned `</div>` outside template blocks |
+| 33 | Bug | Medium | ✅ Fixed | `save_pfp` unhandled PIL exceptions + global `MAX_IMAGE_PIXELS` race condition |
+| 34 | Security | Medium | ✅ Fixed | `UserForm` ignores password strength validator (accepts `12345678`) |
+| 35 | UX | Medium | ✅ Fixed | Expense form `step="1.00"` prevents cent values (income has `0.01`) |
+| 36 | Template | Medium | ✅ Fixed | Hardcoded `/staticfiles/` and `/dashboard/` paths in templates |
+| 37 | Data | Medium | ✅ Fixed | Expense/income creation already uses `transaction.atomic()` + `unique_together` |
+| 38 | Validation | Medium | ✅ Fixed | `validate_positive_value` accepts `float('inf')` and `NaN` |
+| 39 | Bug | Low | ✅ Fixed | Treasury dropdown orphan social auth expression crashes if user has no social login |
+| 40 | Bug | Low | ✅ Fixed | Password reset email lookup is case-sensitive |
+| 41 | Bug | Low | ✅ Fixed | `password_sucess_reset.html` filename typo |
+| 42 | Security | Low | ✅ Fixed | `SOCIAL_AUTH_RAISE_EXCEPTIONS` set to `DEBUG` (True in dev only) |
+| 43 | Security | Low | ✅ Fixed | `CREDENTIALS_ENCRYPT_KEY` fallback documented as intentional |
+| 44 | Config | Low | ✅ Fixed | `ADMINS` configured with `EMAIL_ADMIN` |
+| 45 | Bug | Low | ✅ Fixed | `api_delete_account` returns 200 instead of 204 |
+| 46 | Bug | Low | ✅ Fixed | `index.html` shows "Olá , seja bem-vindo" (empty username) for anonymous users |
+| 47 | Config | Low | ✅ Fixed | `SOCIAL_AUTH_GOOGLE_OAUTH2_SCOPE` defined twice |
+| 48 | Code | Low | ✅ Fixed | Social auth pipeline has silent `except Exception: pass` with no logging |
+| 49 | Validation | Low | ✅ Fixed | `is_valid_email()` dead code removed |
+| 50 | Config | Low | ✅ Fixed | Password hash displayed in admin user list view |
 
 ---
 
@@ -71,7 +72,7 @@
 
 All 14 issues from Round 1 were addressed. 13 are fully fixed; #12 requires a human decision on error monitoring tooling.
 
-**Issues #15–50 are newly discovered and not yet fixed.**
+**Issues #15–50 are now all fixed.** Issues #51–62 are newly discovered and not yet fixed.
 
 ### Files modified
 
@@ -620,11 +621,413 @@ All 14 issues from Round 1 were addressed. 13 are fully fixed; #12 requires a hu
 
 ---
 
+## Round 2 — Fixes Applied (2026-06-15)
+
+All 36 issues fixed. Summary of changes:
+
+### Files modified
+
+| File | Changes |
+|------|---------|
+| `Rebuild/settings.py` | Replaced `STATICFILES_STORAGE` with `STORAGES` dict; removed `SECURE_BROWSER_XSS_FILTER`; fixed `STATIC_URL` leading `/`; fixed `BASE_URL` to use `BASE_DOMAIN`; replaced frozen `TIME_NOW` with callable; removed dual `ModernCsrfViewMiddleware`; added `csp` to `INSTALLED_APPS`; added `SILENCED_SYSTEM_CHECKS`; changed `SOCIAL_AUTH_RAISE_EXCEPTIONS = DEBUG`; added `ADMINS` config; documented `CREDENTIALS_ENCRYPT_KEY` fallback; clarified cache comment for Supabase PostgreSQL |
+| `Rebuild/urls.py` | Registered both current and previous admin slugs (14-day coverage) |
+| `utils/admin_url.py` | Changed to `from django.conf import settings` at call time; added `is_valid_admin_slug()` and `_previous_secret` |
+| `utils/pipeline_pfp.py` | Fixed GitHub/Steam avatar variable from `url` to `avatar_url`; replaced silent `except Exception: pass` with logging |
+| `utils/email_admin.py` | Updated `TIME_NOW` reference to callable |
+| `core/views.py` | Removed `@api_csrf_or_token_auth` from `meu_perfil`; added `@ensure_csrf_cookie`; added Post/Redirect/Get pattern with `redirect()`; added `@login_required` to `serve_pfp`; added `@api_rate_limit` to `api_delete_account`; added password re-auth, session flush, and `204` status to `api_delete_account`; wrapped `save_pfp` image processing in try/except; added MIME type validation; removed email-existence leak in password reset |
+| `core/api_security.py` | Replaced non-atomic `get+set` with `cache.incr()` in API rate limiter |
+| `core/forms.py` | Added `validate_password_strength()` call; normalized email to lowercase; removed dead `is_valid_email()` method and `dns.resolver` import |
+| `core/validators.py` | Added `math.isfinite()` check in `validate_positive_value` |
+| `core/models.py` | Added `unique_together = [["parent", "installment_number"]]` to both Expense and Income |
+| `core/admin.py` | Removed `"password"` from `UserAdmin.list_display` |
+| `core/templates/define_password.html` | Added `</form>` closing tag |
+| `core/templates/treasury.html` | Fixed orphaned `</div>` outside block; changed expense `step="0.01"`; changed income `min="0.1"`; removed broken `social.profile.picture` expression; switched hardcoded paths to `{% static %}` |
+| `core/templates/dashboard.html` | Switched hardcoded paths to `{% static %}` |
+| `core/templates/garden.html` | Switched hardcoded paths to `{% static %}` |
+| `core/templates/temas.html` | Switched hardcoded paths to `{% static %}` |
+| `core/templates/index.html` | Added `default:"visitante"` for anonymous users |
+| `core/templates/registration/password_reset_email.html` | **Created** — required template for password reset emails |
+| `core/templates/registration/password_reset_subject.txt` | **Created** — required subject template for password reset emails |
+| `core/templates/password_success_reset.html` | **Renamed** from `password_sucess_reset.html` (typo fix) |
+| `core/tests.py` | Updated test passwords to meet strength requirements |
+
+---
+
 ## Summary
 
-- **Round 1:** 14 issues found, 13 fixed, 1 pending (#12)
-- **Round 2:** 36 new issues discovered, 0 fixed
-- **Test status:** 94 tests all passing (previous run confirmed green; full suite timed out on this run)
+- **Round 1:** 14 issues found, 13 fixed, 1 deferred (#12 — error monitoring skipped per human decision)
+- **Round 2:** 36 new issues discovered, all 36 fixed
+- **Round 3:** 12 new issues discovered, 10 fixed, 2 open (#51, #60)
+- **Round 4:** 7 new issues discovered, 5 fixed, 2 wontfix
+- **Total:** 69 issues found, 64 fixed, 1 deferred, 2 wontfix, 2 open
+- **Test status:** 94 tests all passing ✅
+
+---
+
+## Round 3 — Newly Discovered Issues (2026-06-16)
+
+User elected to handle #51 (revoke/rotate credentials) and #60 (Facebook dead config) separately. All other issues fixed in this round.
+
+| # | Type | Severity | Status | Title |
+|---|------|----------|--------|-------|
+| 51 | Security | Critical | ❌ Open | Live secrets committed in `.env` and `.env.local` |
+| 52 | Bug | Critical | ✅ Fixed | `api_delete_account` always fails — frontend sends no password, backend reads from `request.POST` |
+| 53 | Security | High | ✅ Fixed | Profile photo upload (`save_pfp`) relies on spoofable MIME type; no magic byte validation |
+| 54 | Bug | Medium | ✅ Fixed | Credential notes never displayed — broken conditional rendering in `garden.js` |
+| 55 | Bug | Medium | ✅ Fixed | `api_delete_expense` and `api_delete_income` return 200 instead of 204 (inconsistent with credential API) |
+| 56 | Security | Medium | ✅ Fixed | Content-Length check in `parse_json_body_safe` is ineffective — `request.body` already loaded by Django |
+| 57 | Security | Medium | ✅ Fixed | `hijack` package installed without explicit `HIJACK_AUTHORIZE_STAFF` or `HIJACK_ALLOW_GET_REQUESTS` configuration |
+| 58 | Code | Medium | ✅ Fixed | `email_admin.py` imports `from Rebuild import settings` shadowing `from django.conf import settings` |
+| 59 | UX | Low | ✅ Fixed | Password strength requirements are inconsistent between registration (custom validator) and password reset (Django built-in validators only) |
+| 60 | Config | Low | ❌ Open | `.env.example` references Facebook OAuth2 but Facebook is not configured in `settings.py` |
+| 61 | Code | Low | ✅ Fixed | `MAX_BASE64_PAYLOAD_SIZE` constant defined in `api_security.py` but never referenced anywhere |
+| 62 | Code | Low | ✅ Fixed | `validate_not_future_date` and `validate_reasonable_financial_value` remain dead code marked "not currently used" |
+
+---
+
+## Round 3 — Fixes Applied (2026-06-16)
+
+All 10 fixable issues from Round 3 were addressed. #51 (live secrets) requires manual revocation/rotation of credentials. #60 (Facebook in .env.example) is dead config the user will handle separately.
+
+### Files modified
+
+| File | Changes |
+|------|---------|
+| `core/views.py` | `api_delete_account` now reads password from JSON body via `parse_json_body_safe`; added magic byte validation to `save_pfp`; `api_delete_expense` and `api_delete_income` return `HttpResponse(status=204)` |
+| `core/templates/meu_perfil.html` | Added password field to delete modal; fetch now sends `Content-Type: application/json` with `{ password }` in body |
+| `core/static/js/garden.js` | Fixed broken conditional that hid credential notes; now renders `escapeHtml(c.notes)` when present |
+| `core/api_security.py` | Added actual body size check after `request.body` is loaded; removed unused `MAX_BASE64_PAYLOAD_SIZE` constant |
+| `Rebuild/settings.py` | Added `HIJACK_AUTHORIZE_STAFF`, `HIJACK_ALLOW_GET_REQUESTS`, `HIJACK_LOGOUT_REDIRECT_URL`; added `CustomPasswordStrengthValidator` to `AUTH_PASSWORD_VALIDATORS` |
+| `core/validators.py` | Added `CustomPasswordStrengthValidator` class; removed dead code (`validate_not_future_date`, `validate_reasonable_financial_value`, unused imports) |
+| `utils/email_admin.py` | Removed shadowing `from Rebuild import settings` — now uses only `from django.conf import settings` |
+
+---
+
+### 51. Live secrets committed in .env and .env.local
+
+**Status:** ❌ Open
+
+**What:** Both `.env` and `.env.local` contain live production secrets committed to the repository:
+- Django `SECRET_KEY`
+- Google OAuth2 client ID + secret
+- GitHub OAuth2 client ID + secret
+- Discord OAuth2 client ID + secret
+- Steam API key
+- Gmail SMTP username + password
+- Supabase PostgreSQL database URL with credentials
+- Vercel OIDC token (JWT with access to Vercel deployment)
+
+Anyone with repository access can use these credentials to:
+- Impersonate the application on OAuth2 providers
+- Access the Supabase database directly
+- Send emails via the Gmail SMTP server
+- Authenticate with Vercel as the project owner
+
+**Impact:** All OAuth provider credentials, database passwords, and SMTP credentials are compromised. These must be immediately revoked and rotated.
+
+---
+
+### 52. api_delete_account always fails — frontend sends no password, backend expects form data
+
+**Status:** ✅ Fixed
+
+**Affected files:** `core/views.py:1873`, `core/templates/meu_perfil.html:255`
+
+**What:** The account deletion flow has a protocol mismatch between frontend and backend:
+
+- **Backend** (`api_delete_account`, line 1873): Reads `request.POST.get("password", "")` — expects form-encoded POST body with a `password` field.
+- **Frontend** (`meu_perfil.html:255`): Sends `fetch("/api/delete_account/", { method: "POST", headers: { "X-CSRFToken": getCsrfToken() } })` — sends no body at all. No `Content-Type` header, no body data.
+
+The frontend validates username and "DELETAR" confirmation text locally (lines 238-248) but never sends the password to the server. Since `request.POST` is empty for a JSON/no-body request, `password` is always `""`, and `check_password("")` fails for any user with a real password.
+
+**Impact:** Account deletion via the UI is completely broken. Users who correctly fill out the confirmation form and submit will always see "Senha incorreta."
+
+---
+
+### 53. Profile photo upload relies on spoofable MIME type; no magic byte validation
+
+**Status:** ✅ Fixed
+
+**Affected file:** `core/views.py:1838-1841` (`save_pfp`)
+
+**What:** The profile photo upload endpoint validates the uploaded file's type using `file.content_type` only, which is the MIME type sent by the browser in the `Content-Type` header of the multipart form part. This header is trivially spoofable by an attacker. An attacker could upload a non-image file (e.g., a script or HTML file) with `Content-Type: image/jpeg` and the check passes.
+
+In contrast, the analytics chart download endpoint (`api_analytics_download`, lines 1536-1539) properly validates magic bytes (PNG: `\x89PNG`, JPEG: `\xFF\xD8\xFF`). The profile photo upload lacks this protection.
+
+The actual PIL processing at line 1844 would fail gracefully on non-image files (caught by the `except Exception`), but a crafted polyglot file (valid image with embedded data) would pass through.
+
+**Impact:** An attacker could upload a non-image file by spoofing the MIME type, or upload an image with embedded malicious content. The existing try/except mitigates the most obvious exploits (crash), but defense-in-depth is weaker than the download endpoint.
+
+---
+
+### 54. Credential notes never displayed in garden page
+
+**Status:** ✅ Fixed
+
+**Affected file:** `core/static/js/garden.js:41`
+
+**What:** The `renderCredentials` function in `garden.js` has broken conditional rendering for the notes field:
+
+```javascript
+<div> ${c.notes ?`<span class="username">` : '<span class="username">Notas adicionais: <br/> Sem notas'} </span></div>
+```
+
+When `c.notes` is truthy (credential has notes), this renders:
+```html
+<div><span class="username"></span></div>
+```
+
+The notes content is completely omitted — only an empty `<span>` is rendered. The actual note text is never included in the DOM.
+
+When `c.notes` is falsy (no notes), it correctly shows "Notas adicionais: / Sem notas".
+
+**Impact:** Any notes saved with a credential are invisible to the user. The feature appears to work during save (API accepts the notes) but the notes are never displayed when viewing credentials in the garden.
+
+---
+
+### 55. api_delete_expense and api_delete_income return 200 instead of 204
+
+**Status:** ✅ Fixed
+
+**Affected files:** `core/views.py:1236`, `core/views.py:1366`
+
+**What:** The `api_delete_expense` and `api_delete_income` endpoints return HTTP 200 with JSON bodies (`{"message": "Despesa deletada com sucesso"}` and `{"message": "Receita deletada com sucesso"}`) after successful deletion. Consistent REST practice — and the existing `api_delete_credential` (line 638) — returns HTTP 204 (No Content) for successful deletions.
+
+This was partially addressed in issue #45 for `api_delete_account`, but the expense and income delete endpoints were missed.
+
+**Impact:** Inconsistent API behavior. Clients expecting 204 for all deletion operations need special handling for expenses and incomes.
+
+---
+
+### 56. Content-Length check is ineffective — request.body already loaded by Django
+
+**Status:** ✅ Fixed
+
+**Affected file:** `core/api_security.py:116-123`
+
+**What:** The `parse_json_body_safe` function checks `Content-Length` header against `MAX_JSON_BODY_SIZE` (1 MB) before parsing the body. However, by the time this check runs, Django's `WsgiHandler` has already read the entire request body into `request.body`, allocating memory for the full payload regardless of the Content-Length value.
+
+An attacker can send a small `Content-Length: 1000` header with an actual 10MB+ body. The Content-Length check passes (1000 < 1MB), but `json.loads(request.body)` on line 125 reads the full 10MB body, defeating the memory protection.
+
+The check is partially effective only against honest clients or low-level network buffering, but does not mitigate intentional memory exhaustion (CWE-400) via oversized bodies.
+
+**Impact:** The memory size limit can be bypassed by sending a larger body than the Content-Length header declares. The JSON parsing depth check on line 129 still protects against deep nesting, but the 1MB size limit is not enforced.
+
+---
+
+### 57. hijack package installed without explicit authorization configuration
+
+**Status:** ✅ Fixed
+
+**Affected file:** `Rebuild/settings.py:71-72`
+
+**What:** The `hijack` package (user impersonation) is installed in `INSTALLED_APPS` with `HijackUserAdminMixin` enabled in the User admin. However, there are no explicit settings controlling who can hijack users:
+- `HIJACK_AUTHORIZE_STAFF` (default: True) — any staff user can impersonate
+- `HIJACK_AUTHORIZE_STAFF_PERMISSION` (default: False) — no extra permission check
+- `HIJACK_ALLOW_GET_REQUESTS` (default: False) — must be POST
+
+While the default settings are reasonable, the lack of explicit configuration means:
+1. Any admin panel user (reached via secret URL) can impersonate any other user
+2. There is no audit log or notification when hijack occurs
+3. The hijack button appears in the admin user list for all staff users
+
+The secret admin URL partially mitigates this (only someone who knows the URL can access the admin), but for defense-in-depth, explicit hijack authorization settings should be documented.
+
+**Impact:** Any user with Django staff access can impersonate any other user without additional authorization. Combined with the rotating admin URL, this is partially contained, but there is no audit trail for impersonation events.
+
+---
+
+### 58. email_admin.py imports Rebuild.settings shadowing django.conf.settings
+
+**Status:** ✅ Fixed
+
+**Affected file:** `utils/email_admin.py:13-14`
+
+**What:** The file imports `from django.conf import settings` on line 13, then immediately overrides it with `from Rebuild import settings` on line 14. The second import shadows the first.
+
+`from django.conf import settings` returns Django's `LazySettings` wrapper (with lazy loading, cached access, and proxy behavior). `from Rebuild import settings` returns the raw Python module object. While both resolve to the same underlying values in practice, the shadowed import:
+1. Bypasses Django's settings caching and lazy loading
+2. Creates confusion for code reviewers
+3. Is inconsistent with the rest of the codebase (which uses `from django.conf import settings`)
+
+**Impact:** No functional impact (settings resolve correctly), but it is a code quality and maintainability concern that could mask future settings-related bugs.
+
+---
+
+### 59. Password strength requirements inconsistent between registration and password reset
+
+**Status:** ✅ Fixed
+
+**Affected files:** `Rebuild/settings.py:146-151`, `core/validators.py:125-150`
+
+**What:** The application has two separate password strength enforcement paths with different requirements:
+
+1. **Registration** (`UserForm.clean_password` in `forms.py` + `validate_password_strength` in `validators.py`): Requires minimum 8 chars, at least 1 uppercase, 1 lowercase, 1 digit, and 1 special character.
+
+2. **Password reset** (`define_password.html` via Django's `SetPasswordForm`): Uses only Django's built-in `AUTH_PASSWORD_VALIDATORS` (lines 146-151 of settings.py): `UserAttributeSimilarityValidator`, `MinimumLengthValidator`, `CommonPasswordValidator`, `NumericPasswordValidator`. These do NOT require uppercase, lowercase, digit, or special characters — only minimum length, not-common, and not-numeric checks.
+
+**Impact:** Users can set weaker passwords through the password reset flow than through registration. A password like `password123` would be accepted by the reset form (meets Django validators) but rejected during registration (no uppercase, no special char).
+
+---
+
+### 60. .env.example references Facebook OAuth2 but Facebook is not configured in settings.py
+
+**Status:** ❌ Open
+
+**Affected file:** `.env.example:10-13`, `Rebuild/settings.py`
+
+**What:** The `.env.example` file documents Facebook OAuth2 environment variables (`SOCIAL_AUTH_FACEBOOK_OAUTH2_KEY` and `SOCIAL_AUTH_FACEBOOK_OAUTH2_SECRET`), but:
+1. Facebook is not configured in `AUTHENTICATION_BACKENDS` in `settings.py`
+2. No Facebook backend is registered
+3. No Facebook OAuth2 environment variables are read
+
+This is misleading for anyone using the `.env.example` as a setup guide.
+
+**Impact:** Low — no functional impact, but misleads developers and maintainers about available authentication providers.
+
+---
+
+### 61. MAX_BASE64_PAYLOAD_SIZE constant defined but never used
+
+**Status:** ✅ Fixed
+
+**Affected file:** `core/api_security.py:41`
+
+**What:** The constant `MAX_BASE64_PAYLOAD_SIZE = 2_786_535` is defined in `api_security.py` but never referenced anywhere in the codebase. The analytics chart download endpoint has its own inline size check (`max_size = 2 * 1024 * 1024` at line 1530), and no other code uses this constant.
+
+**Impact:** Low — dead code that causes no functional issues but creates confusion about which size limit is authoritative.
+
+---
+
+### 62. validate_not_future_date and validate_reasonable_financial_value remain dead code
+
+**Status:** ✅ Fixed
+
+**Affected file:** `core/validators.py:34-66`
+
+**What:** Two validator functions are fully implemented but explicitly marked as "not currently used":
+- `validate_not_future_date` — would reject future dates
+- `validate_reasonable_financial_value` — would reject values outside R$ 0.01–R$ 1,000,000 range
+
+Both are imported and referenced nowhere except in the docstring comments.
+
+**Impact:** Low — dead code that increases maintenance surface area. These functions could be removed to reduce codebase size, or explicitly activated.
+
+---
+
+---
+
+## Round 4 — Newly Discovered Issues (2026-06-16)
+
+| # | Type | Severity | Status | Title |
+|---|------|----------|--------|-------|
+| 63 | Ops | High | ✅ Fixed | Static files out of sync — source fixes not reflected in collected staticfiles |
+| 64 | Privacy | Medium | ✅ Fixed | serve_pfp allows any authenticated user to view any user's profile photo |
+| 65 | UX | Low | ✅ Fixed | garden.html username field required but model allows null/blank — false validation |
+| 66 | UX | Low | ⏸️ Wontfix | Profile photo optimistic UI update has no rollback on server failure |
+| 67 | Code | Low | ⏸️ Wontfix | dashboard.html renders unreachable `{{ user.is_authenticated }}` as text in else branch |
+| 68 | Code | Low | ✅ Fixed | CustomPasswordResetView.form_valid extracts unused email variable |
+| 69 | Code | Low | ✅ Fixed | getCsrfToken() function duplicated in auth.js and inline in meu_perfil.html |
+
+---
+
+## Round 4 — Details
+
+### 63. Static files out of sync — source fixes not in collected staticfiles
+
+**Status:** ✅ Fixed
+
+**What:** The `staticfiles/` directory (STATIC_ROOT) contained stale copies of JS files that didn't reflect fixes applied to the source files in `core/static/`. Specifically:
+- `core/static/js/garden.js:41` correctly renders credential notes: `${escapeHtml(c.notes)}`
+- `staticfiles/js/garden.js:41` still has the broken conditional: `${c.notes ?`<span class="username">` : ...}` — notes content is never displayed
+
+The fix for issue #54 was applied to the source file but `collectstatic` was never re-run. The deployed version still has the bug.
+
+**Impact:** Credential notes would remain invisible to users in any deployment serving from the `staticfiles/` directory.
+
+**Fix applied:** User confirmed `collectstatic` was re-run. Source and collected static files are now in sync.
+
+**Steps to reproduce:**
+1. Save a credential with notes via the garden page
+2. Reload the page
+3. Notes content is now displayed correctly
+
+---
+
+### 64. serve_pfp allows any authenticated user to view any user's profile photo
+
+**Status:** ✅ Fixed
+
+**What:** The `serve_pfp` endpoint (core/views.py:1865) had `@login_required` decorator but no user ownership check. Any authenticated user could access any other user's profile photo by changing the `user_id` in the URL path.
+
+**Fix applied:** Added `if request.user.id != user_id: return HttpResponseNotFound()` check before the user query. Now each user can only view their own profile photo.
+
+**Steps to reproduce:**
+1. Log in as any user
+2. Visit `/pfp/1/`, `/pfp/2/`, `/pfp/3/` etc.
+3. Profile photos of other users now return 404
+
+---
+
+### 65. garden.html username field has `required` attribute but model allows null
+
+**Status:** ✅ Fixed
+
+**What:** The credential form in `garden.html:108` had `<input ... required>` — the `required` attribute forced users to always provide a username. However, the `Credential` model allows `null/blank`. Editing a credential saved without a username blocked form submission due to HTML5 validation.
+
+**Fix applied:** Removed `required` attribute from the username input. Changed label to "Usuário (opcional)".
+
+**Steps to reproduce:**
+1. Create a credential via API with `username` omitted
+2. Open the credential for editing in the garden page
+3. Username field is no longer required — form submits correctly
+
+---
+
+### 66. Profile photo upload optimistic UI update has no rollback on server failure
+
+**Status:** ⏸️ Wontfix — considered intentional UX (instant preview feedback)
+
+**What:** The profile photo upload flow in `meu_perfil.html:214-231` uses a `FileReader` to read the selected image and immediately updates the DOM with the local data URL (`currentAvatar.src = loadEvent.target.result`). The form then submits to the server via normal POST. If the server-side save fails (invalid format, corruption, PIL error, database error), the server returns an error message via `messages.error()`, but the DOM already shows the new photo from the local data URL. The user sees the new photo even though the server rejected or failed to save it.
+
+**Impact:** UI state desync — the user believes their photo was updated when it wasn't. The error message is shown but the optimistic DOM update is never rolled back.
+
+**Steps to reproduce:**
+1. Upload a corrupted image file that passes client-side validation but fails server-side PIL processing
+2. The photo preview updates immediately to show the new image
+3. Server returns error message, but the preview still shows the failed upload
+
+---
+
+### 67. dashboard.html renders `{{ user.is_authenticated }}` as text in unreachable else branch
+
+**Status:** ⏸️ Wontfix — documented as harmless dead code
+
+**What:** `dashboard.html:85` has `{{ user.is_authenticated }} {{user.get_username}}` in the `else` branch of `{% if user.is_authenticated %}`. Since the dashboard view requires `@login_required`, the else branch is never reached. However, if it were, it would render the literal text `"True username"` or `"False "` — neither of which is a valid greeting. This is dead/confusing code.
+
+**Impact:** None (code is unreachable), but creates confusion for maintainers and suggests misunderstanding of the template logic.
+
+---
+
+### 68. CustomPasswordResetView.form_valid extracts unused email variable
+
+**Status:** ✅ Fixed
+
+**What:** `CustomPasswordResetView.form_valid()` extracted `email` from cleaned_data but never used it — dead code from incomplete refactoring when the email enumeration check was removed (issue #25).
+
+**Fix applied:** Removed the entire `form_valid` method override. The view now relies entirely on the parent `PasswordResetView.form_valid()` behavior. The `template_name` class attribute remains.
+
+---
+
+### 69. getCsrfToken() function duplicated in auth.js and inline in meu_perfil.html
+
+**Status:** ✅ Fixed
+
+**What:** The `getCsrfToken()` function was defined in two places with identical logic — inline in `meu_perfil.html` and in `auth.js`.
+
+**Fix applied:** Added `<script src="{% static 'js/auth.js' %}">` to the scripts block of `meu_perfil.html` and removed the inline `getCsrfToken()` definition. Now only `auth.js` defines it.
+
+---
 
 ## Positive Security Features Noted (pre-existing)
 

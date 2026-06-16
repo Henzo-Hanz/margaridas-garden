@@ -61,7 +61,8 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/staticfiles/js/profile-menu.js"></script>
+{% load static %}
+<script src="{% static 'js/profile-menu.js' %}"></script>
 <script>
 function selectTheme(theme) {
   applyTheme(theme);
