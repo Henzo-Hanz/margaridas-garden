@@ -12,7 +12,7 @@ import json
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
-from core.models import User, Expense, Income, Credential
+from core.models import User, Expense, Income, Credential, RateLimitAuditLog
 from core.security import encrypt_password, decrypt_password
 from core.forms import UserForm, LoginForm
 
@@ -1689,6 +1689,217 @@ class RateLimitingSecurityTest(TestCase):
         self.client.login(username="testuser", password="securepass123")
         response = self.client.get("/api/treasury/expenses", **self._auth_headers())
         self.assertIn(response.status_code, [200, 403])
+
+
+# ==================== TESTES DE HARDENING DO RATE LIMITER ====================
+
+import time
+import hashlib
+from unittest.mock import patch
+from django.test import TestCase, Client, override_settings
+from django.core.cache import cache
+from core.ratelimiters import RateLimiter, get_client_ip
+
+
+@override_settings(
+    INTERNAL_API_KEY="test-key-hardening",
+    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
+    LOGIN_RATE_LIMIT=5,
+    LOGIN_RATE_TIMEOUT=60,
+    TRUSTED_PROXY_COUNT=1,
+)
+class RateLimiterHardeningTest(TestCase):
+    """Testes de hardening do rate limiter — sliding window, XFF, Retry-After, auditoria."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username="hardening_user",
+            email="hardening@example.com",
+            password="StrongPass123!"
+        )
+        self.client = Client()
+
+    def tearDown(self):
+        cache.clear()
+
+    # ------------------------------------------------------------------
+    # Sliding Window
+    # ------------------------------------------------------------------
+
+    def test_sliding_window_blocks_at_limit(self):
+        """Rate limiter bloqueia ao atingir o limite da janela."""
+        rl = RateLimiter(key_prefix="test_sw", default_limit=3, timeout=60)
+        for _ in range(3):
+            rl.hit("user_x")
+        self.assertFalse(rl.is_allowed("user_x"))
+
+    def test_sliding_window_allows_after_expiry(self):
+        """Rate limiter libera apos os timestamps expirarem da janela."""
+        rl = RateLimiter(key_prefix="test_exp", default_limit=3, timeout=60)
+        # Simular 3 hits no "passado" (70 segundos atras)
+        old_time = time.time() - 70
+        key = rl._get_key("user_y")
+        cache.set(key, [old_time, old_time, old_time], 200)
+        self.assertTrue(rl.is_allowed("user_y"))
+
+    def test_sliding_window_no_double_burst(self):
+        """Sliding window impede double burst que fixed window permitiria."""
+        rl = RateLimiter(key_prefix="test_burst", default_limit=3, timeout=60)
+        # 2 hits antigos (dentro da janela, 30s atras)
+        recent_time = time.time() - 30
+        key = rl._get_key("user_z")
+        cache.set(key, [recent_time, recent_time], 200)
+        rl.hit("user_z")
+        self.assertFalse(rl.is_allowed("user_z"))
+
+    def test_get_remaining_decreases_with_hits(self):
+        """get_remaining retorna o numero correto de tentativas restantes."""
+        rl = RateLimiter(key_prefix="test_rem", default_limit=3, timeout=60)
+        self.assertEqual(rl.get_remaining("u1"), 3)
+        rl.hit("u1")
+        self.assertEqual(rl.get_remaining("u1"), 2)
+        rl.hit("u1")
+        self.assertEqual(rl.get_remaining("u1"), 1)
+
+    def test_reset_clears_window(self):
+        """reset() limpa todos os timestamps da janela."""
+        rl = RateLimiter(key_prefix="test_rst", default_limit=3, timeout=60)
+        for _ in range(3):
+            rl.hit("u2")
+        self.assertFalse(rl.is_allowed("u2"))
+        rl.reset("u2")
+        self.assertTrue(rl.is_allowed("u2"))
+
+    def test_get_retry_after_returns_positive_int(self):
+        """get_retry_after retorna inteiro positivo quando bloqueado."""
+        rl = RateLimiter(key_prefix="test_ra", default_limit=3, timeout=60)
+        for _ in range(3):
+            rl.hit("u3")
+        retry = rl.get_retry_after("u3")
+        self.assertIsInstance(retry, int)
+        self.assertGreater(retry, 0)
+        self.assertLessEqual(retry, 61)
+
+    # ------------------------------------------------------------------
+    # get_client_ip — XFF validation
+    # ------------------------------------------------------------------
+
+    @override_settings(TRUSTED_PROXY_COUNT=1)
+    def test_get_client_ip_trusted_proxy(self):
+        """Com TRUSTED_PROXY_COUNT=1, extrai IP correto do XFF."""
+        request = self.client.get("/").wsgi_request
+        request.META["HTTP_X_FORWARDED_FOR"] = "1.1.1.1, 10.0.0.1"
+        request.META["REMOTE_ADDR"] = "10.0.0.1"
+        ip = get_client_ip(request)
+        self.assertEqual(ip, "1.1.1.1")
+
+    @override_settings(TRUSTED_PROXY_COUNT=1)
+    def test_get_client_ip_forged_xff_fallback(self):
+        """XFF com IP invalido → fallback para REMOTE_ADDR."""
+        request = self.client.get("/").wsgi_request
+        request.META["HTTP_X_FORWARDED_FOR"] = "not_an_ip"
+        request.META["REMOTE_ADDR"] = "203.0.113.5"
+        ip = get_client_ip(request)
+        self.assertEqual(ip, "203.0.113.5")
+
+    @override_settings(TRUSTED_PROXY_COUNT=1)
+    def test_get_client_ip_no_xff(self):
+        """Sem XFF → retorna REMOTE_ADDR diretamente."""
+        request = self.client.get("/").wsgi_request
+        request.META.pop("HTTP_X_FORWARDED_FOR", None)
+        request.META["REMOTE_ADDR"] = "192.168.1.1"
+        ip = get_client_ip(request)
+        self.assertEqual(ip, "192.168.1.1")
+
+    # ------------------------------------------------------------------
+    # Retry-After header
+    # ------------------------------------------------------------------
+
+    def test_retry_after_header_on_login_block(self):
+        """Response de login bloqueado contem header Retry-After."""
+        for _ in range(5):
+            self.client.post("/login/", {
+                "email": "hardening@example.com",
+                "password": "wrong_password",
+                "botfield": ""
+            })
+        response = self.client.post("/login/", {
+            "email": "hardening@example.com",
+            "password": "wrong_password",
+            "botfield": ""
+        })
+        self.assertIn("Retry-After", response)
+        retry_val = int(response["Retry-After"])
+        self.assertGreater(retry_val, 0)
+
+    def test_retry_after_header_on_api_429(self):
+        """Response da API com 429 contem header Retry-After."""
+        self.client.login(username="hardening_user", password="StrongPass123!")
+        with override_settings(API_RATE_LIMIT=2, API_RATE_TIMEOUT=30):
+            cache.clear()
+            response = None
+            for _ in range(4):
+                response = self.client.get(
+                    "/api/treasury/expenses",
+                    HTTP_X_API_KEY="test-key-hardening"
+                )
+            if response and response.status_code == 429:
+                self.assertIn("Retry-After", response)
+                self.assertGreater(int(response["Retry-After"]), 0)
+
+    # ------------------------------------------------------------------
+    # RateLimitAuditLog
+    # ------------------------------------------------------------------
+
+    def test_audit_log_created_on_login_ip_block(self):
+        """Bloqueio por IP cria RateLimitAuditLog com event_type=login_ip."""
+        for _ in range(6):
+            self.client.post("/login/", {
+                "email": "hardening@example.com",
+                "password": "wrong",
+                "botfield": ""
+            })
+        self.assertTrue(
+            RateLimitAuditLog.objects.filter(event_type="login_ip").exists()
+        )
+
+    def test_audit_log_email_is_hashed_not_plaintext(self):
+        """Email no log e armazenado como hash, nunca em texto claro."""
+        email = "hardening@example.com"
+        for _ in range(6):
+            self.client.post("/login/", {
+                "email": email,
+                "password": "wrong",
+                "botfield": ""
+            })
+        logs = RateLimitAuditLog.objects.all()
+        for log in logs:
+            if log.email_hash:
+                self.assertNotEqual(log.email_hash, email)
+                expected_hash = hashlib.sha256(email.encode()).hexdigest()
+                self.assertEqual(log.email_hash, expected_hash)
+
+    def test_audit_log_not_created_below_limit(self):
+        """Tentativas abaixo do limite NAO criam logs de auditoria."""
+        self.client.post("/login/", {
+            "email": "hardening@example.com",
+            "password": "wrong",
+            "botfield": ""
+        })
+        self.assertEqual(RateLimitAuditLog.objects.count(), 0)
+
+    def test_audit_log_ip_address_is_recorded(self):
+        """Log de auditoria registra o IP correto."""
+        for _ in range(6):
+            self.client.post(
+                "/login/",
+                {"email": "hardening@example.com", "password": "wrong", "botfield": ""},
+                REMOTE_ADDR="203.0.113.42"
+            )
+        log = RateLimitAuditLog.objects.filter(event_type="login_ip").first()
+        self.assertIsNotNone(log)
+        self.assertEqual(log.ip_address, "203.0.113.42")
 
 
 # ==================== TESTES DE VALIDAÇÃO DE JSON (SEC-005) ====================

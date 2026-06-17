@@ -3,6 +3,12 @@ const emptyMsg = document.getElementById('empty-msg');
 const modal = document.getElementById('modal-form');
 const form = document.getElementById('credential-form');
 
+const SVG_EYE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const SVG_COPY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const SVG_COPIED = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+const SVG_EDIT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+const SVG_DELETE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+
 let passwordChanged = false;
 let hideTimer = null;
 
@@ -30,19 +36,21 @@ function renderCredentials(creds) {
     const card = document.createElement('div');
     card.className = 'credential-card';
     card.innerHTML = `
-      <div class="credential-info">
-        <h3>${escapeHtml(c.service_name)?escapeHtml(c.service_name):"Sem Título/Nome cadastrado"}</h3>
-        ${c.username ? `<span class="username">${escapeHtml(c.username)}</span>` : "Sem Usuário cadastrado"}
-        <div>
-          <code class="pwd-display">${c.password}</code>
-          <button class="btn-small btn-show-pwd" data-id="${c.id}">Ver</button>
-          <button class="btn-small btn-copy-pwd" data-id="${c.id}">Copiar</button>
+      <div class="credential-body">
+        <h3 class="credential-service">${escapeHtml(c.service_name) || "Sem Título"}</h3>
+        <span class="credential-user">${c.username ? escapeHtml(c.username) : "Sem usuário"}</span>
+      </div>
+      ${c.notes ? `<div class="credential-notes">${escapeHtml(c.notes)}</div>` : ''}
+      <div class="credential-pwd-row">
+        <code class="pwd-display">${c.password}</code>
+        <div class="credential-pwd-actions">
+          <button class="btn-small btn-show-pwd" data-id="${c.id}">${SVG_EYE} Ver</button>
+          <button class="btn-small btn-copy-pwd" data-id="${c.id}">${SVG_COPY} Copiar</button>
         </div>
-        <div> ${c.notes ? `<span class="username">${escapeHtml(c.notes)}</span>` : '<span class="username">Notas adicionais: <br/> Sem notas</span>'} </div>
       </div>
       <div class="credential-actions">
-        <button class="btn-small btn-edit" data-id="${c.id}">Editar</button>
-        <button class="btn-small btn-delete" data-id="${c.id}">Excluir</button>
+        <button class="btn-small btn-edit" data-id="${c.id}">${SVG_EDIT} Editar</button>
+        <button class="btn-small btn-delete" data-id="${c.id}">${SVG_DELETE} Excluir</button>
       </div>
     `;
     listEl.appendChild(card);
@@ -74,7 +82,7 @@ async function togglePassword(btn) {
       }
       const data = await res.json();
       pwdEl.textContent = data.password;
-      btn.textContent = 'Ocultar';
+      btn.innerHTML = SVG_EYE + ' Ocultar';
       startAutoHide(pwdEl, btn);
     } catch (e) {
       alert(e.message);
@@ -95,14 +103,14 @@ async function copyPassword(btn) {
     await navigator.clipboard.writeText(data.password);
 
     btn.classList.add('copied');
-    btn.textContent = 'Copiado!';
+    btn.innerHTML = SVG_COPIED + ' Copiado!';
 
     showToast('Senha copiada! (expira em 10s)');
 
     setTimeout(() => {
       navigator.clipboard.writeText('');
       btn.classList.remove('copied');
-      btn.innerHTML = 'Copiar';
+      btn.innerHTML = SVG_COPY + ' Copiar';
     }, 10000);
   } catch (e) {
     alert('Erro ao copiar: ' + e.message);
@@ -153,7 +161,7 @@ function forceHideAll() {
 
 function hidePassword(pwdEl, btn) {
   pwdEl.textContent = '••••••••';
-  if (btn) btn.textContent = 'Ver';
+  if (btn) btn.innerHTML = SVG_EYE + ' Ver';
   clearAutoHide();
 }
 

@@ -979,11 +979,17 @@ button, input[type="button"], input[type="submit"] {
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 1rem;
   border-left: 4px solid var(--flower-pink);
   transition: box-shadow 0.3s, border-color 0.3s;
+}
+
+.credential-info {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .credential-card:nth-child(even) {
@@ -1001,9 +1007,12 @@ button, input[type="button"], input[type="submit"] {
 .credential-info h3 {
   color: var(--grass-dark);
   margin-bottom: 0.25rem;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .credential-info .username {
+  margin-top: 0.5em;
   color: var(--text-secondary);
   font-size: 0.9rem;
 }
@@ -1011,6 +1020,17 @@ button, input[type="button"], input[type="submit"] {
 .credential-actions {
   display: flex;
   gap: 0.5rem;
+}
+
+.credential-notes{
+  margin-top: 1em;
+  max-width: 100%;
+}
+
+.credential-notes hr{
+  border-radius: 50%;
+  margin: 0.5em 0;
+
 }
 
 .btn-small {
@@ -1564,7 +1584,7 @@ button, input[type="button"], input[type="submit"] {
   padding: 1.5rem;
   border-radius: 12px;
   box-shadow: 0 2px 8px var(--shadow);
-  border-left: 4px solid var(--grass-green);
+  border-left: 4px solid var(--flower-pink);
   min-width: 0;
   cursor: pointer;
 }
@@ -1581,7 +1601,7 @@ button, input[type="button"], input[type="submit"] {
 .summary-card .value {
   font-size: clamp(1.45rem, 5vw, 1.8rem);
   font-weight: 700;
-  color: var(--grass-green);
+  color: var(--flower-pink);
   overflow-wrap: anywhere;
 }
 
@@ -1594,11 +1614,11 @@ button, input[type="button"], input[type="submit"] {
 }
 
 .summary-card.balance {
-  border-left-color: var(--flower-pink);
+  border-left-color: var(--grass-green);
 }
 
 .summary-card.balance .value {
-  color: var(--flower-pink);
+  color: var(--grass-green);
 }
 
 /* Form Styles */
@@ -1727,6 +1747,10 @@ button, input[type="button"], input[type="submit"] {
   box-shadow: 0 4px 12px var(--shadow);
 }
 
+.expense-card {
+  border-left-color: var(--flower-pink);
+}
+
 .income-card {
   border-left-color: var(--flower-yellow);
 }
@@ -1797,11 +1821,20 @@ button, input[type="button"], input[type="submit"] {
   text-align: right;
   overflow-wrap: anywhere;
   line-height: 1.1;
+  border-left: 3px solid var(--flower-pink);
+  padding-left: 1rem;
 }
 
 .income-value {
   color: var(--flower-yellow);
+  border-left-color: var(--border-light);
 }
+
+.expense-value {
+  color: var(--flower-pink);
+  border-left-color: var(--border-light);
+}
+
 
 .item-actions {
   display: flex;

@@ -220,3 +220,47 @@ class SiteConfig(models.Model):
 
     def __str__(self):
         return f"{self.chave}: {self.valor}"
+
+
+class RateLimitAuditLog(models.Model):
+    """Registro de auditoria de eventos de bloqueio por rate limiting.
+
+    Armazena cada bloqueio efetivo (login ou API) para trilha de auditoria
+    e deteccao de ataques. Consultavel via Django Admin.
+
+    O email nunca e armazenado em texto claro — apenas seu hash SHA-256
+    para preservar privacidade (PII compliance).
+
+    Attributes:
+        event_type: Tipo do evento de bloqueio (login_ip, login_email, api).
+        ip_address: Endereco IP do requisitante.
+        email_hash: SHA-256 do email (apenas para eventos login_email).
+        action: Nome da action da API bloqueada (apenas para eventos api).
+        attempt_count: Numero de tentativas ativas no momento do bloqueio.
+        timestamp: Momento do bloqueio (auto-adicionado).
+        user_agent: User-Agent do requisitante.
+        path: Path HTTP da requisicao.
+    """
+
+    EVENT_CHOICES = [
+        ("login_ip",    "Login bloqueado por IP"),
+        ("login_email", "Login bloqueado por email"),
+        ("api",         "API bloqueada por rate limit"),
+    ]
+
+    event_type    = models.CharField(max_length=20, choices=EVENT_CHOICES, db_index=True)
+    ip_address    = models.GenericIPAddressField(blank=True, null=True, db_index=True)
+    email_hash    = models.CharField(max_length=64, blank=True, null=True)
+    action        = models.CharField(max_length=60, blank=True, null=True)
+    attempt_count = models.PositiveIntegerField(default=0)
+    timestamp     = models.DateTimeField(auto_now_add=True, db_index=True)
+    user_agent    = models.TextField(blank=True, null=True)
+    path          = models.CharField(max_length=500, blank=True, null=True)
+
+    class Meta:
+        ordering = ["-timestamp"]
+        verbose_name = "Log de Rate Limit"
+        verbose_name_plural = "Logs de Rate Limit"
+
+    def __str__(self):
+        return f"[{self.event_type}] {self.ip_address} em {self.timestamp}"

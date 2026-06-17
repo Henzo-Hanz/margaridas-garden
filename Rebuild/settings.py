@@ -214,6 +214,9 @@ LOGIN_RATE_TIMEOUT = 900
 API_RATE_LIMIT = 100
 API_RATE_TIMEOUT = 60
 
+# Numero de proxies reversos confiaveis na borda (Vercel = 1)
+TRUSTED_PROXY_COUNT = 1
+
 # =============================================================================
 # INTERNATIONALIZATION
 # =============================================================================

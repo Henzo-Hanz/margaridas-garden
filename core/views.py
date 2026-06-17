@@ -126,9 +126,11 @@ def login(request):
         if form.is_valid():
             email = form.cleaned_data["email"]
             password = form.cleaned_data["password"]
-            is_allowed, rate_limit_msg = check_login_rate_limit(request, email=email)
+            is_allowed, rate_limit_msg, retry_after = check_login_rate_limit(request, email=email)
             if not is_allowed:
-                error = rate_limit_msg
+                response = render(request, "login.html", {"error": rate_limit_msg, "form": form})
+                response["Retry-After"] = str(retry_after)
+                return response
             else:
                 user = timing_safe_authenticate(email, password)
                 if user is not None:

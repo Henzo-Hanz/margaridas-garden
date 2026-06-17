@@ -14,6 +14,7 @@ Arquitetura de seguranca:
 """
 
 import functools
+import hashlib
 import json
 import logging
 import secrets
@@ -23,6 +24,7 @@ from django.utils.deprecation import MiddlewareMixin
 from django.views.decorators.csrf import csrf_exempt
 from django.core.cache import cache
 from utils.midlewares import notify_error
+from .ratelimiters import get_client_ip
 
 logger = logging.getLogger(__name__)
 
@@ -158,13 +160,8 @@ def api_rate_limit(action: str = "api"):
     def decorator(view_func):
         @functools.wraps(view_func)
         def wrapper(request, *args, **kwargs):
-            # Obtem o identificador: IP ou usuario autenticado
-            ip = request.META.get(
-                'HTTP_X_FORWARDED_FOR',
-                request.META.get('REMOTE_ADDR', '0.0.0.0')
-            )
-            # Pega o primeiro IP se houver uma lista (X-Forwarded-For)
-            ip = ip.split(',')[0].strip()
+            # Obtem o IP real do cliente (considerando proxies via get_client_ip)
+            ip = get_client_ip(request)
 
             # Prioriza identificador por usuario se autenticado
             if request.user.is_authenticated:
@@ -194,10 +191,24 @@ def api_rate_limit(action: str = "api"):
 
             # Se excedeu o limite, bloqueia
             if counter > limit:
-                return JsonResponse(
-                    {"detail": "Limite de requisicoes excedido. Aguarde 1 minuto."},
-                    status=429  # HTTP 429 Too Many Requests
+                try:
+                    from core.models import RateLimitAuditLog
+                    RateLimitAuditLog.objects.create(
+                        event_type="api",
+                        ip_address=ip,
+                        action=action,
+                        attempt_count=counter,
+                        user_agent=request.META.get("HTTP_USER_AGENT", "")[:500],
+                        path=request.path[:500]
+                    )
+                except Exception as e:
+                    logger.error("Falha ao registrar auditoria de rate limit: %s", e)
+                response = JsonResponse(
+                    {"detail": "Limite de requisicoes excedido. Aguarde um momento."},
+                    status=429
                 )
+                response["Retry-After"] = str(timeout)
+                return response
 
             return view_func(request, *args, **kwargs)
         return wrapper

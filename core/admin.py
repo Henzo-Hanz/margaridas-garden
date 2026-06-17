@@ -11,7 +11,7 @@ Inclui:
     - Mixin HijackUserAdminMixin para impersonacao de usuarios
 """
 
-from .models import User, Expense, Income, Credential, CredentialAccessLog
+from .models import User, Expense, Income, Credential, CredentialAccessLog, RateLimitAuditLog
 from .views import admin_site
 from django.contrib import admin
 from hijack.contrib.admin import HijackUserAdminMixin
@@ -62,6 +62,18 @@ class CredentialAccessLogAdmin(admin.ModelAdmin):
     readonly_fields = ("user", "credential", "action", "ip_address", "timestamp")
 
 
+class RateLimitAuditLogAdmin(admin.ModelAdmin):
+    """Admin do log de bloqueios por rate limiting."""
+    list_display  = ("event_type", "ip_address", "action", "attempt_count", "path", "timestamp")
+    list_filter   = ("event_type", "timestamp")
+    search_fields = ("ip_address", "action", "path")
+    readonly_fields = (
+        "event_type", "ip_address", "email_hash",
+        "action", "attempt_count", "timestamp", "user_agent", "path"
+    )
+    ordering = ("-timestamp",)
+
+
 class LoginAttemptAdmin(admin.ModelAdmin):
     list_display = ('username', 'ip_address','user_agent' ,'session_key', 'timestamp',)
     search_fields = ('username', 'ip_address')
@@ -87,4 +99,5 @@ admin_site.register(UserSocialAuth, UserSocialAuthAdmin)
 admin_site.register(Nonce)
 admin_site.register(Association)
 admin_site.register(CredentialAccessLog, CredentialAccessLogAdmin)
+admin_site.register(RateLimitAuditLog, RateLimitAuditLogAdmin)
 admin_site.register(LoginAttempt, LoginAttemptAdmin)

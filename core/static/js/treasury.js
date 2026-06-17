@@ -241,7 +241,9 @@
         if (incomesEl) incomesEl.textContent = formatCurrency(data.incomes_total);
         if (balanceEl) {
           balanceEl.textContent = formatCurrency(data.balance);
-          balanceEl.style.color = colorBalance(data.balance);
+          //balanceEl.style.color = colorBalance(data.balance);
+          const card = balanceEl.closest('.summary-card');
+          if (card) card.style.borderLeftColor = colorBalance(data.balance);
         }
       } catch (err) {
         console.error("Erro ao renderizar projeções futuras:", err);
@@ -404,6 +406,8 @@
         if (balanceEl) {
           balanceEl.textContent = formatCurrency(data.balance);
           balanceEl.style.color = colorBalance(data.balance);
+          const card = balanceEl.closest('.summary-card');
+          if (card) card.style.borderLeftColor = colorBalance(data.balance);
         }
       } catch (err) {
         console.error("Erro ao carregar resumo:", err);
@@ -775,7 +779,7 @@
           ${exp.notes ? `<p class="item-detail item-notes">📝 ${exp.notes}</p>` : ""}
         </div>
         <div class="item-controls">
-          <div class="item-value">${formatCurrency(exp.value)}</div>
+          <div class="item-value expense-value">${formatCurrency(exp.value)}</div>
           <div class="item-actions">
             ${!isVirtual ? `<button class="btn-icon" onclick="editExpense(${exp.real_id})">✏️</button>` : ''}
             ${!isVirtual ? `<button class="btn-icon delete" onclick="deleteExpense(${exp.real_id})">🗑️</button>` : ''}
@@ -1483,19 +1487,6 @@
             data: {
               labels: labels,
               datasets: [
-                // {
-                //   label: "Saldo acumulado (realizado)",
-                //   data: realAccum,
-                //   borderCapStyle: "square",
-                //   backgroundColor: "#00c3ffff",
-                //   borderColor: "#00c3ffff",
-                //   pointStyle: "circle",
-                //   pointBackgroundColor: "#00c3ffff",
-                //   borderWidth: 3,
-                //   tension: 0.4,
-                //   fill: false,
-                //   spanGaps: false,
-                // },
                 {
                   label: "Saldo acumulado",
                   data: projAccum,
