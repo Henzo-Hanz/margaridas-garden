@@ -18,6 +18,13 @@ LoginForm:
 from django import forms
 from .models import User
 from .validators import validate_password_strength
+from captcha.fields import CaptchaField
+
+from django.contrib.auth.forms import AuthenticationForm
+from django.core.exceptions import ValidationError
+
+from .timing_utils import timing_safe_authenticate
+from .ratelimiters import check_login_rate_limit, record_login_attempt
 
 
 class UserForm(forms.ModelForm):
@@ -32,6 +39,7 @@ class UserForm(forms.ModelForm):
     """
 
     password = forms.CharField(widget=forms.PasswordInput)
+    captcha_field = CaptchaField()
 
     class Meta:
         model = User
@@ -50,7 +58,7 @@ class UserForm(forms.ModelForm):
         if email:
             email = email.lower().strip()
         if User.objects.filter(email=email).exists():
-            raise forms.ValidationError("Este email já está cadastrado.")
+            raise forms.ValidationError("E-mail inválido")
         return email
 
     def clean_password(self):
@@ -84,20 +92,43 @@ class UserForm(forms.ModelForm):
         return user
 
 
-class LoginForm(forms.Form):
-    """Formulario de login por email e senha.
+class LoginForm(AuthenticationForm):
+    """Form de login adaptado ao contrato esperado por mfa.views.LoginView.
 
-    A validacao de credenciais e feita em views.login() via
-    timing_safe_authenticate, nao neste formulario.
-
-    Attributes:
-        email: Campo de email (EmailField com validacao nativa do Django).
-        password: Campo de senha com widget PasswordInput.
+    Autentica via SEC-001 (timing-safe) + SEC-002 (rate limit) dentro do
+    proprio clean(), preenchendo self.user_cache para que form.get_user()
+    funcione como a mfa.views.LoginView espera.
     """
 
-    email = forms.EmailField()
-    password = forms.CharField(widget=forms.PasswordInput)
+    username = forms.EmailField(label="Email")
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        "rate_limited": "%(message)s",
+    }
 
+    def clean(self):
+        email = self.cleaned_data.get("username")  # campo se chama username por herança
+        password = self.cleaned_data.get("password")
+
+        if email is None or not password:
+            return self.cleaned_data
+
+        request = self.request
+
+        is_allowed, rate_limit_msg, retry_after = check_login_rate_limit(request, email=email)
+        if not is_allowed:
+            self._retry_after = retry_after  # a view pode ler isso se precisar do header
+            raise ValidationError(rate_limit_msg, code="rate_limited")
+
+        user = timing_safe_authenticate(email, password)
+        if user is None:
+            record_login_attempt(request, success=False, email=email)
+            raise self.get_invalid_login_error()
+
+        record_login_attempt(request, success=True, email=email)
+        self.confirm_login_allowed(user)
+        self.user_cache = user
+        return self.cleaned_data
 
 
 class EditNameForm(forms.ModelForm):

@@ -22,7 +22,7 @@ from django.contrib.auth import views as auth_views
 from honeypot.decorators import check_honeypot
 from .views import (
     index,
-    login,
+    CustomLoginView,
     cadastro,
     dashboard,
     treasury,
@@ -54,7 +54,9 @@ urlpatterns = [
     # ==================== Page Views ====================
     path("", index, name="index"),
     path("index/", index, name="index"),
-    path("login/", login, name="login"),
+    path("login/", CustomLoginView.as_view(), name="login"),
+    path('mfa/', include('mfa.urls', namespace='mfa')),
+    path('captcha/',include('captcha.urls')),
     path("cadastro/", cadastro, name="cadastro"),
     path("dashboard/", dashboard, name="dashboard"),
     path("treasury/", treasury, name="treasury"),

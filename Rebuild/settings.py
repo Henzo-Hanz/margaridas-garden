@@ -74,6 +74,8 @@ INSTALLED_APPS = [
     'honeypot',
     'admin_honeypot',
     'csp',
+    'mfa',
+    'captcha',
 ]
 
 # =============================================================================
@@ -88,6 +90,8 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'hijack.middleware.HijackUserMiddleware',
+    'mfa.middleware.MFAEnforceMiddleware',
+    'mfa.middleware.MFAEnforceMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'csp.middleware.CSPMiddleware',
@@ -167,6 +171,9 @@ LOGOUT_URL = '/logout/'
 LOGOUT_REDIRECT_URL = '/index/'
 SOCIAL_AUTH_LOGIN_ERROR_URL = '/login/'
 SOCIAL_AUTH_RAISE_EXCEPTIONS = DEBUG
+
+MFA_DOMAIN = "https://margaridas_garden.vercel.app" 
+MFA_SITE_TITLE = 'Margaridas Garden - Multi Factor Auth'
 
 # =============================================================================
 # HIJACK — IMPERSONACAO DE USUARIOS (admin apenas)

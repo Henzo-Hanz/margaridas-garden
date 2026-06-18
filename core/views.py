@@ -54,6 +54,12 @@ from django.contrib.admin import AdminSite
 from honeypot.decorators import check_honeypot
 from django.core.exceptions import ValidationError
 from django.contrib import messages
+
+from django.contrib.auth import login as auth_login, logout as auth_logout
+from mfa.views import LoginView as MFALoginView
+from django.shortcuts import redirect
+from django.utils.decorators import method_decorator
+
 from .validators import (
     validate_service_name,
     validate_username,
@@ -95,54 +101,60 @@ def index(request):
     return render(request, "index.html", context)
 
 
-@check_honeypot
-def login(request):
-    """Autentica o usuario via formulario (Django backend).
+@method_decorator(check_honeypot, name="dispatch")
+class CustomLoginView(MFALoginView):
+    template_name = "login.html"
+    form_class = LoginForm
+    redirect_authenticated_user = False
 
-    Fluxo de seguranca (em ordem):
-        1. Honeypot (bot detection) - via @check_honeypot
-        2. Rate limiting (SEC-002) - max 5 tentativas / 15min por IP
-        3. Timing-safe authentication (SEC-001) - previne enumeracao de usuarios
+# @check_honeypot
+# def login(request):
+#     """Autentica o usuario via formulario (Django backend).
 
-    O login via OAuth2 (Google, GitHub, Steam, Discord) e tratado pelo
-    pipeline do social-auth e nao passa por esta view.
+#     Fluxo de seguranca (em ordem):
+#         1. Honeypot (bot detection) - via @check_honeypot
+#         2. Rate limiting (SEC-002) - max 5 tentativas / 15min por IP
+#         3. Timing-safe authentication (SEC-001) - previne enumeracao de usuarios
 
-    Args:
-        request: HttpRequest com metodo POST contendo 'email' e 'password'.
+#     O login via OAuth2 (Google, GitHub, Steam, Discord) e tratado pelo
+#     pipeline do social-auth e nao passa por esta view.
 
-    Returns:
-        HttpResponseRedirect para '/dashboard' em caso de sucesso,
-        ou renderizacao de 'login.html' com mensagem de erro.
+#     Args:
+#         request: HttpRequest com metodo POST contendo 'email' e 'password'.
 
-    Note:
-        Nenhuma excecao e levantada intencionalmente. Erros sao retornados
-        como mensagens no template para evitar vazamento de informacao.
-    """
-    if request.user.is_authenticated:
-        auth_logout(request)
-    error = None
-    if request.method == "POST":
-        form = LoginForm(request.POST)
-        if form.is_valid():
-            email = form.cleaned_data["email"]
-            password = form.cleaned_data["password"]
-            is_allowed, rate_limit_msg, retry_after = check_login_rate_limit(request, email=email)
-            if not is_allowed:
-                response = render(request, "login.html", {"error": rate_limit_msg, "form": form})
-                response["Retry-After"] = str(retry_after)
-                return response
-            else:
-                user = timing_safe_authenticate(email, password)
-                if user is not None:
-                    record_login_attempt(request, success=True, email=email)
-                    auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-                    return redirect("/dashboard")
-                else:
-                    record_login_attempt(request, success=False, email=email)
-                    error = "Credenciais inválidas."
-    else:
-        form = LoginForm()
-    return render(request, "login.html", {"error": error, "form": form})
+#     Returns:
+#         HttpResponseRedirect para '/dashboard' em caso de sucesso,
+#         ou renderizacao de 'login.html' com mensagem de erro.
+
+#     Note:
+#         Nenhuma excecao e levantada intencionalmente. Erros sao retornados
+#         como mensagens no template para evitar vazamento de informacao.
+#     """
+#     if request.user.is_authenticated:
+#         auth_logout(request)
+#     error = None
+#     if request.method == "POST":
+#         form = LoginForm(request.POST)
+#         if form.is_valid():
+#             email = form.cleaned_data["email"]
+#             password = form.cleaned_data["password"]
+#             is_allowed, rate_limit_msg, retry_after = check_login_rate_limit(request, email=email)
+#             if not is_allowed:
+#                 response = render(request, "login.html", {"error": rate_limit_msg, "form": form})
+#                 response["Retry-After"] = str(retry_after)
+#                 return response
+#             else:
+#                 user = timing_safe_authenticate(email, password)
+#                 if user is not None:
+#                     record_login_attempt(request, success=True, email=email)
+#                     auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+#                     return redirect("/dashboard")
+#                 else:
+#                     record_login_attempt(request, success=False, email=email)
+#                     error = "Credenciais inválidas."
+#     else:
+#         form = LoginForm()
+#     return render(request, "login.html", {"error": error, "form": form})
 
 
 @check_honeypot
