@@ -50,12 +50,22 @@ from .views import (
     api_delete_account,
 )
 
+from mfa.views import MFAAuthView, MFACreateView, MFADeleteView, MFAListView
+from mfa.decorators import public
+
+mfa_patterns = [
+    path('', public(MFAListView.as_view(template_name='')), name='list'),
+    path('<int:pk>/delete/', public(MFADeleteView.as_view()), name='delete'),
+    path('create/<method>/', public(MFACreateView.as_view()), name='create'),
+    path('auth/<method>/', MFAAuthView.as_view(), name='auth'),
+]
+
 urlpatterns = [
     # ==================== Page Views ====================
     path("", index, name="index"),
     path("index/", index, name="index"),
     path("login/", CustomLoginView.as_view(), name="login"),
-    path('mfa/', include('mfa.urls', namespace='mfa')),
+    path('mfa/', include((mfa_patterns, 'mfa'), namespace='mfa')),
     path('captcha/',include('captcha.urls')),
     path("cadastro/", cadastro, name="cadastro"),
     path("dashboard/", dashboard, name="dashboard"),

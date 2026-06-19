@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load mfa %}
+{% block title %}Código de recuperação - Margarida's Garden{% endblock %}
+{% block content %}
+
+<div class="login-container">
+<button class="btn-back login-back" onclick="window.location.href = '{% url 'mfa:list' %}'">← Voltar</button>
+  <div class="login-card">
+    <div class="login-title">
+      <div class="flower-login">
+        <div class="flower-head rose">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+      <h1>Código de recuperação</h1>
+      <div class="flower-login">
+        <div class="flower-head rose">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mfa-recovery-warning">
+      <p>Um código de recuperação pode ser usado quando você perder o acesso aos seus outros métodos de autenticação. Cada código só pode ser usado uma vez.</p>
+      <p style="margin-top: 0.5rem;"><strong>Guarde-o em um local seguro!</strong> Se perder suas chaves e o código de recuperação, você perderá o acesso à sua conta.</p>
+    </div>
+
+    {% if form.non_field_errors %}
+    <div class="error-msg">
+      {% for error in form.non_field_errors %}
+      <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="POST">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+        {{ form.name }}
+      </div>
+
+      <div class="mfa-recovery-code-box">
+        <label>Código de recuperação</label>
+        <input name="code" value="{{ mfa_data.code }}" readonly class="mfa-recovery-code-input">
+      </div>
+
+      <div class="mfa-recovery-check">
+        <label>
+          <input type="checkbox" required>
+          <span>Armazenei o código em um local seguro</span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn-submit">Criar código de recuperação</button>
+    </form>
+
+    <div class="mfa-method-links">
+      <p class="mfa-method-label">Outras opções:</p>
+      <a href="{% url 'mfa:create' 'TOTP' %}" class="mfa-alt-link">Usar app autenticador (TOTP)</a>
+      <a href="{% url 'mfa:create' 'FIDO2' %}" class="mfa-alt-link">Usar chave de segurança (FIDO2)</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

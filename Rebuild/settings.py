@@ -90,8 +90,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'hijack.middleware.HijackUserMiddleware',
-    'mfa.middleware.MFAEnforceMiddleware',
-    'mfa.middleware.MFAEnforceMiddleware',
+    #'mfa.middleware.MFAEnforceMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'csp.middleware.CSPMiddleware',
@@ -279,6 +278,7 @@ SOCIAL_AUTH_GOOGLE_OAUTH2_SCOPE = [
     'https://www.googleapis.com/auth/userinfo.email',
     'https://www.googleapis.com/auth/userinfo.profile'
 ]
+SOCIAL_AUTH_GOOGLE_OAUTH2_AUTH_EXTRA_ARGUMENTS = {'prompt': 'select_account'}
 
 SOCIAL_AUTH_STEAM_KEY = env.str('SOCIAL_AUTH_STEAM_KEY')
 SOCIAL_AUTH_STEAM_EXTRA_DATA = ['player']

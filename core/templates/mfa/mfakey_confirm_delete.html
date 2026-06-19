@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Remover chave - Margarida's Garden{% endblock %}
+{% block content %}
+
+<div class="login-container">
+<button class="btn-back login-back" onclick="window.location.href = '{% url 'mfa:list' %}'">← Voltar</button>
+  <div class="login-card">
+    <div class="login-title">
+      <div class="flower-login">
+        <div class="flower-head rose">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+      <h1>Remover chave</h1>
+      <div class="flower-login">
+        <div class="flower-head rose">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mfa-recovery-warning">
+      <p>Tem certeza que deseja remover a chave <strong>{{ object.name }}</strong> ({{ object.get_method_display }})?</p>
+    </div>
+
+    <form method="POST">
+      {% csrf_token %}
+      <button type="submit" class="btn-submit" style="background: var(--flower-rose); box-shadow: 0 4px 12px rgba(201, 123, 132, 0.3);">Confirmar remoção</button>
+    </form>
+
+    <p style="text-align: center; margin-top: 1rem;">
+      <a href="{% url 'mfa:list' %}" style="color: var(--text-secondary);">Cancelar</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

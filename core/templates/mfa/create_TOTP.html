@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load mfa %}
+{% block title %}Configurar TOTP - Margarida's Garden{% endblock %}
+{% block content %}
+
+<div class="login-container">
+<button class="btn-back login-back" onclick="window.location.href = '{% url 'mfa:list' %}'">← Voltar</button>
+  <div class="login-card">
+    <div class="login-title">
+      <div class="flower-login">
+        <div class="flower-head yellow">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+      <h1>Configurar TOTP</h1>
+      <div class="flower-login">
+        <div class="flower-head yellow">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="mfa-subtitle">Escaneie o código com seu aplicativo autenticador e insira um código válido para finalizar.</p>
+
+    <div class="mfa-qr-area">
+      {{ mfa_data.url|qrcode }}
+    </div>
+
+    <div class="mfa-secret-area">
+      <label>Chave secreta:</label>
+      <code class="mfa-secret-text">{{ mfa_data.secret }}</code>
+    </div>
+
+    {% if form.non_field_errors %}
+    <div class="error-msg">
+      {% for error in form.non_field_errors %}
+      <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="POST">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+        {{ form.name }}
+      </div>
+      <div class="mfa-code-group">
+        <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+        {{ form.code }}
+      </div>
+      <button type="submit" class="btn-submit">Criar chave</button>
+    </form>
+
+    <div class="mfa-method-links">
+      <p class="mfa-method-label">Outras opções:</p>
+      <a href="{% url 'mfa:create' 'FIDO2' %}" class="mfa-alt-link">Usar chave de segurança (FIDO2)</a>
+      <a href="{% url 'mfa:create' 'recovery' %}" class="mfa-alt-link">Criar código de recuperação</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

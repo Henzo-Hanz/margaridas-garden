@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Autenticação - Margarida's Garden{% endblock %}
+{% block content %}
+
+<div class="login-container">
+<button class="btn-back login-back" onclick="window.location.href = '/login/'">← Voltar</button>
+  <div class="login-card">
+    <div class="login-title">
+      <div class="flower-login">
+        <div class="flower-head purple">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+      <h1>Chave de segurança</h1>
+      <div class="flower-login">
+        <div class="flower-head purple">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+    </div>
+    <p class="mfa-subtitle">Toque no botão abaixo para autenticar com sua chave de segurança.</p>
+    {% if form.non_field_errors %}
+    <div class="error-msg">
+      {% for error in form.non_field_errors %}
+      <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <form data-fido2-auth="{{ mfa_data }}" method="POST">
+      {% csrf_token %}
+      {{ form.code.as_hidden }}
+      <button type="submit" class="btn-submit" autofocus>Verificar com FIDO2</button>
+    </form>
+    <div class="mfa-method-links">
+      <p class="mfa-method-label">Outras opções:</p>
+      <a href="{% url 'mfa:auth' 'TOTP' %}" class="mfa-alt-link">Usar código TOTP</a>
+      <a href="{% url 'mfa:auth' 'recovery' %}" class="mfa-alt-link">Usar código de recuperação</a>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'mfa/fido2.js' %}" type="module"></script>
+{% endblock %}

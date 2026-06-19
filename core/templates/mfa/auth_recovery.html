@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Recuperação - Margarida's Garden{% endblock %}
+{% block content %}
+
+<div class="login-container">
+<button class="btn-back login-back" onclick="window.location.href = '/login/'">← Voltar</button>
+  <div class="login-card">
+    <div class="login-title">
+      <div class="flower-login">
+        <div class="flower-head rose">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+      <h1>Código de recuperação</h1>
+      <div class="flower-login">
+        <div class="flower-head rose">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+    </div>
+    <div class="mfa-recovery-warning">
+      <p><strong>Atenção:</strong> o código de recuperação será removido após o uso. Gere um novo após o login.</p>
+    </div>
+    {% if form.non_field_errors %}
+    <div class="error-msg">
+      {% for error in form.non_field_errors %}
+      <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <form method="POST">
+      {% csrf_token %}
+      <div class="mfa-code-group">
+        <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+        {{ form.code }}
+      </div>
+      <button type="submit" class="btn-submit">Verificar</button>
+    </form>
+    <div class="mfa-method-links">
+      <p class="mfa-method-label">Outras opções:</p>
+      <a href="{% url 'mfa:auth' 'FIDO2' %}" class="mfa-alt-link">Usar chave de segurança (FIDO2)</a>
+      <a href="{% url 'mfa:auth' 'TOTP' %}" class="mfa-alt-link">Usar código TOTP</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

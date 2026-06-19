@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Chaves de segurança - Margarida's Garden{% endblock %}
+{% block content %}
+
+<div class="login-container">
+<button class="btn-back login-back" onclick="window.location.href = '/dashboard/'">← Voltar</button>
+  <div class="login-card">
+    <div class="login-title">
+      <div class="flower-login">
+        <div class="flower-head rose">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+      <h1>Chaves de segurança</h1>
+      <div class="flower-login">
+        <div class="flower-head rose">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="mfa-subtitle">
+      A autenticação de dois fatores adiciona uma camada extra de segurança à sua conta.
+    </p>
+
+    {% if object_list|length == 1 %}
+    <div class="mfa-recovery-warning">
+      <p><strong>Atenção:</strong> você tem apenas uma chave cadastrada. Se perder o acesso a ela, não conseguirá entrar na sua conta.</p>
+      <a href="{% url 'mfa:create' 'recovery' %}" class="mfa-alt-link" style="margin-top: 0.5rem;">Criar código de recuperação</a>
+    </div>
+    {% endif %}
+
+    {% if object_list %}
+    <ul class="mfa-key-list">
+      {% for key in object_list %}
+      <li class="mfa-key-item">
+        <div class="mfa-key-info">
+          <span class="mfa-key-name">{{ key.name }}</span>
+          <span class="mfa-key-method">
+              {% if key.method == "FIDO2" %}Chave de segurança (FIDO2)
+              {% elif key.method == "TOTP" %}App autenticador (TOTP)
+              {% elif key.method == "recovery" %}Código de recuperação
+              {% else %}{{ key.method }}{% endif %}
+          </span>
+        </div>
+        <a href="{% url 'mfa:delete' key.id %}" class="mfa-key-delete">Remover</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mfa-empty-text">Nenhuma chave de segurança configurada.</p>
+    {% endif %}
+
+    {% if max_keys and user.mfakey_set.count >= max_keys %}
+    <p class="mfa-max-keys">Você atingiu o limite de {{ max_keys }} chaves. Remova uma antes de adicionar outra.</p>
+    {% else %}
+    <div class="mfa-method-links">
+      <p class="mfa-method-label">Adicionar chave:</p>
+      <a href="{% url 'mfa:create' 'TOTP' %}" class="mfa-alt-link">TOTP (app autenticador)</a>
+      <a href="{% url 'mfa:create' 'FIDO2' %}" class="mfa-alt-link">FIDO2 (chave de segurança)</a>
+      <a href="{% url 'mfa:create' 'recovery' %}" class="mfa-alt-link">Código de recuperação</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

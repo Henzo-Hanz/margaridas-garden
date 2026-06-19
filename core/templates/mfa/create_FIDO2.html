@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Configurar FIDO2 - Margarida's Garden{% endblock %}
+{% block content %}
+
+<div class="login-container">
+<button class="btn-back login-back" onclick="window.location.href = '{% url 'mfa:list' %}'">← Voltar</button>
+  <div class="login-card">
+    <div class="login-title">
+      <div class="flower-login">
+        <div class="flower-head purple">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+      <h1>Configurar FIDO2</h1>
+      <div class="flower-login">
+        <div class="flower-head purple">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="mfa-subtitle">Você será solicitado a ativar o dispositivo após clicar em "Criar".</p>
+
+    {% if form.non_field_errors %}
+    <div class="error-msg">
+      {% for error in form.non_field_errors %}
+      <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <form data-fido2-create="{{ mfa_data }}" method="POST">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+        {{ form.name }}
+      </div>
+      {{ form.code.as_hidden }}
+      <button type="submit" class="btn-submit">Criar chave FIDO2</button>
+    </form>
+
+    <div class="mfa-method-links">
+      <p class="mfa-method-label">Outras opções:</p>
+      <a href="{% url 'mfa:create' 'TOTP' %}" class="mfa-alt-link">Usar app autenticador (TOTP)</a>
+      <a href="{% url 'mfa:create' 'recovery' %}" class="mfa-alt-link">Criar código de recuperação</a>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'mfa/fido2.js' %}" type="module"></script>
+{% endblock %}

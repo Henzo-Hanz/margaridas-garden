@@ -724,6 +724,265 @@ button, input[type="button"], input[type="submit"] {
   margin-top: 0.5rem;
 }
 
+/* ==================== MFA AUTH — FIRST APPEARANCE ==================== */
+
+.mfa-subtitle {
+  text-align: justify;
+  color: var(--text-secondary);
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  margin-bottom: 1.5rem;
+  line-height: 1.4;
+}
+
+.mfa-code-group {
+  margin-bottom: 1.25rem;
+}
+
+.mfa-code-group label {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: var(--text-dark);
+  font-size: 0.9rem;
+  display: block;
+}
+
+.mfa-code-group input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border-light);
+  border-radius: 0.5rem;
+  font-size: 1.25rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-family: "Nunito", sans-serif;
+  transition: border-color 0.2s;
+}
+
+.mfa-code-group input:focus {
+  outline: none;
+  border-color: var(--flower-yellow);
+  box-shadow: 0 0 0 2px rgba(240, 192, 64, 0.15);
+}
+
+.mfa-method-links {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-light);
+  text-align: center;
+}
+
+.mfa-method-label {
+  font-family: "Nunito", sans-serif;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mfa-alt-link {
+  display: inline-block;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.9rem;
+  color: var(--grass-green);
+  text-decoration: none;
+  margin: 0.25rem 0.5rem;
+  transition: color 0.2s;
+}
+
+.mfa-alt-link:hover {
+  color: var(--grass-dark);
+  text-decoration: underline;
+}
+
+.mfa-recovery-warning {
+  background: rgba(201, 123, 132, 0.1);
+  border: 1px solid var(--flower-rose);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.85rem;
+  color: var(--flower-rose);
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* ==================== MFA LIST & CREATE — FIRST APPEARANCE ==================== */
+
+.mfa-key-list {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mfa-key-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: var(--bg-surface);
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-light);
+  transition: border-color 0.2s;
+}
+
+.mfa-key-item:hover {
+  border-color: var(--flower-lavender);
+}
+
+.mfa-key-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.mfa-key-name {
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.mfa-key-method {
+  font-family: "Nunito", sans-serif;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mfa-key-delete {
+  font-family: "Nunito", sans-serif;
+  font-size: 0.8rem;
+  color: var(--flower-rose);
+  text-decoration: none;
+  font-weight: 600;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--flower-rose);
+  border-radius: 0.375rem;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.mfa-key-delete:hover {
+  background: var(--flower-rose);
+  color: white;
+}
+
+.mfa-empty-text {
+  text-align: center;
+  color: var(--text-secondary);
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  margin: 1.5rem 0;
+}
+
+.mfa-max-keys {
+  text-align: center;
+  color: var(--flower-rose);
+  font-family: "Nunito", sans-serif;
+  font-size: 0.85rem;
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: rgba(201, 123, 132, 0.08);
+  border-radius: 0.5rem;
+}
+
+.mfa-qr-area {
+  display: flex;
+  justify-content: center;
+  margin: 1.5rem 0;
+}
+
+.mfa-qr-area img {
+  border: 2px solid var(--border-light);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+  background: white;
+  max-width: 100%;
+  height: auto;
+}
+
+.mfa-secret-area {
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.mfa-secret-area label {
+  display: block;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.35rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mfa-secret-text {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.75rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 0.375rem;
+  color: var(--text-dark);
+  word-break: break-all;
+  user-select: all;
+}
+
+.mfa-recovery-code-box {
+  margin-bottom: 1.25rem;
+}
+
+.mfa-recovery-code-box label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: var(--text-dark);
+  font-size: 0.9rem;
+}
+
+.mfa-recovery-code-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid var(--flower-rose);
+  border-radius: 0.5rem;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.15em;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-dark);
+  cursor: default;
+}
+
+.mfa-recovery-check {
+  margin-bottom: 1.25rem;
+}
+
+.mfa-recovery-check label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.9rem;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.mfa-recovery-check input[type="checkbox"] {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--grass-green);
+  flex-shrink: 0;
+}
+
 /* ==================== DASHBOARD — FIRST APPEARANCE ==================== */
 
 .dashboard-container {
