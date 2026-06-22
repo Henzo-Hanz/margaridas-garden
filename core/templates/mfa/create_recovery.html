@@ -54,7 +54,11 @@
 
       <div class="mfa-recovery-code-box">
         <label>Código de recuperação</label>
-        <input name="code" value="{{ mfa_data.code }}" readonly class="mfa-recovery-code-input">
+        <div class="mfa-recovery-code-display">
+          <code class="mfa-recovery-code-value">{{ mfa_data.code }}</code>
+          <button type="button" class="mfa-copy-btn" onclick="navigator.clipboard.writeText('{{ mfa_data.code }}'); this.textContent='Copiado!'; setTimeout(()=>this.textContent='Copiar', 2000)">Copiar</button>
+        </div>
+        <input type="hidden" name="code" value="{{ mfa_data.code }}">
       </div>
 
       <div class="mfa-recovery-check">

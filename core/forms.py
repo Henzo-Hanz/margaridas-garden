@@ -126,6 +126,7 @@ class LoginForm(AuthenticationForm):
             raise self.get_invalid_login_error()
 
         record_login_attempt(request, success=True, email=email)
+        user.backend = 'django.contrib.auth.backends.ModelBackend'
         self.confirm_login_allowed(user)
         self.user_cache = user
         return self.cleaned_data

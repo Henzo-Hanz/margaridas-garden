@@ -33,20 +33,23 @@
         </div>
       </div>
     </div>
-    {% if error %}
+    {% if form.non_field_errors %}
     <div class="error-msg">
+      {% for error in form.non_field_errors %}
       <p>{{ error }}</p>
+      {% endfor %}
     </div>
     {% endif %}
     <form id="login-form" method="post" action="" >
       {% csrf_token %}
       {% render_honeypot_field %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <div class="form-group">
-        <label for="email">Email</label>
+        <label for="username">Email</label>
         <input
           type="email"
-          id="email"
-          name="email"
+          id="username"
+          name="username"
           required
           placeholder="margarida@garden.local"
         />

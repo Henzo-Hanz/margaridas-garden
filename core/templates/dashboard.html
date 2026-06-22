@@ -4,6 +4,25 @@
 {% block title %}Painel - Margarida's Garden & Treasury{% endblock %}
 
 {% block content %}
+<div id="mfa-nudge-root" style="display:none">
+  {% if mfa_nudge_type == 'no_mfa' %}
+  <div class="mfa-nudge-banner mfa-nudge-info" id="mfa-nudge-banner">
+    <span>🔒 Sua conta não tem autenticação de dois fatores.</span>
+    <a href="{% url 'mfa:list' %}" class="mfa-nudge-link">Configurar MFA →</a>
+    <button class="mfa-nudge-close" onclick="localStorage.setItem('mg-mfa-nudge-dismissed','1'); this.parentElement.style.display='none'" aria-label="Fechar">&times;</button>
+  </div>
+  {% elif mfa_nudge_type == 'skipped' %}
+  <div class="mfa-nudge-banner mfa-nudge-warning" id="mfa-nudge-banner">
+    <span>⚠️ Você pulou a verificação MFA nesta sessão. Sua conta está menos protegida.</span>
+    <a href="{% url 'mfa:auth' 'TOTP' %}" class="mfa-nudge-link">Verificar agora →</a>
+  </div>
+  {% endif %}
+</div>
+<script>
+  if (!localStorage.getItem('mg-mfa-nudge-dismissed')) {
+    document.getElementById('mfa-nudge-root').style.display = '';
+  }
+</script>
 <div class="dashboard-container">
   <div class="dashboard-content">
     <div class="dashboard-top">
@@ -51,6 +70,10 @@
             </div>
             {% endif %}
             {% endwith %}
+            {% else %}
+            <div class="profile-menu-avatar" aria-hidden="true">
+                {{ user.username|default:"MG"|slice:":2"|upper }}
+            </div>
             {% endif %}
             <div class="profile-menu-user">
               <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>

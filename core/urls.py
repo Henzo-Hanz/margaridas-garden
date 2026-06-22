@@ -52,12 +52,15 @@ from .views import (
 
 from mfa.views import MFAAuthView, MFACreateView, MFADeleteView, MFAListView
 from mfa.decorators import public
+from .views import RateLimitedMFAAuthView, SkipMFAView
+from django.views.decorators.csrf import csrf_exempt
 
 mfa_patterns = [
-    path('', public(MFAListView.as_view(template_name='')), name='list'),
-    path('<int:pk>/delete/', public(MFADeleteView.as_view()), name='delete'),
-    path('create/<method>/', public(MFACreateView.as_view()), name='create'),
-    path('auth/<method>/', MFAAuthView.as_view(), name='auth'),
+    path('', MFAListView.as_view(template_name='mfa/mfakey_list.html'), name='list'),
+    path('<int:pk>/delete/', MFADeleteView.as_view(), name='delete'),
+    path('create/<method>/', MFACreateView.as_view(), name='create'),
+    path('auth/<method>/', public(RateLimitedMFAAuthView.as_view()), name='auth'),
+    path('skip/', public(SkipMFAView.as_view()), name='skip'),
 ]
 
 urlpatterns = [

@@ -43,7 +43,7 @@ env.read_env(os.path.join(BASE_DIR, '.env'))
 
 SECRET_KEY = env.str('SECRET_KEY')
 DEBUG = env('DEBUG')
-ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1'])
+ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1', 'testserver'])
 
 if DEBUG:
     allowed = ALLOWED_HOSTS
@@ -116,6 +116,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'social_django.context_processors.backends',
                 'social_django.context_processors.login_redirect',
+                'core.context_processors.mfa_nudge',
             ],
         },
     },
@@ -171,8 +172,8 @@ LOGOUT_REDIRECT_URL = '/index/'
 SOCIAL_AUTH_LOGIN_ERROR_URL = '/login/'
 SOCIAL_AUTH_RAISE_EXCEPTIONS = DEBUG
 
-MFA_DOMAIN = "https://margaridas_garden.vercel.app" 
-MFA_SITE_TITLE = 'Margaridas Garden - Multi Factor Auth'
+MFA_DOMAIN = env.str('MFA_DOMAIN', default='https://margaridas-garden.vercel.app')
+MFA_SITE_TITLE = "Margarida's Garden"
 
 # =============================================================================
 # HIJACK — IMPERSONACAO DE USUARIOS (admin apenas)
@@ -219,6 +220,8 @@ LOGIN_RATE_LIMIT = 5
 LOGIN_RATE_TIMEOUT = 900
 API_RATE_LIMIT = 100
 API_RATE_TIMEOUT = 60
+MFA_FAILURE_LIMIT = 5
+MFA_LOCKOUT_MINUTES = 15
 
 # Numero de proxies reversos confiaveis na borda (Vercel = 1)
 TRUSTED_PROXY_COUNT = 1

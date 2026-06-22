@@ -1464,7 +1464,8 @@ button, input[type="button"], input[type="submit"] {
   padding: 0;
   border-radius: 50%;
   border: 3px solid var(--grass-green);
-  background: var(--bg-card);
+  background: var(--text-dark);
+  color:var(--bg-card);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1487,7 +1488,8 @@ button, input[type="button"], input[type="submit"] {
   min-height: 0;
   border-radius: 50%;
   font-size: 1.35rem;
-  background: var(--flower-pink);
+  background: var(--text-dark);
+  color:var(--bg-card);
 }
 
 .profile-photo:hover,
@@ -1524,8 +1526,8 @@ button, input[type="button"], input[type="submit"] {
   width: 3.9rem;
   height: 3.9rem;
   border-radius: 50%;
-  background: #171822;
-  color: #ffffff;
+  background: var(--text-dark);
+  color:var(--bg-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3728,4 +3730,138 @@ transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     opacity: 1;
     transform: translateX(-50%) translateY(0) scale(1);
   }
+}
+
+/* ==================== CAPTCHA — Custom Styling ==================== */
+
+/* Imagem do captcha — alinhada ao form-group */
+.form-group img.captcha {
+  display: block;
+  width: stretch;
+  height: auto;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-light);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  margin-bottom: 1rem;
+  cursor: pointer;
+  object-fit: contain;
+}
+
+.form-group img.captcha:hover {
+  border-color: var(--grass-dark);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Campo de texto do captcha — herda .form-group input, só ajustes extras */
+.form-group input[name$="_1"] {
+  font-family: "Nunito", sans-serif;
+}
+
+/* Oculta o hidden field (já é hidden por padrão, redundância segura) */
+.form-group input[name$="_0"] {
+  display: none;
+}
+
+/* ==================== MFA NUDGE BANNER ==================== */
+
+.mfa-nudge-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.mfa-nudge-info {
+  background: #e8f4fd;
+  border: 1px solid #b8d4e8;
+  color: #1a5276;
+}
+
+.mfa-nudge-warning {
+  background: #fef3e2;
+  border: 1px solid #f0c040;
+  color: #7d5a00;
+}
+
+.mfa-nudge-link {
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mfa-nudge-info .mfa-nudge-link {
+  color: #2980b9;
+}
+
+.mfa-nudge-warning .mfa-nudge-link {
+  color: #b7950b;
+}
+
+.mfa-nudge-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  cursor: pointer;
+  padding: 0 0.25rem;
+  opacity: 0.6;
+  line-height: 1;
+}
+
+.mfa-nudge-close:hover {
+  opacity: 1;
+}
+
+/* ==================== MFA SKIP LINK ==================== */
+
+.mfa-skip-link {
+  color: var(--grass-green);
+  text-decoration: none;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.mfa-skip-link:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+/* ==================== MFA RECOVERY CODE DISPLAY ==================== */
+
+.mfa-recovery-code-display {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--outline);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+
+.mfa-recovery-code-value {
+  font-family: monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+  word-break: break-all;
+  flex: 1;
+}
+
+.mfa-copy-btn {
+  background: var(--grass-green);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mfa-copy-btn:hover {
+  background: var(--grass-dark);
 }

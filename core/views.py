@@ -42,6 +42,7 @@ from decimal import Decimal, InvalidOperation
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
 from django.middleware.csrf import get_token
+import time
 from PIL import Image
 import io
 import base64
@@ -105,7 +106,103 @@ def index(request):
 class CustomLoginView(MFALoginView):
     template_name = "login.html"
     form_class = LoginForm
-    redirect_authenticated_user = False
+    redirect_authenticated_user = True
+
+    def form_invalid(self, form):
+        response = super().form_invalid(form)
+        if hasattr(form, '_retry_after') and form._retry_after:
+            response['Retry-After'] = str(form._retry_after)
+        return response
+
+
+from django.views import View
+from django.http import HttpResponseRedirect
+from django.contrib import messages
+from mfa.views import MFAAuthView
+
+
+class SkipMFAView(View):
+    """Permite ao usuario semi-autenticado pular o desafio MFA.
+
+    Define mfa_skipped=True na sessao e redireciona para o dashboard
+    com um aviso de que a conta esta menos protegida.
+    A view e decorada com @public em urls.py, entao funciona no estado
+    semi-autenticado (pos-password, pre-MFA).
+    """
+    def get(self, request, *args, **kwargs):
+        mfa_user = request.session.get('mfa_user')
+        if not mfa_user and not request.user.is_authenticated:
+            return HttpResponseRedirect('/login/')
+        request.session['mfa_skipped'] = True
+        if not request.user.is_authenticated:
+            from django.contrib.auth import login as auth_login
+            from django.contrib.auth import get_user_model
+            UserModel = get_user_model()
+            try:
+                user = UserModel.objects.get(pk=mfa_user['pk'])
+                auth_login(request, user, backend=mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend'))
+                request.session.pop('mfa_user', None)
+                request.session.pop('mfa_success_url', None)
+            except Exception:
+                return HttpResponseRedirect('/login/')
+        messages.warning(
+            request,
+            'Você pulou a verificação MFA. Sua conta está menos protegida.'
+        )
+        return HttpResponseRedirect('/dashboard/')
+
+
+class RateLimitedMFAAuthView(MFAAuthView):
+    """MFAAuthView com rate limiting por sessao contra brute-force.
+
+    Trata-se de uma verificacao extra (em cima do que o MFA ja oferece)
+    para mitigar tentativas ilimitadas de TOTP/recovery code apos a
+    senha ter sido comprometida.
+    """
+    mfa_failure_limit = getattr(settings, 'MFA_FAILURE_LIMIT', 5)
+    mfa_lockout_minutes = getattr(settings, 'MFA_LOCKOUT_MINUTES', 15)
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        if response.status_code == 302:
+            self._reset_failures()
+        return response
+
+    def form_invalid(self, form):
+        failures = self._get_failures()
+        lockout_until = self.request.session.get('mfa_lockout_until')
+
+        if lockout_until and time.time() < lockout_until:
+            from django.contrib import messages
+            messages.error(
+                self.request,
+                f'Demasiadas tentativas. Tente novamente em {self.mfa_lockout_minutes} minutos.'
+            )
+            return self.render_to_response(self.get_context_data(form=form))
+
+        failures += 1
+        self._set_failures(failures)
+
+        if failures >= self.mfa_failure_limit:
+            lockout_ts = time.time() + (self.mfa_lockout_minutes * 60)
+            self.request.session['mfa_lockout_until'] = lockout_ts
+            from django.contrib import messages
+            messages.error(
+                self.request,
+                f'Demasiadas tentativas. Tente novamente em {self.mfa_lockout_minutes} minutos.'
+            )
+
+        return super().form_invalid(form)
+
+    def _get_failures(self):
+        return self.request.session.get('mfa_failures', 0)
+
+    def _set_failures(self, count):
+        self.request.session['mfa_failures'] = count
+
+    def _reset_failures(self):
+        self.request.session.pop('mfa_failures', None)
+        self.request.session.pop('mfa_lockout_until', None)
 
 # @check_honeypot
 # def login(request):

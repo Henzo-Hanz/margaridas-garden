@@ -3,7 +3,7 @@
 {% block content %}
 
 <div class="login-container">
-<button class="btn-back login-back" onclick="window.location.href = '/login/'">← Voltar</button>
+<button class="btn-back login-back" onclick="window.location.href = '/logout/'">← Voltar</button>
   <div class="login-card">
     <div class="login-title">
       <div class="flower-login">
@@ -46,6 +46,9 @@
       </div>
       <button type="submit" class="btn-submit">Verificar</button>
     </form>
+    <p style="text-align: center; margin-top: 1.5rem;">
+      <a href="{% url 'mfa:skip' %}" class="mfa-skip-link">Pular verificação por agora</a>
+    </p>
     <div class="mfa-method-links">
       <p class="mfa-method-label">Outras opções:</p>
       <a href="{% url 'mfa:auth' 'FIDO2' %}" class="mfa-alt-link">Usar chave de segurança (FIDO2)</a>

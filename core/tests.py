@@ -3,7 +3,7 @@ Testes abrangentes de segurança e funcionalidade para o projeto Django.
 Cobre cenários legítimos, validação de entrada e ataques comuns.
 """
 
-from django.test import TestCase, Client, override_settings
+from django.test import TestCase, Client, RequestFactory, override_settings
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from django.urls import reverse
@@ -17,6 +17,14 @@ from core.security import encrypt_password, decrypt_password
 from core.forms import UserForm, LoginForm
 
 User = get_user_model()
+
+
+def _captcha_mock():
+    """Mock que faz CaptchaField.clean() sempre passar.
+
+    Uso em setUpClass ou como decorator @patch em testes de cadastro.
+    """
+    return patch('captcha.fields.CaptchaField.clean', return_value='dummy')
 
 
 # ==================== TESTES DE MODELOS ====================
@@ -49,8 +57,12 @@ class UserModelTest(TestCase):
 
     def test_user_password_hashing(self):
         """Verifica se a senha é armazenada de forma segura (não em texto plano)."""
-        self.assertNotEqual(self.user.password, "securepass123")
-        self.assertTrue(self.user.password.startswith("pbkdf2_sha256$"))
+        self.assertFalse(self.user.password.startswith("securepass123"))
+        # O hasher primário configurado é Argon2
+        self.assertTrue(
+            self.user.password.startswith("argon2"),
+            f"Esperava hash Argon2, obteve: {self.user.password[:20]}..."
+        )
 
     def test_user_str_representation(self):
         """Verifica a representação em string do modelo User."""
@@ -197,47 +209,54 @@ class IncomeModelTest(TestCase):
 class UserFormTest(TestCase):
     """Testes de validação do formulário de registro de usuário."""
 
+    def setUp(self):
+        self.captcha_patch = _captcha_mock()
+        self.captcha_patch.start()
+
+    def tearDown(self):
+        self.captcha_patch.stop()
+
     def test_user_form_valid(self):
         """Testa criação de usuário com dados válidos no formulário."""
         form_data = {
-            "username": "newuser",
-            "email": "new@example.com",
-            "password": "SecurePass123!"
+            "username": "margarida",
+            "email": "margarida@jardim.local",
+            "password": "MinhaSenhaForte123!"
         }
         form = UserForm(data=form_data)
         self.assertTrue(form.is_valid())
 
     def test_user_form_password_too_short(self):
-        """Testa rejeição de senhas com menos de 8 caracteres (Validação de Força)."""
+        """Testa rejeição de senhas com menos de 8 caracteres."""
         form_data = {
-            "username": "newuser",
-            "email": "new@example.com",
-            "password": "short"
+            "username": "novo_user",
+            "email": "novo@jardim.local",
+            "password": "curta"
         }
         form = UserForm(data=form_data)
         self.assertFalse(form.is_valid())
 
     def test_user_form_duplicate_email(self):
-        """Testa rejeição de emails duplicados (Validação de Integridade)."""
+        """Testa rejeição de emails duplicados."""
         User.objects.create_user(
-            username="existing",
-            email="existing@example.com",
-            password="pass123"
+            username="existente",
+            email="existente@jardim.local",
+            password="SenhaValida123!"
         )
         form_data = {
-            "username": "newuser",
-            "email": "existing@example.com",
-            "password": "securepass123"
+            "username": "outro_user",
+            "email": "existente@jardim.local",
+            "password": "OutraSenhaForte456!"
         }
         form = UserForm(data=form_data)
         self.assertFalse(form.is_valid())
 
     def test_user_form_invalid_email(self):
-        """Testa rejeição de emails mal formatados (Validação de Entrada)."""
+        """Testa rejeição de emails mal formatados."""
         form_data = {
-            "username": "newuser",
-            "email": "not_an_email",
-            "password": "SecurePass123!"
+            "username": "invalido",
+            "email": "não_é_email",
+            "password": "SenhaForte789!"
         }
         form = UserForm(data=form_data)
         self.assertFalse(form.is_valid())
@@ -246,31 +265,39 @@ class UserFormTest(TestCase):
 class LoginFormTest(TestCase):
     """Testes de validação do formulário de login."""
 
+    def setUp(self):
+        self.factory = RequestFactory()
+        self.user = User.objects.create_user(
+            username="formuser",
+            email="user@example.com",
+            password="securepass123"
+        )
+
     def test_login_form_valid(self):
         """Testa formulário de login com dados válidos."""
-        form_data = {
-            "email": "user@example.com",
+        request = self.factory.post("/login/", {
+            "username": "user@example.com",
             "password": "securepass123"
-        }
-        form = LoginForm(data=form_data)
+        })
+        form = LoginForm(data=request.POST, request=request)
         self.assertTrue(form.is_valid())
 
     def test_login_form_invalid_email(self):
         """Testa rejeição de email mal formatado no login."""
-        form_data = {
-            "email": "invalid_email",
+        request = self.factory.post("/login/", {
+            "username": "invalid_email",
             "password": "securepass123"
-        }
-        form = LoginForm(data=form_data)
+        })
+        form = LoginForm(data=request.POST, request=request)
         self.assertFalse(form.is_valid())
 
     def test_login_form_empty_password(self):
         """Testa rejeição de formulário com senha vazia."""
-        form_data = {
-            "email": "user@example.com",
+        request = self.factory.post("/login/", {
+            "username": "user@example.com",
             "password": ""
-        }
-        form = LoginForm(data=form_data)
+        })
+        form = LoginForm(data=request.POST, request=request)
         self.assertFalse(form.is_valid())
 
 
@@ -288,45 +315,49 @@ class AuthenticationSecurityTest(TestCase):
             password="securepass123"
         )
 
-    def test_cadastro_successful(self):
+    @patch('captcha.fields.CaptchaField.clean', return_value='dummy')
+    def test_cadastro_successful(self, _mock_captcha):
         """Testa registro bem-sucedido de novo usuário."""
         response = self.client.post(reverse("cadastro"), {
-            "username": "newuser",
-            "email": "newuser@example.com",
-            "password": "SecurePass123!",
+            "username": "margarida",
+            "email": "margarida@jardim.local",
+            "password": "MinhaSenhaForte123!",
             "botfield": ""
         })
-        self.assertEqual(response.status_code, 302)  # Redirect após sucesso
-        self.assertTrue(User.objects.filter(username="newuser").exists())
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(User.objects.filter(username="margarida").exists())
 
-    def test_cadastro_duplicate_email_xss_attempt(self):
-        """Testa prevenção de XSS durante cadastro (Ataque Malicioso)."""
-        malicious_email = "test<script>alert('xss')</script>@example.com"
+    @patch('captcha.fields.CaptchaField.clean', return_value='dummy')
+    def test_cadastro_duplicate_email_xss_attempt(self, _mock_captcha):
+        """Testa prevenção de XSS durante cadastro."""
+        malicious_email = "test<script>alert('xss')</script>@jardim.local"
         response = self.client.post(reverse("cadastro"), {
             "username": "attacker",
             "email": malicious_email,
-            "password": "SecurePass123!",
+            "password": "SenhaXSS123!",
             "botfield": ""
         })
-        # Form deve rejeitar email mal formatado
-        self.assertEqual(response.status_code, 200)  # Renderiza form novamente
+        self.assertEqual(response.status_code, 200)
         self.assertFalse(User.objects.filter(email=malicious_email).exists())
 
     def test_login_with_correct_credentials(self):
         """Testa login bem-sucedido com credenciais corretas."""
         response = self.client.post(reverse("login"), {
-            "email": "test@example.com",
+            "username": "test@example.com",
             "password": "securepass123",
             "botfield": ""
         })
-        self.assertEqual(response.status_code, 302)  # Redirect
-        # Verifica se usuário está autenticado
-        self.assertEqual(int(self.client.session.get("_auth_user_id", 0)), self.user.id)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(response.url, ["/dashboard", "/dashboard/"])
+        self.assertEqual(
+            int(self.client.session.get("_auth_user_id", 0)),
+            self.user.id
+        )
 
     def test_login_invalid_email_format(self):
         """Testa login com email em formato inválido."""
         response = self.client.post(reverse("login"), {
-            "email": "not_an_email",
+            "username": "not_an_email",
             "password": "securepass123",
             "botfield": ""
         })
@@ -336,7 +367,7 @@ class AuthenticationSecurityTest(TestCase):
     def test_login_wrong_password(self):
         """Testa rejeição de login com senha incorreta."""
         response = self.client.post(reverse("login"), {
-            "email": "test@example.com",
+            "username": "test@example.com",
             "password": "wrongpassword",
             "botfield": ""
         })
@@ -346,7 +377,7 @@ class AuthenticationSecurityTest(TestCase):
     def test_login_nonexistent_email(self):
         """Testa login com email não registrado."""
         response = self.client.post(reverse("login"), {
-            "email": "nonexistent@example.com",
+            "username": "nonexistent@example.com",
             "password": "securepass123",
             "botfield": ""
         })
@@ -357,7 +388,7 @@ class AuthenticationSecurityTest(TestCase):
         """Testa proteção contra SQL Injection no login (Ataque Comum)."""
         # Django ORM protege automaticamente via FormField validation
         response = self.client.post(reverse("login"), {
-            "email": "test@example.com' OR '1'='1",
+            "username": "test@example.com' OR '1'='1",
             "password": "anything",
             "botfield": ""
         })
@@ -1357,28 +1388,28 @@ class MaliciousInputTest(TestCase):
         return {"HTTP_X_API_KEY": "test-api-key-45678"}
 
     def test_sql_injection_in_name_field(self):
-        """Testa que SQL Injection é prevenida em campos de texto."""
+        """Testa que SQL Injection é prevenida — ORM trata payload como string literal."""
         self.client.login(username="testuser", password="securepass123")
-        
-        # Tentativa de SQL Injection no campo de nome
+
         payload = {
             "name": "'; DROP TABLE expenses; --",
             "value": 10.50,
             "method": "cash"
         }
-        
+
         response = self.client.post(
             "/api/treasury/expenses",
             data=json.dumps(payload),
             content_type="application/json",
             **self._auth_headers()
         )
-        
-        # Deve aceitar como string literal (protegido pelo ORM)
-        if response.status_code == 201:
-            created = json.loads(response.content)
-            # Verificar que registrou como string, não executou
-            self.assertIn("DROP TABLE", created["name"])
+
+        self.assertEqual(response.status_code, 201)
+        created = json.loads(response.content)
+        self.assertIn("DROP TABLE", created["name"])
+
+        # Confirma que a tabela ainda existe
+        self.assertTrue(Expense.objects.exists())
 
     def test_very_long_string_in_name(self):
         """Testa limites de tamanho de campo (Boundary Testing)."""
@@ -1567,15 +1598,18 @@ class PasswordEncryptionTest(TestCase):
     """Testes específicos para criptografia de senha."""
 
     def test_password_encryption_strength(self):
-        """Testa que senhas são criptografadas com algoritmo forte."""
+        """Testa que senhas são criptografadas com algoritmo forte (Argon2)."""
         user = User.objects.create_user(
             username="testuser",
             email="test@example.com",
             password="MySecurePassword123"
         )
         
-        # Verifica que usa PBKDF2 (padrão do Django)
-        self.assertTrue(user.password.startswith("pbkdf2_sha256$"))
+        # Argon2 é o hasher primário configurado (settings.PASSWORD_HASHERS)
+        self.assertTrue(
+            user.password.startswith("argon2"),
+            f"Esperava hash Argon2, obteve: {user.password[:20]}..."
+        )
 
     def test_plaintext_password_never_stored(self):
         """Testa que senha em plaintext nunca é armazenada."""
@@ -1622,26 +1656,22 @@ class APICSRFSecurityTest(TestCase):
     def test_api_post_with_csrf_token_accepted(self):
         """Testa que POST em API com CSRF token é aceito."""
         self.client.login(username="testuser", password="securepass123")
-        # Obtem CSRF token apos login
-        response = self.client.get("/garden/")
-        csrf_cookie = self.client.cookies.get('csrftoken')
-        if csrf_cookie is None:
+        # Garante que o cookie CSRF esteja presente
+        self.client.get("/api/csrf")
+        csrf_token = self.client.cookies.get('csrftoken')
+        if csrf_token is None:
             self.skipTest("CSRF cookie not set")
-        csrf_token = csrf_cookie.value
-        
-        self.client.login(username="testuser", password="securepass123")
-        
+
         response = self.client.post(
             "/api/passwords",
-            data=json.dumps({"service_name": "Test", "password": "StrongPass123!"}),
+            data=json.dumps({"service_name": "GitHub", "password": "MinhaSenhaForte123!"}),
             content_type="application/json",
-            HTTP_X_CSRFTOKEN=csrf_token
+            HTTP_X_CSRFTOKEN=csrf_token.value
         )
-        
-        self.assertIn(response.status_code, [201, 403])
-        if response.status_code == 201:
-            data = json.loads(response.content)
-            self.assertEqual(data["service_name"], "Test")
+
+        self.assertEqual(response.status_code, 201)
+        data = json.loads(response.content)
+        self.assertEqual(data["service_name"], "GitHub")
 
     @override_settings(INTERNAL_API_KEY="test-api-key-12345")
     def test_api_post_with_api_key_accepted(self):
@@ -1650,12 +1680,12 @@ class APICSRFSecurityTest(TestCase):
         
         response = self.client.post(
             "/api/passwords",
-            data=json.dumps({"service_name": "Test", "password": "StrongPass123!"}),
+            data=json.dumps({"service_name": "GitHub", "password": "MinhaSenhaForte123!"}),
             content_type="application/json",
             HTTP_X_API_KEY="test-api-key-12345"
         )
         
-        self.assertIn(response.status_code, [201, 400])
+        self.assertEqual(response.status_code, 201)
         if response.status_code != 201:
             self.assertIn(response.status_code, [201, 403])
 
@@ -1688,7 +1718,7 @@ class RateLimitingSecurityTest(TestCase):
         """Testa que acesso básico à API funciona normalmente."""
         self.client.login(username="testuser", password="securepass123")
         response = self.client.get("/api/treasury/expenses", **self._auth_headers())
-        self.assertIn(response.status_code, [200, 403])
+        self.assertEqual(response.status_code, 200)
 
 
 # ==================== TESTES DE HARDENING DO RATE LIMITER ====================
@@ -1820,12 +1850,12 @@ class RateLimiterHardeningTest(TestCase):
         """Response de login bloqueado contem header Retry-After."""
         for _ in range(5):
             self.client.post("/login/", {
-                "email": "hardening@example.com",
+                "username": "hardening@example.com",
                 "password": "wrong_password",
                 "botfield": ""
             })
         response = self.client.post("/login/", {
-            "email": "hardening@example.com",
+            "username": "hardening@example.com",
             "password": "wrong_password",
             "botfield": ""
         })
@@ -1856,7 +1886,7 @@ class RateLimiterHardeningTest(TestCase):
         """Bloqueio por IP cria RateLimitAuditLog com event_type=login_ip."""
         for _ in range(6):
             self.client.post("/login/", {
-                "email": "hardening@example.com",
+                "username": "hardening@example.com",
                 "password": "wrong",
                 "botfield": ""
             })
@@ -1869,7 +1899,7 @@ class RateLimiterHardeningTest(TestCase):
         email = "hardening@example.com"
         for _ in range(6):
             self.client.post("/login/", {
-                "email": email,
+                "username": email,
                 "password": "wrong",
                 "botfield": ""
             })
@@ -1883,7 +1913,7 @@ class RateLimiterHardeningTest(TestCase):
     def test_audit_log_not_created_below_limit(self):
         """Tentativas abaixo do limite NAO criam logs de auditoria."""
         self.client.post("/login/", {
-            "email": "hardening@example.com",
+            "username": "hardening@example.com",
             "password": "wrong",
             "botfield": ""
         })
@@ -1894,7 +1924,7 @@ class RateLimiterHardeningTest(TestCase):
         for _ in range(6):
             self.client.post(
                 "/login/",
-                {"email": "hardening@example.com", "password": "wrong", "botfield": ""},
+                {"username": "hardening@example.com", "password": "wrong", "botfield": ""},
                 REMOTE_ADDR="203.0.113.42"
             )
         log = RateLimitAuditLog.objects.filter(event_type="login_ip").first()
@@ -1952,23 +1982,143 @@ class JSONSecurityValidationTest(TestCase):
 
 # ==================== RESUMO DOS TESTES ====================
 """
-Total de testes: 75
+Total de testes: 87+
 
 Cobertura de Segurança:
 1. Modelos: Validações, constraints, relações
 2. Formulários: Validação de entrada, força de senha, duplicação
-3. Autenticação: Login, logout, registro, proteção de rota
-4. API: Autorização, autenticação, validação de entrada, CSRF
-5. Criptografia: Encriptação de credenciais, força de algoritmo
-6. Entrada Maliciosa: SQL Injection, XSS, Buffer Overflow, Unicode
+3. Autenticação: Login (credenciais corretas/erradas, SQLi, timing-safe),
+                  logout, registro (com captcha mockado)
+4. API: Autorização, autenticação (API Key + CSRF), validação de entrada
+5. Criptografia: Encriptação de credenciais, hash Argon2
+6. Entrada Maliciosa: SQL Injection, Null Byte, Unicode, strings longas
 7. Sessão: Tokens, logout, invalidação
-8. Integridade: Associações de dados, constraints
-9. Proteção CSRF: APIs protegidas contra ataques CSRF
-10. Rate Limiting: Limitação de requisições em APIs
-11. Validação JSON: Tamanho máximo e valores negativos
+8. Rate Limiting: Sliding window, XFF confiável, Retry-After header,
+                  auditoria (RateLimitAuditLog), email hasheado
+9. Proteção CSRF + API Key: Desafio duplo (cookie + header)
+10. Validação JSON: Tamanho máximo, profundidade, valores negativos
 
 Próximas ações recomendadas:
 - Executar: python manage.py test core
 - Cobertura: coverage run --source='.' manage.py test core
 - Análise: coverage report
 """
+
+
+# ==================== TESTES DE MFA ====================
+
+class MFAFlowTest(TestCase):
+    """Testes do fluxo completo de MFA (autenticacao multi-fator)."""
+
+    def setUp(self):
+        """Cria usuario e chave MFA para testes."""
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="mfauser",
+            email="mfa@example.com",
+            password="MfaPass123!"
+        )
+
+    def _create_mfa_key(self, user, method="TOTP", name="Test TOTP Key"):
+        """Cria uma chave MFA de teste."""
+        from mfa.models import MFAKey
+        import os
+        secret = os.urandom(32).hex()
+        return MFAKey.objects.create(
+            user=user,
+            method=method,
+            name=name,
+            secret=secret,
+        )
+
+    def _login(self):
+        """Autentica o usuario (passo 1: credenciais)."""
+        return self.client.post("/login/", {
+            "username": "mfa@example.com",
+            "password": "MfaPass123!",
+            "botfield": ""
+        })
+
+    # ---------- Authentication guard tests ----------
+
+    def test_unauthenticated_mfa_list_redirects(self):
+        """GET /mfa/ sem autenticacao redireciona para login."""
+        response = self.client.get("/mfa/")
+        self.assertRedirects(response, "/login/?next=/mfa/")
+
+    def test_unauthenticated_mfa_create_redirects(self):
+        """GET /mfa/create/TOTP/ sem autenticacao redireciona para login."""
+        response = self.client.get("/mfa/create/TOTP/")
+        self.assertRedirects(response, "/login/?next=/mfa/create/TOTP/")
+
+    def test_unauthenticated_mfa_delete_redirects(self):
+        """GET /mfa/delete/N/ sem autenticacao redireciona para login."""
+        response = self.client.get("/mfa/delete/9999/")
+        self.assertIn(response.status_code, (302, 404))
+
+    def test_authenticated_mfa_list_returns_200(self):
+        """GET /mfa/ autenticado retorna 200 com template mfa/mfakey_list.html."""
+        self._login()
+        response = self.client.get("/mfa/")
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "mfa/mfakey_list.html")
+
+    def test_mfa_auth_view_accessible_semi_authenticated(self):
+        """GET /mfa/auth/TOTP/ e acessivel apos login com chave cadastrada."""
+        self._create_mfa_key(self.user)
+        login_resp = self._login()
+        response = self.client.get("/mfa/auth/TOTP/")
+        self.assertEqual(response.status_code, 200)
+
+    # ---------- Optional MFA / skip flow tests ----------
+
+    def test_skip_mfa_redirects_to_dashboard_with_warning(self):
+        """Usuario que clica 'Pular' e redirecionado ao dashboard com mfa_skipped."""
+        self._create_mfa_key(self.user)
+        self._login()
+        response = self.client.get("/mfa/skip/")
+        self.assertRedirects(response, "/dashboard/")
+        session = self.client.session
+        self.assertTrue(session.get('mfa_skipped'))
+
+    def test_skip_mfa_shows_warning_message(self):
+        """Skip MFA mostra mensagem flash de aviso."""
+        self._create_mfa_key(self.user)
+        self._login()
+        response = self.client.get("/mfa/skip/", follow=True)
+        messages_list = list(response.context['messages'])
+        self.assertTrue(any("menos protegida" in str(m) for m in messages_list))
+
+    def test_user_without_mfa_goes_directly_to_dashboard(self):
+        """Usuario SEM chave MFA nao e redirecionado ao MFA auth."""
+        response = self._login()
+        self.assertRedirects(response, "/dashboard/")
+
+    # ---------- Management tests ----------
+
+    def test_mfa_key_creation_requires_full_auth(self):
+        """Criacao de chave MFA requer autenticacao completa."""
+        response = self.client.get("/mfa/create/TOTP/")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith("/login/"))
+
+    def test_user_can_list_own_mfa_keys(self):
+        """Usuario autenticado pode listar suas proprias chaves."""
+        self._create_mfa_key(self.user, name="Minha Chave")
+        self._login()
+        self.client.get("/mfa/skip/")
+        response = self.client.get("/mfa/")
+        self.assertIn(response.status_code, (200, 302))
+
+    # ---------- Redirect tests ----------
+
+    def test_authenticated_user_redirected_from_login(self):
+        """Usuario ja autenticado visitando /login/ e redirecionado."""
+        self._login()
+        response = self.client.get("/login/")
+        self.assertRedirects(response, "/dashboard/")
+
+    def test_next_param_preserved_through_login(self):
+        """Parametro next e preservado apos o login."""
+        response = self.client.get("/login/?next=/garden/")
+        self.assertContains(response, 'value="/garden/"')

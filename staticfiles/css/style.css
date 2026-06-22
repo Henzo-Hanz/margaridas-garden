@@ -3729,3 +3729,34 @@ transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     transform: translateX(-50%) translateY(0) scale(1);
   }
 }
+
+/* ==================== CAPTCHA — Custom Styling ==================== */
+
+/* Imagem do captcha — alinhada ao form-group */
+.form-group img.captcha {
+  display: block;
+  width: stretch;
+  height: auto;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-light);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  margin-bottom: 1rem;
+  cursor: pointer;
+  object-fit: contain;
+}
+
+.form-group img.captcha:hover {
+  border-color: var(--grass-dark);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Campo de texto do captcha — herda .form-group input, só ajustes extras */
+.form-group input[name$="_1"] {
+  font-family: "Nunito", sans-serif;
+}
+
+/* Oculta o hidden field (já é hidden por padrão, redundância segura) */
+.form-group input[name$="_0"] {
+  display: none;
+}
