@@ -43,14 +43,14 @@ function renderCredentials(creds) {
       ${c.notes ? `<div class="credential-notes">${escapeHtml(c.notes)}</div>` : ''}
       <div class="credential-pwd-row">
         <code class="pwd-display">${c.password}</code>
-        <div class="credential-pwd-actions">
-          <button class="btn-small btn-show-pwd" data-id="${c.id}">${SVG_EYE} Ver</button>
-          <button class="btn-small btn-copy-pwd" data-id="${c.id}">${SVG_COPY} Copiar</button>
-        </div>
       </div>
       <div class="credential-actions">
         <button class="btn-small btn-edit" data-id="${c.id}">${SVG_EDIT} Editar</button>
         <button class="btn-small btn-delete" data-id="${c.id}">${SVG_DELETE} Excluir</button>
+        <div class="credential-pwd-actions">
+          <button class="btn-small btn-show-pwd" data-id="${c.id}">${SVG_EYE} Ver</button>
+          <button class="btn-small btn-copy-pwd" data-id="${c.id}">${SVG_COPY} Copiar</button>
+        </div>
       </div>
     `;
     listEl.appendChild(card);

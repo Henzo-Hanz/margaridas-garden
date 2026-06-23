@@ -31,9 +31,9 @@ Seguranca
 
 from django.shortcuts import render, redirect
 from .forms import UserForm, LoginForm,EditNameForm
-from .models import User, Expense, Income, Credential, CredentialAccessLog
+from .models import User, Expense, Income, Credential, CredentialAccessLog, TrustedDevice
 from .security import encrypt_password, decrypt_password
-from django.contrib.auth import login as auth_login, logout as auth_logout
+from django.contrib.auth import login as auth_login, logout as auth_logout, BACKEND_SESSION_KEY
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, HttpResponse, HttpResponseNotFound
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
@@ -51,6 +51,7 @@ from social_django.models import UserSocialAuth
 from django.conf import settings
 from django.contrib.auth.views import PasswordResetView
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 from django.contrib.admin import AdminSite
 from honeypot.decorators import check_honeypot
 from django.core.exceptions import ValidationError
@@ -58,6 +59,7 @@ from django.contrib import messages
 
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from mfa.views import LoginView as MFALoginView
+from mfa.models import MFAKey
 from django.shortcuts import redirect
 from django.utils.decorators import method_decorator
 
@@ -108,6 +110,21 @@ class CustomLoginView(MFALoginView):
     form_class = LoginForm
     redirect_authenticated_user = True
 
+    def form_valid(self, form):
+        user = form.get_user()
+        if TrustedDevice.is_trusted(user, self.request):
+            auth_login(self.request, user)
+            TrustedDevice.trust(user, self.request, 'mfa_done')
+            return HttpResponseRedirect(self.get_success_url())
+        if not user.mfakey_set.exists():
+            self.request.session['mfa_user'] = {
+                'pk': user.pk,
+                'backend': user.backend,
+            }
+            self.request.session['mfa_success_url'] = self.get_success_url()
+            return HttpResponseRedirect('/mfa/checkin/')
+        return super().form_valid(form)
+
     def form_invalid(self, form):
         response = super().form_invalid(form)
         if hasattr(form, '_retry_after') and form._retry_after:
@@ -119,35 +136,42 @@ from django.views import View
 from django.http import HttpResponseRedirect
 from django.contrib import messages
 from mfa.views import MFAAuthView
+from django.contrib.auth import get_user_model
 
 
-class SkipMFAView(View):
-    """Permite ao usuario semi-autenticado pular o desafio MFA.
+class PostponeMFAView(View):
+    """Adia o check-in MFA por N dias criando TrustedDevice.
 
-    Define mfa_skipped=True na sessao e redireciona para o dashboard
-    com um aviso de que a conta esta menos protegida.
-    A view e decorada com @public em urls.py, entao funciona no estado
-    semi-autenticado (pos-password, pre-MFA).
+    Substitui o antigo SkipMFAView. Agora 'pular' cria um dispositivo
+    confiado por User.mfa_trust_days dias. Findo o prazo, o MFA
+    sera exigido novamente no proximo login.
+
+    Decorada com @public em urls.py para funcionar semi-autenticado.
     """
     def get(self, request, *args, **kwargs):
         mfa_user = request.session.get('mfa_user')
         if not mfa_user and not request.user.is_authenticated:
             return HttpResponseRedirect('/login/')
-        request.session['mfa_skipped'] = True
-        if not request.user.is_authenticated:
-            from django.contrib.auth import login as auth_login
-            from django.contrib.auth import get_user_model
-            UserModel = get_user_model()
+
+        if request.user.is_authenticated:
+            user = request.user
+        else:
             try:
+                UserModel = get_user_model()
                 user = UserModel.objects.get(pk=mfa_user['pk'])
-                auth_login(request, user, backend=mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend'))
-                request.session.pop('mfa_user', None)
-                request.session.pop('mfa_success_url', None)
             except Exception:
                 return HttpResponseRedirect('/login/')
+
+        interval = user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
+        TrustedDevice.trust(user, request, 'skip_mfa')
+        auth_login(request, user, backend=mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend'))
+        request.session.pop('mfa_user', None)
+        request.session.pop('mfa_success_url', None)
+
         messages.warning(
             request,
-            'Você pulou a verificação MFA. Sua conta está menos protegida.'
+            f'Verificacao adiada por {interval} dias. '
+            f'Sua conta esta menos protegida ate la.'
         )
         return HttpResponseRedirect('/dashboard/')
 
@@ -162,10 +186,17 @@ class RateLimitedMFAAuthView(MFAAuthView):
     mfa_failure_limit = getattr(settings, 'MFA_FAILURE_LIMIT', 5)
     mfa_lockout_minutes = getattr(settings, 'MFA_LOCKOUT_MINUTES', 15)
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['mfa_trust_days'] = self.request.user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
+        return context
+
     def form_valid(self, form):
         response = super().form_valid(form)
         if response.status_code == 302:
             self._reset_failures()
+            if self.request.POST.get('trust_device'):
+                TrustedDevice.trust(self.request.user, self.request, 'mfa_done')
         return response
 
     def form_invalid(self, form):
@@ -173,7 +204,6 @@ class RateLimitedMFAAuthView(MFAAuthView):
         lockout_until = self.request.session.get('mfa_lockout_until')
 
         if lockout_until and time.time() < lockout_until:
-            from django.contrib import messages
             messages.error(
                 self.request,
                 f'Demasiadas tentativas. Tente novamente em {self.mfa_lockout_minutes} minutos.'
@@ -186,7 +216,6 @@ class RateLimitedMFAAuthView(MFAAuthView):
         if failures >= self.mfa_failure_limit:
             lockout_ts = time.time() + (self.mfa_lockout_minutes * 60)
             self.request.session['mfa_lockout_until'] = lockout_ts
-            from django.contrib import messages
             messages.error(
                 self.request,
                 f'Demasiadas tentativas. Tente novamente em {self.mfa_lockout_minutes} minutos.'
@@ -203,6 +232,125 @@ class RateLimitedMFAAuthView(MFAAuthView):
     def _reset_failures(self):
         self.request.session.pop('mfa_failures', None)
         self.request.session.pop('mfa_lockout_until', None)
+
+
+class NoKeyCheckinView(View):
+    """Check-in de seguranca para usuarios sem chave MFA.
+
+    Aparece quando TrustedDevice expirou e o usuario nao tem
+    nenhuma MFAKey cadastrada. Oferece criar chave ou adiar.
+
+    Decorada com @public para funcionar no estado semi-autenticado
+    (pos-password, pre-MFA).
+    """
+    template_name = 'mfa/checkin_prompt.html'
+
+    def get(self, request):
+        mfa_user = request.session.get('mfa_user')
+        if not mfa_user and not request.user.is_authenticated:
+            return HttpResponseRedirect('/login/')
+
+        if request.user.is_authenticated:
+            user = request.user
+        else:
+            try:
+                UserModel = get_user_model()
+                user = UserModel.objects.get(pk=mfa_user['pk'])
+            except Exception:
+                return HttpResponseRedirect('/login/')
+
+        user_has_keys = MFAKey.objects.filter(user=user).exists()
+        if user_has_keys:
+            if not request.session.get('mfa_user'):
+                backend = request.session.get(BACKEND_SESSION_KEY)
+                if not backend:
+                    backend = getattr(user, 'backend', 'django.contrib.auth.backends.ModelBackend')
+                request.session['mfa_user'] = {
+                    'pk': user.pk,
+                    'backend': backend,
+                }
+                request.session['mfa_success_url'] = '/dashboard/'
+            return HttpResponseRedirect('/mfa/auth/TOTP/')
+
+        return render(request, self.template_name, {
+            'mfa_trust_days': user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7),
+        })
+
+    def post(self, request):
+        mfa_user = request.session.get('mfa_user')
+        if not mfa_user and not request.user.is_authenticated:
+            return HttpResponseRedirect('/login/')
+
+        if request.user.is_authenticated:
+            user = request.user
+        else:
+            try:
+                UserModel = get_user_model()
+                user = UserModel.objects.get(pk=mfa_user['pk'])
+            except Exception:
+                return HttpResponseRedirect('/login/')
+
+        action = request.POST.get('action')
+        if action == 'create':
+            if not request.user.is_authenticated:
+                auth_login(request, user, backend=mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend'))
+            request.session.pop('mfa_user', None)
+            request.session.pop('mfa_success_url', None)
+            return HttpResponseRedirect('/mfa/create/TOTP/')
+
+        TrustedDevice.trust(user, request, 'no_key_skip')
+        if not request.user.is_authenticated:
+            auth_login(request, user, backend=mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend'))
+        request.session.pop('mfa_user', None)
+        request.session.pop('mfa_success_url', None)
+
+        interval = user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
+        messages.info(
+            request,
+            f'Tudo bem! Lembraremos em {interval} dias.'
+        )
+        return HttpResponseRedirect('/dashboard/')
+
+
+class OAuth2CheckinView(View):
+    """Intercepta login OAuth2 para fazer check-in MFA.
+
+    Apos callback social bem-sucedido, verifica se o dispositivo
+    e confiavel. Se sim, libera direto. Se nao, redireciona para
+    MFA ou check-in dependendo se o usuario tem chave cadastrada.
+    """
+    def get(self, request):
+        if not request.user.is_authenticated:
+            return HttpResponseRedirect('/login/')
+
+        if TrustedDevice.is_trusted(request.user, request):
+            TrustedDevice.trust(request.user, request, 'mfa_done')
+            return HttpResponseRedirect('/dashboard/')
+
+        has_keys = MFAKey.objects.filter(user=request.user).exists()
+        backend = request.session.get(BACKEND_SESSION_KEY)
+        if not backend:
+            backend = getattr(request.user, 'backend', 'django.contrib.auth.backends.ModelBackend')
+        request.session['mfa_user'] = {
+            'pk': request.user.pk,
+            'backend': backend,
+        }
+        request.session['mfa_success_url'] = '/dashboard/'
+
+        if has_keys:
+            return HttpResponseRedirect('/mfa/auth/TOTP/')
+
+        return HttpResponseRedirect('/mfa/checkin/')
+
+
+@login_required(login_url="/login/")
+@require_POST
+def revoke_all_devices(request):
+    """Revoga todos os dispositivos confiados do usuario."""
+    TrustedDevice.objects.filter(user=request.user).delete()
+    messages.success(request, "Todos os dispositivos confiados foram revogados.")
+    return HttpResponseRedirect('/meu_perfil/')
+
 
 # @check_honeypot
 # def login(request):
@@ -280,6 +428,13 @@ def cadastro(request):
     else:
         form = UserForm()
     return render(request, "cadastro.html", {"form": form})
+
+
+@login_required(login_url="/login/")
+def nudge_dismiss(request):
+    """Marca o banner MFA como dispensado nesta sessao."""
+    request.session['mfa_nudge_dismissed'] = True
+    return JsonResponse({"dismissed": True})
 
 
 @login_required(login_url="/login/")
@@ -1897,17 +2052,21 @@ class CustomPasswordResetView(PasswordResetView):
 @login_required(login_url="/login/")
 @ensure_csrf_cookie
 def meu_perfil(request):
-    """View para exibir o perfil do usuario.
+    """View para exibir o perfil do usuario com configuracoes de seguranca.
 
-    Renderiza a pagina 'meu_perfil.html' com os dados do usuario logado.
-
-    Args:
-        request: HttpRequest do Django.
-
-    Returns:
-        HttpResponse: Renderizacao de 'meu_perfil.html' com contexto do usuario.
+    Alem dos dados do perfil, gerencia a configuracao do intervalo
+    MFA (mfa_trust_days) e exibe os dispositivos confiados.
     """
     if request.method == "POST":
+        if 'mfa_trust_days' in request.POST:
+            days = int(request.POST.get('mfa_trust_days'))
+            if days in (7, 14, 30):
+                request.user.mfa_trust_days = days
+                request.user.save()
+                messages.success(request, "Intervalo de verificacao atualizado!")
+            else:
+                messages.error(request, "Valor invalido. Escolha 7, 14 ou 30 dias.")
+            return redirect("meu_perfil")
         form = EditNameForm(request.POST, instance=request.user)
         if form.is_valid():
             form.save()
@@ -1917,7 +2076,13 @@ def meu_perfil(request):
             for field, errors in form.errors.items():
                 for error in errors:
                     messages.error(request, f"{error}")
-    return render(request, "meu_perfil.html")
+    trusted_devices = TrustedDevice.objects.filter(
+        user=request.user
+    ).order_by('-last_used_at')
+    return render(request, "meu_perfil.html", {
+        "trusted_devices": trusted_devices,
+        "mfa_trust_days": request.user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7),
+    })
 
 
 @login_required(login_url="/login/")

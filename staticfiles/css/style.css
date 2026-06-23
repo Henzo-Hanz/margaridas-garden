@@ -1323,7 +1323,7 @@ button, input[type="button"], input[type="submit"] {
 
 .credential-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 0.5rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border-light);
@@ -1464,7 +1464,8 @@ button, input[type="button"], input[type="submit"] {
   padding: 0;
   border-radius: 50%;
   border: 3px solid var(--grass-green);
-  background: var(--bg-card);
+  background: var(--text-dark);
+  color:var(--bg-card);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1487,7 +1488,8 @@ button, input[type="button"], input[type="submit"] {
   min-height: 0;
   border-radius: 50%;
   font-size: 1.35rem;
-  background: var(--flower-pink);
+  background: var(--text-dark);
+  color:var(--bg-card);
 }
 
 .profile-photo:hover,
@@ -1524,8 +1526,8 @@ button, input[type="button"], input[type="submit"] {
   width: 3.9rem;
   height: 3.9rem;
   border-radius: 50%;
-  background: #171822;
-  color: #ffffff;
+  background: var(--text-dark);
+  color:var(--bg-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2925,6 +2927,186 @@ transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     flex: 1 1 100%;
   }
 }
+
+/* ==================== Security Section (meu_perfil) ==================== */
+
+.profile-security-section {
+  width: 100%;
+}
+
+.profile-security-divider {
+  margin: 1rem 0;
+  border: 0;
+  height: 1px;
+  background: var(--outline);
+}
+
+.profile-security-section h3 {
+  color: var(--text-heading);
+  font-family: "Domine", serif;
+  font-size: 1.2rem;
+  margin: 0 0 1rem;
+}
+
+.profile-security-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 2.5rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--flower-purple);
+  border-radius: 0.6rem;
+  background: var(--bg-card);
+  color: var(--flower-purple);
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 2px 6px var(--shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  cursor: pointer;
+}
+
+.profile-security-btn:hover,
+.profile-security-btn:focus-visible {
+  background: var(--flower-purple);
+  color: var(--text-on-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px var(--shadow);
+}
+
+.profile-modal--wide {
+  width: min(100%, 38rem);
+}
+
+.mfa-interval-config {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 1rem;
+  background: var(--bg-tab);
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.mfa-interval-config label {
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  color: var(--text-dark);
+}
+
+.mfa-inline-form {
+  display: inline;
+}
+
+.mfa-interval-config select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  background: var(--bg-input);
+  color: var(--text-dark);
+  cursor: pointer;
+  min-height: 2.5rem;
+}
+
+.mfa-interval-config select:focus {
+  outline: none;
+  border-color: var(--grass-green);
+  box-shadow: 0 0 0 3px rgba(95, 221, 77, 0.1);
+}
+
+.trusted-devices h3,
+.trusted-devices h4 {
+  color: var(--text-heading);
+  font-family: "Domine", serif;
+  font-size: 1.15rem;
+  margin-bottom: 0.75rem;
+}
+
+.trusted-devices ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.trusted-device-item {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.trusted-device-item:last-child {
+  border-bottom: none;
+}
+
+.trusted-device-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.trusted-device-expiry {
+  font-family: "Nunito", sans-serif;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.trusted-device-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--bg-tab);
+  color: var(--text-secondary);
+}
+
+.trusted-device-meta {
+  margin-top: 0.35rem;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.trusted-devices-empty {
+  font-family: "Nunito", sans-serif;
+  color: var(--text-secondary);
+  padding: 0.5rem 0;
+}
+
+.trusted-devices .delete-acount {
+  margin-top: 0.75rem;
+}
+
+.delete-warning {
+  margin: 0;
+  font-weight: 700;
+  color: var(--flower-rose);
+  line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+  .mfa-interval-config {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .trusted-device-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+}
+
 /* ==================== SHARED UTILITIES ==================== */
 
   .profile-menu-avatar .social-img{
@@ -3759,4 +3941,149 @@ transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 /* Oculta o hidden field (já é hidden por padrão, redundância segura) */
 .form-group input[name$="_0"] {
   display: none;
+}
+
+/* ==================== MFA NUDGE BANNER ==================== */
+
+@keyframes mfaFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mfa-nudge-banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0 0 12px 12px;
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+  animation: mfaFadeIn 0.4s ease forwards;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+
+.dashboard-wrapper {
+  position: relative;
+}
+
+.mfa-nudge-info {
+  background: var(--bg-card);
+  border: 1px solid var(--outline);
+  color: var(--text-dark);
+}
+
+.mfa-nudge-info .mfa-nudge-link {
+  color: var(--grass-green);
+}
+
+.mfa-nudge-warning {
+  background: var(--bg-surface);
+  border: 1px solid var(--outline);
+  color: var(--text-dark);
+  border-left: 3px solid #e8a817;
+}
+
+.mfa-nudge-warning .mfa-nudge-link {
+  color: #e8a817;
+}
+
+.mfa-nudge-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.mfa-nudge-text {
+  flex: 1;
+  min-width: 180px;
+}
+
+.mfa-nudge-link {
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+  flex-shrink: 0;
+}
+
+.mfa-nudge-link:hover {
+  opacity: 0.75;
+  text-decoration: underline;
+}
+
+.mfa-nudge-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  cursor: pointer;
+  padding: 0 0.25rem;
+  opacity: 0.5;
+  line-height: 1;
+  color: var(--text-dark);
+  transition: opacity 0.2s ease;
+  flex-shrink: 0;
+}
+
+.mfa-nudge-close:hover {
+  opacity: 1;
+}
+
+/* ==================== MFA SKIP LINK ==================== */
+
+.mfa-skip-link {
+  color: var(--grass-green);
+  text-decoration: none;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.mfa-skip-link:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+/* ==================== MFA RECOVERY CODE DISPLAY ==================== */
+
+.mfa-recovery-code-display {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--outline);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+
+.mfa-recovery-code-value {
+  font-family: monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+  word-break: break-all;
+  flex: 1;
+}
+
+.mfa-copy-btn {
+  background: var(--grass-green);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mfa-copy-btn:hover {
+  background: var(--grass-dark);
 }

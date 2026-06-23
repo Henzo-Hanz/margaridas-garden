@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Seguranca - Margarida's Garden{% endblock %}
+{% block content %}
+
+<div class="login-container">
+<button class="btn-back login-back" onclick="window.location.href = '/logout/'">&larr; Voltar</button>
+  <div class="login-card">
+    <div class="login-title">
+      <div class="flower-login">
+        <div class="flower-head rose">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+      <h1>Proteja sua conta</h1>
+      <div class="flower-login">
+        <div class="flower-head rose">
+          <div class="petal p1"></div>
+          <div class="petal p2"></div>
+          <div class="petal p3"></div>
+          <div class="petal p4"></div>
+          <div class="petal p5"></div>
+          <div class="petal p6"></div>
+          <div class="flower-center"></div>
+        </div>
+      </div>
+    </div>
+    <p class="mfa-subtitle">
+      Sua conta ainda nao tem autenticacao de dois fatores (MFA).
+      Recomendamos configurar para maior seguranca.
+    </p>
+    <p class="mfa-subtitle" style="margin-top: 0.5rem;">
+      A cada <strong>{{ mfa_trust_days }} dias</strong>, lembraremos voce.
+    </p>
+    <form method="POST">
+      {% csrf_token %}
+      <button type="submit" name="action" value="create" class="btn-submit" style="margin-bottom: 0.75rem;">
+        Configurar MFA agora
+      </button>
+      <button type="submit" name="action" value="postpone" class="btn-submit" style="background: var(--flower-silver, #888);">
+        Lembrar em {{ mfa_trust_days }} dias
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

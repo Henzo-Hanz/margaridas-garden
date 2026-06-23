@@ -11,7 +11,7 @@ Inclui:
     - Mixin HijackUserAdminMixin para impersonacao de usuarios
 """
 
-from .models import User, Expense, Income, Credential, CredentialAccessLog, RateLimitAuditLog
+from .models import User, Expense, Income, Credential, CredentialAccessLog, RateLimitAuditLog, TrustedDevice
 from .views import admin_site
 from django.contrib import admin
 from hijack.contrib.admin import HijackUserAdminMixin
@@ -101,3 +101,17 @@ admin_site.register(Association)
 admin_site.register(CredentialAccessLog, CredentialAccessLogAdmin)
 admin_site.register(RateLimitAuditLog, RateLimitAuditLogAdmin)
 admin_site.register(LoginAttempt, LoginAttemptAdmin)
+
+
+class TrustedDeviceAdmin(admin.ModelAdmin):
+    list_display = ("user", "method", "device_hash_short", "trusted_at", "expires_at", "interval_days")
+    list_filter = ("method", "trusted_at", "expires_at")
+    search_fields = ("user__username", "user__email")
+    readonly_fields = ("device_hash", "trusted_at", "last_used_at")
+
+    @admin.display(description="Device Hash (primeiros 12)")
+    def device_hash_short(self, obj):
+        return obj.device_hash[:12] + "..."
+
+
+admin_site.register(TrustedDevice, TrustedDeviceAdmin)

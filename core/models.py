@@ -11,11 +11,16 @@ Modelos:
     Credential: Credencial com senha criptografada (Fernet).
     CredentialAccessLog: Auditoria de acesso a senhas.
     SiteConfig: Chave/valor para config de deploy.
+    TrustedDevice: Dispositivo confiado para skip de MFA.
 """
 
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
+from datetime import timedelta
+from django.conf import settings
+import hmac
+import hashlib
 
 
 class User(AbstractUser):
@@ -29,6 +34,9 @@ class User(AbstractUser):
         password: Hash da senha (AbstractUser ja fornece este campo,
                   a redefinicao aqui e redundante mas mantida para
                   compatibilidade com migracoes existentes).
+        mfa_trust_days: Intervalo em dias para re-autenticacao MFA
+                        (7, 14 ou 30). Usado como intervalo de confianca
+                        de dispositivo e cadencia do check-in de seguranca.
 
     Note:
         O campo 'username' herdado de AbstractUser continua existindo,
@@ -37,7 +45,12 @@ class User(AbstractUser):
 
     email = models.EmailField(unique=True)
     password = models.CharField(max_length=128)
-    pfp=models.BinaryField(null=True, blank=True,editable=True)
+    pfp = models.BinaryField(null=True, blank=True, editable=True)
+    mfa_trust_days = models.PositiveSmallIntegerField(
+        default=7, null=True, blank=True,
+        verbose_name="Intervalo MFA (dias)",
+        help_text="A cada quantos dias o MFA e exigido (7, 14 ou 30)."
+    )
 
     def __str__(self):
         return self.username
@@ -264,3 +277,94 @@ class RateLimitAuditLog(models.Model):
 
     def __str__(self):
         return f"[{self.event_type}] {self.ip_address} em {self.timestamp}"
+
+
+class TrustedDevice(models.Model):
+    """Dispositivo confiado para adiar verificacao MFA.
+
+    Registra que um dispositivo (identificado por fingerprint do
+    user-agent + prefixo IP) foi confiado por N dias, permitindo
+    login sem desafio MFA durante esse periodo.
+
+    Attributes:
+        METHOD_CHOICES:
+            mfa_done    - Usuario completou o desafio MFA e confiou.
+            skip_mfa    - Usuario pulou o MFA mesmo tendo chave.
+            no_key_skip - Usuario sem chave MFA adiou o check-in.
+        user: Usuario dono do dispositivo.
+        device_hash: HMAC-SHA256 do fingerprint do dispositivo.
+        trusted_at: Quando a confianca foi estabelecida.
+        expires_at: Quando a confianca expira (trusted_at + interval_days).
+        method: Metodo usado para estabelecer a confianca.
+        interval_days: Intervalo usado (snapshot do valor na epoca).
+        last_used_at: Ultimo login com este dispositivo (auto).
+    """
+
+    METHOD_CHOICES = [
+        ('mfa_done', 'Completou MFA'),
+        ('skip_mfa', 'Pulou verificacao'),
+        ('no_key_skip', 'Sem chave - adiou'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='trusted_devices'
+    )
+    device_hash = models.CharField(max_length=64, db_index=True)
+    trusted_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES)
+    interval_days = models.PositiveSmallIntegerField(default=7)
+    last_used_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('user', 'device_hash')
+        verbose_name = "Dispositivo Confiado"
+        verbose_name_plural = "Dispositivos Confiados"
+
+    def __str__(self):
+        return f"{self.user} - {self.method} ate {self.expires_at:%d/%m/%Y}"
+
+    @classmethod
+    def _device_fingerprint(cls, request):
+        raw = (
+            request.META.get('HTTP_USER_AGENT', '') + '|' +
+            request.META.get('HTTP_ACCEPT_LANGUAGE', '') + '|' +
+            cls._ip_prefix(request)
+        )
+        return hmac.new(
+            settings.SECRET_KEY.encode(), raw.encode(), hashlib.sha256
+        ).hexdigest()
+
+    @classmethod
+    def _ip_prefix(cls, request):
+        ip = request.META.get(
+            'HTTP_X_FORWARDED_FOR',
+            request.META.get('REMOTE_ADDR', '')
+        ).split(',')[0].strip()
+        parts = ip.split('.')
+        return '.'.join(parts[:3]) if len(parts) == 4 else ip
+
+    @classmethod
+    def is_trusted(cls, user, request):
+        return cls.objects.filter(
+            user=user,
+            device_hash=cls._device_fingerprint(request),
+            expires_at__gt=timezone.now()
+        ).exists()
+
+    @classmethod
+    def trust(cls, user, request, method):
+        interval = user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
+        expires = timezone.now() + timedelta(days=interval)
+        obj, _ = cls.objects.update_or_create(
+            user=user,
+            device_hash=cls._device_fingerprint(request),
+            defaults={
+                'expires_at': expires,
+                'method': method,
+                'interval_days': interval,
+                'last_used_at': timezone.now(),
+            }
+        )
+        return obj

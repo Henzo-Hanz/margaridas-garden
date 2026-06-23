@@ -23,6 +23,7 @@ from honeypot.decorators import check_honeypot
 from .views import (
     index,
     CustomLoginView,
+    nudge_dismiss,
     cadastro,
     dashboard,
     treasury,
@@ -52,7 +53,10 @@ from .views import (
 
 from mfa.views import MFAAuthView, MFACreateView, MFADeleteView, MFAListView
 from mfa.decorators import public
-from .views import RateLimitedMFAAuthView, SkipMFAView
+from .views import (
+    RateLimitedMFAAuthView, PostponeMFAView, NoKeyCheckinView,
+    OAuth2CheckinView, revoke_all_devices
+)
 from django.views.decorators.csrf import csrf_exempt
 
 mfa_patterns = [
@@ -60,7 +64,8 @@ mfa_patterns = [
     path('<int:pk>/delete/', MFADeleteView.as_view(), name='delete'),
     path('create/<method>/', MFACreateView.as_view(), name='create'),
     path('auth/<method>/', public(RateLimitedMFAAuthView.as_view()), name='auth'),
-    path('skip/', public(SkipMFAView.as_view()), name='skip'),
+    path('skip/', public(PostponeMFAView.as_view()), name='skip'),
+    path('checkin/', public(NoKeyCheckinView.as_view()), name='checkin'),
 ]
 
 urlpatterns = [
@@ -76,6 +81,9 @@ urlpatterns = [
     path("garden/", garden, name="garden"),
     path("logout/", logout, name="logout"),
     path("temas/", temas, name="temas"),
+    path("mfa/nudge-dismiss/", nudge_dismiss, name="mfa_nudge_dismiss"),
+    path("mfa/device/revoke-all/", revoke_all_devices, name="revoke_all"),
+    path("oauth2/checkin/", OAuth2CheckinView.as_view(), name="oauth2_checkin"),
     path("meu_perfil/", meu_perfil, name="meu_perfil"),
     path("save_pfp/",save_pfp,name="save_pfp"),
     path("pfp/<int:user_id>/", serve_pfp, name="serve_pfp"),

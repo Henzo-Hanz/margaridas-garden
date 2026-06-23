@@ -44,10 +44,14 @@
         <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
         {{ form.code }}
       </div>
+      <label class="mfa-trust-label">
+        <input type="checkbox" name="trust_device" value="1" checked>
+        Confiar neste dispositivo por {{ mfa_trust_days }} dias
+      </label>
       <button type="submit" class="btn-submit">Verificar</button>
     </form>
     <p style="text-align: center; margin-top: 1.5rem;">
-      <a href="{% url 'mfa:skip' %}" class="mfa-skip-link">Pular verificação por agora</a>
+      <a href="{% url 'mfa:skip' %}" class="mfa-skip-link">Adiar por {{ mfa_trust_days }} dias</a>
     </p>
     <div class="mfa-method-links">
       <p class="mfa-method-label">Outras opções:</p>

@@ -169,6 +169,7 @@ LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_URL = '/logout/'
 LOGOUT_REDIRECT_URL = '/index/'
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = '/oauth2/checkin/'
 SOCIAL_AUTH_LOGIN_ERROR_URL = '/login/'
 SOCIAL_AUTH_RAISE_EXCEPTIONS = DEBUG
 
@@ -222,6 +223,7 @@ API_RATE_LIMIT = 100
 API_RATE_TIMEOUT = 60
 MFA_FAILURE_LIMIT = 5
 MFA_LOCKOUT_MINUTES = 15
+MFA_TRUST_DAYS = 7  # fallback global (User.mfa_trust_days sobrescreve)
 
 # Numero de proxies reversos confiaveis na borda (Vercel = 1)
 TRUSTED_PROXY_COUNT = 1

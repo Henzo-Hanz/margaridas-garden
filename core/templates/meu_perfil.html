@@ -58,6 +58,7 @@ Meu Perfil - Margarida's Garden
         <h4>Logado com email</h4>
         {% endif %}
         <a href="{% url 'password_reset' %}" class="profile-password-link">Mudar minha senha</a>
+        <button class="profile-security-btn" type="button" onclick="openProfileModal('security-modal')">Meus padrões de segurança</button>
         <button class="delete-acount" onclick="openProfileModal('delete-modal')"> Apagar minha conta </button>
     </div>
 </div>
@@ -97,8 +98,8 @@ Meu Perfil - Margarida's Garden
         </form>
     </div>
 </div>
-</div>
 
+<!-- DELETE MODAL -->
 <div class="profile-modal-overlay hidden" id="delete-modal" onclick="closeProfileModalOnBackdrop(event, 'delete-modal')">
     <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
         <div class="profile-modal-header">
@@ -107,26 +108,26 @@ Meu Perfil - Margarida's Garden
         </div>
         <form class="profile-modal-form" id="delete-form">
             {% csrf_token %}
-            <p style="margin:0; font-weight:700; color:var(--flower-rose); line-height:1.4;">
+            <p class="delete-warning">
                 Esta ação é irreversível. Todos os seus dados serão perdidos permanentemente.
             </p>
 
             <label for="delete-confirm-username">
-                Digite seu nome de usuário <strong style="color:var(--flower-pink);">{{ user.username }}</strong> para confirmar
+                Digite seu nome de usuário <strong>{{ user.username }}</strong> para confirmar
             </label>
             <input id="delete-confirm-username" type="text" autocomplete="off" required>
 
             <label for="delete-confirm-phrase">
-                Digite <strong style="color:var(--flower-pink);">DELETAR</strong> para confirmar
+                Digite <strong>DELETAR</strong> para confirmar
             </label>
             <input id="delete-confirm-phrase" type="text" autocomplete="off" required>
 
             <label for="delete-password">
-                Digite sua <strong style="color:var(--flower-pink);">senha</strong> para confirmar
+                Digite sua <strong>senha</strong> para confirmar
             </label>
             <input id="delete-password" type="password" autocomplete="current-password" required>
 
-            <p class="error-msg" id="delete-error" style="display:none; margin:0;">Preencha corretamente os campos de confirmação.</p>
+            <p class="error-msg" id="delete-error" style="display:none;">Preencha corretamente os campos de confirmação.</p>
             <div class="profile-modal-actions">
                 <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('delete-modal')">Cancelar</button>
                 <button class="delete-acount" type="submit" id="delete-confirm-btn">Apagar minha conta</button>
@@ -134,6 +135,67 @@ Meu Perfil - Margarida's Garden
         </form>
     </div>
 </div>
+
+<!-- SECURITY MODAL -->
+<div class="profile-modal-overlay hidden" id="security-modal" onclick="closeProfileModalOnBackdrop(event, 'security-modal')">
+    <div class="profile-modal profile-modal--wide" role="dialog" aria-modal="true" aria-labelledby="security-modal-title">
+        <div class="profile-modal-header">
+            <h2 id="security-modal-title">Meus padrões de segurança</h2>
+            <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('security-modal')">&times;</button>
+        </div>
+        <div class="profile-modal-form">
+            <div class="profile-security-section">
+                <div class="mfa-interval-config">
+                    <label for="mfa-trust-days"><strong>Verificação MFA a cada:</strong></label>
+                    <form method="post" class="mfa-inline-form">
+                        {% csrf_token %}
+                        <select name="mfa_trust_days" id="mfa-trust-days" onchange="this.form.submit()">
+                            <option value="7" {% if mfa_trust_days == 7 %}selected{% endif %}>7 dias</option>
+                            <option value="14" {% if mfa_trust_days == 14 %}selected{% endif %}>14 dias</option>
+                            <option value="30" {% if mfa_trust_days == 30 %}selected{% endif %}>30 dias</option>
+                        </select>
+                    </form>
+                </div>
+
+                <div class="trusted-devices">
+                    <h4>Dispositivos confiados</h4>
+                    {% if trusted_devices %}
+                    <ul>
+                        {% for device in trusted_devices %}
+                        <li class="trusted-device-item">
+                            <div class="trusted-device-row">
+                                <span class="trusted-device-expiry">
+                                    <strong>Confia até:</strong> {{ device.expires_at|date:"d/m/Y" }}
+                                </span>
+                                <span class="trusted-device-method">
+                                    {% if device.method == 'mfa_done' %}MFA completo
+                                    {% elif device.method == 'skip_mfa' %}Pulou verificação
+                                    {% else %}Lembrete adiado{% endif %}
+                                </span>
+                            </div>
+                            <p class="trusted-device-meta">
+                                Confiado em {{ device.trusted_at|date:"d/m/Y" }} &middot; Intervalo: {{ device.interval_days }} dias
+                            </p>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <form method="post" action="{% url 'revoke_all' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="delete-acount">Revogar todos os dispositivos</button>
+                    </form>
+                    {% else %}
+                    <p class="trusted-devices-empty">Nenhum dispositivo confiado.</p>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="profile-modal-actions">
+                <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('security-modal')">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div> <!-- /treasury-container -->
 
 {% endblock %}
 
@@ -151,11 +213,21 @@ Meu Perfil - Margarida's Garden
 
 
     function openProfileModal(modalId) {
+        console.log("openProfileModal called with:", modalId);
         const modal = document.getElementById(modalId);
-        if (!modal) return;
+        if (!modal) {
+            console.warn("Modal element not found:", modalId);
+            return;
+        }
         modal.classList.remove("hidden");
+        console.log("Classes after remove:", modal.className);
+        console.log("Computed display:", getComputedStyle(modal).display);
+        console.log("Computed visibility:", getComputedStyle(modal).visibility);
+        console.log("Computed opacity:", getComputedStyle(modal).opacity);
         document.body.classList.add("modal-open");
-        const firstField = modal.querySelector("input") || modal.querySelector("button");
+        const firstField = modal.querySelector("input") || modal.querySelector(
+            ".profile-modal-secondary, .profile-modal-primary, .delete-acount"
+        );
         if (firstField) firstField.focus();
     }
 
