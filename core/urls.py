@@ -54,7 +54,7 @@ from .views import (
 from mfa.views import MFAAuthView, MFACreateView, MFADeleteView, MFAListView
 from mfa.decorators import public
 from .views import (
-    RateLimitedMFAAuthView, PostponeMFAView, NoKeyCheckinView,
+    RateLimitedMFAAuthView, NoKeyCheckinView,
     OAuth2CheckinView, revoke_all_devices
 )
 from django.views.decorators.csrf import csrf_exempt
@@ -64,7 +64,7 @@ mfa_patterns = [
     path('<int:pk>/delete/', MFADeleteView.as_view(), name='delete'),
     path('create/<method>/', MFACreateView.as_view(), name='create'),
     path('auth/<method>/', public(RateLimitedMFAAuthView.as_view()), name='auth'),
-    path('skip/', public(PostponeMFAView.as_view()), name='skip'),
+    # path('skip/', public(PostponeMFAView.as_view()), name='skip'),
     path('checkin/', public(NoKeyCheckinView.as_view()), name='checkin'),
 ]
 

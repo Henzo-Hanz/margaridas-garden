@@ -139,41 +139,41 @@ from mfa.views import MFAAuthView
 from django.contrib.auth import get_user_model
 
 
-class PostponeMFAView(View):
-    """Adia o check-in MFA por N dias criando TrustedDevice.
+# class PostponeMFAView(View):
+#     """Adia o check-in MFA por N dias criando TrustedDevice.
 
-    Substitui o antigo SkipMFAView. Agora 'pular' cria um dispositivo
-    confiado por User.mfa_trust_days dias. Findo o prazo, o MFA
-    sera exigido novamente no proximo login.
+#     Substitui o antigo SkipMFAView. Agora 'pular' cria um dispositivo
+#     confiado por User.mfa_trust_days dias. Findo o prazo, o MFA
+#     sera exigido novamente no proximo login.
 
-    Decorada com @public em urls.py para funcionar semi-autenticado.
-    """
-    def get(self, request, *args, **kwargs):
-        mfa_user = request.session.get('mfa_user')
-        if not mfa_user and not request.user.is_authenticated:
-            return HttpResponseRedirect('/login/')
+#     Decorada com @public em urls.py para funcionar semi-autenticado.
+#     """
+#     def get(self, request, *args, **kwargs):
+#         mfa_user = request.session.get('mfa_user')
+#         if not mfa_user and not request.user.is_authenticated:
+#             return HttpResponseRedirect('/login/')
 
-        if request.user.is_authenticated:
-            user = request.user
-        else:
-            try:
-                UserModel = get_user_model()
-                user = UserModel.objects.get(pk=mfa_user['pk'])
-            except Exception:
-                return HttpResponseRedirect('/login/')
+#         if request.user.is_authenticated:
+#             user = request.user
+#         else:
+#             try:
+#                 UserModel = get_user_model()
+#                 user = UserModel.objects.get(pk=mfa_user['pk'])
+#             except Exception:
+#                 return HttpResponseRedirect('/login/')
 
-        interval = user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
-        TrustedDevice.trust(user, request, 'skip_mfa')
-        auth_login(request, user, backend=mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend'))
-        request.session.pop('mfa_user', None)
-        request.session.pop('mfa_success_url', None)
+#         interval = user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
+#         TrustedDevice.trust(user, request, 'skip_mfa')
+#         auth_login(request, user, backend=mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend'))
+#         request.session.pop('mfa_user', None)
+#         request.session.pop('mfa_success_url', None)
 
-        messages.warning(
-            request,
-            f'Verificacao adiada por {interval} dias. '
-            f'Sua conta esta menos protegida ate la.'
-        )
-        return HttpResponseRedirect('/dashboard/')
+#         messages.warning(
+#             request,
+#             f'Verificacao adiada por {interval} dias. '
+#             f'Sua conta esta menos protegida ate la.'
+#         )
+#         return HttpResponseRedirect('/dashboard/')
 
 
 class RateLimitedMFAAuthView(MFAAuthView):
