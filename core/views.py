@@ -188,7 +188,11 @@ class RateLimitedMFAAuthView(MFAAuthView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['mfa_trust_days'] = self.request.user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
+        user = self.request.user
+        if user.is_authenticated:
+            context['mfa_trust_days'] = user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
+        else:
+            context['mfa_trust_days'] = getattr(settings, 'MFA_TRUST_DAYS', 7)
         return context
 
     def form_valid(self, form):
