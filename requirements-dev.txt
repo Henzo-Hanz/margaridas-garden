@@ -1,0 +1,24 @@
+# Dependencias de desenvolvimento / CI
+# Instalar com: pip install -r requirements-dev.txt
+
+# Testes
+playwright==1.60.0
+pyee==13.0.1
+
+# Ferramentas de auditoria e geracao
+djcheckup==0.7.0
+pipreqs==0.4.13
+
+# CLI e output
+typer==0.25.0
+rich==15.0.0
+markdown-it-py==4.0.0
+mdurl==0.1.2
+Pygments==2.20.0
+shellingham==1.5.4
+
+# HTTP client para testes
+httpx==0.28.1
+httpcore==1.0.9
+h11==0.16.0
+anyio==4.13.0

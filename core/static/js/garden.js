@@ -166,10 +166,14 @@ function hidePassword(pwdEl, btn) {
 }
 
 async function loadCredentials() {
+  const loadingEl = document.getElementById('credentials-loading');
+  if (loadingEl) loadingEl.style.display = '';
   try {
     const creds = await listCredentials(false);
+    if (loadingEl) loadingEl.remove();
     renderCredentials(creds);
   } catch (e) {
+    if (loadingEl) { loadingEl.textContent = 'Erro ao carregar senhas. Tente novamente.'; loadingEl.style.color = 'var(--flower-rose)'; }
     console.error(e);
   }
 }

@@ -29,9 +29,10 @@ Seguranca
     - Validacao de entrada em todas as operacoes de escrita
 """
 
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from .forms import UserForm, LoginForm,EditNameForm
-from .models import User, Expense, Income, Credential, CredentialAccessLog, TrustedDevice
+from .models import User, Expense, Income, Credential, CredentialAccessLog, TrustedDevice, LoginSession
 from .security import encrypt_password, decrypt_password
 from django.contrib.auth import login as auth_login, logout as auth_logout, BACKEND_SESSION_KEY
 from django.contrib.auth.decorators import login_required
@@ -139,41 +140,42 @@ from mfa.views import MFAAuthView
 from django.contrib.auth import get_user_model
 
 
-# class PostponeMFAView(View):
-#     """Adia o check-in MFA por N dias criando TrustedDevice.
+class PostponeMFAView(View):
+    """Adia o check-in MFA por N dias criando TrustedDevice.
 
-#     Substitui o antigo SkipMFAView. Agora 'pular' cria um dispositivo
-#     confiado por User.mfa_trust_days dias. Findo o prazo, o MFA
-#     sera exigido novamente no proximo login.
+    Substitui o antigo SkipMFAView. Agora 'pular' cria um dispositivo
+    confiado por User.mfa_trust_days dias. Findo o prazo, o MFA
+    sera exigido novamente no proximo login.
 
-#     Decorada com @public em urls.py para funcionar semi-autenticado.
-#     """
-#     def get(self, request, *args, **kwargs):
-#         mfa_user = request.session.get('mfa_user')
-#         if not mfa_user and not request.user.is_authenticated:
-#             return HttpResponseRedirect('/login/')
+    Decorada com @public em urls.py para funcionar semi-autenticado.
+    """
+    def get(self, request, *args, **kwargs):
+        mfa_user = request.session.get('mfa_user')
+        if not mfa_user and not request.user.is_authenticated:
+            return HttpResponseRedirect('/login/')
 
-#         if request.user.is_authenticated:
-#             user = request.user
-#         else:
-#             try:
-#                 UserModel = get_user_model()
-#                 user = UserModel.objects.get(pk=mfa_user['pk'])
-#             except Exception:
-#                 return HttpResponseRedirect('/login/')
+        if request.user.is_authenticated:
+            user = request.user
+        else:
+            try:
+                UserModel = get_user_model()
+                user = UserModel.objects.get(pk=mfa_user['pk'])
+            except Exception:
+                return HttpResponseRedirect('/login/')
 
-#         interval = user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
-#         TrustedDevice.trust(user, request, 'skip_mfa')
-#         auth_login(request, user, backend=mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend'))
-#         request.session.pop('mfa_user', None)
-#         request.session.pop('mfa_success_url', None)
+        interval = user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
+        TrustedDevice.trust(user, request, 'skip_mfa')
+        request.session['mfa_skipped'] = True
+        auth_login(request, user, backend=mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend'))
+        request.session.pop('mfa_user', None)
+        request.session.pop('mfa_success_url', None)
 
-#         messages.warning(
-#             request,
-#             f'Verificacao adiada por {interval} dias. '
-#             f'Sua conta esta menos protegida ate la.'
-#         )
-#         return HttpResponseRedirect('/dashboard/')
+        messages.warning(
+            request,
+            f'Verificacao adiada por {interval} dias. '
+            f'Sua conta esta menos protegida ate la.'
+        )
+        return HttpResponseRedirect('/dashboard/')
 
 
 class RateLimitedMFAAuthView(MFAAuthView):
@@ -2063,7 +2065,11 @@ def meu_perfil(request):
     """
     if request.method == "POST":
         if 'mfa_trust_days' in request.POST:
-            days = int(request.POST.get('mfa_trust_days'))
+            try:
+                days = int(request.POST.get('mfa_trust_days'))
+            except (ValueError, TypeError):
+                messages.error(request, "Valor invalido para intervalo de verificacao.")
+                return redirect("meu_perfil")
             if days in (7, 14, 30):
                 request.user.mfa_trust_days = days
                 request.user.save()
@@ -2083,10 +2089,26 @@ def meu_perfil(request):
     trusted_devices = TrustedDevice.objects.filter(
         user=request.user
     ).order_by('-last_used_at')
+    login_sessions = LoginSession.objects.filter(
+        user=request.user
+    ).order_by('-logged_in_at')[:10]
+    has_mfa_keys = request.user.mfakey_set.exists()
     return render(request, "meu_perfil.html", {
         "trusted_devices": trusted_devices,
+        "login_sessions": login_sessions,
+        "has_mfa_keys": has_mfa_keys,
         "mfa_trust_days": request.user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7),
     })
+
+
+@login_required(login_url="/login/")
+@require_POST
+def revoke_device(request, device_id):
+    """Remove um unico dispositivo confiado."""
+    device = get_object_or_404(TrustedDevice, pk=device_id, user=request.user)
+    device.delete()
+    messages.success(request, "Dispositivo removido com sucesso.")
+    return redirect("meu_perfil")
 
 
 @login_required(login_url="/login/")
@@ -2158,7 +2180,30 @@ def api_delete_account(request):
     return JsonResponse({"detail": "Conta deletada com sucesso"}, status=204)
 
 
-admin_site = AdminSite(name='honeypoted_admin')
+class HoneypotedAdminSite(AdminSite):
+    """Admin site que previne redirect loop para usuarios nao-staff.
+
+    Django's AdminSite redirects unauthenticated users to the admin login
+    page. If the user logs in but is not staff, the redirect back to the
+    admin index triggers another redirect to login, creating an infinite
+    loop (ERR_TOO_MANY_REDIRECTS).
+
+    This override renders a 403 page for already-authenticated non-staff
+    users instead of redirecting to login again.
+    """
+
+    def has_permission(self, request):
+        return request.user.is_active and request.user.is_staff
+
+    def login(self, request, extra_context=None):
+        if request.method == 'GET' and self.has_permission(request):
+            return redirect(reverse('admin:index', current_app=self.name))
+        if request.user.is_authenticated and not request.user.is_staff:
+            return render(request, "403.html", status=403)
+        return super().login(request, extra_context=extra_context)
+
+
+admin_site = HoneypotedAdminSite(name='honeypoted_admin')
 """Admin site personalizado do Margarida's Garden.
 
 Nota: Apesar do nome 'honeypoted_admin', este admin NAO utiliza

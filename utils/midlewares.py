@@ -1,17 +1,20 @@
 """
-Utilitarios de notificacao de erro e middleware.
+Utilitarios de notificacao de erro, middleware e sessoes de login.
 
 Fornece:
     - notify_error(): envia email para o admin com contexto do request
     - ErrorNotificationMiddleware: captura 500s e excecoes nao tratadas
+    - LoginSessionMiddleware: registra logins e atualiza atividade
 
 Nota: Notificacoes so sao enviadas em modo de producao
 (settings.DEBUG = False).
 """
 
-from Rebuild import settings
+from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
+from django.contrib.auth.signals import user_logged_in
+from django.dispatch import receiver
 import logging
 
 logger = logging.getLogger(__name__)
@@ -50,18 +53,38 @@ def notify_error(request, error_message, error_type="generic"):
             else "nao logado/desconhecido"
         )
 
-        mensagem = (
+        user_agent = request.headers.get('User-Agent', '')
+        referer = request.headers.get('Referer', '')
+        path = request.path
+        method = request.method
+
+        txt_msg = (
             f"view={view}\n"
-            f"path={request.path} | method={request.method}\n"
+            f"path={path} | method={method}\n"
             f"user={user_label} | ip={ip}\n"
-            f"user_agent={request.headers.get('User-Agent', '')}\n"
-            f"referer={request.headers.get('Referer', '')}\n"
+            f"user_agent={user_agent}\n"
+            f"referer={referer}\n"
             f"error={error_message}"
         )
 
-        logger.error(mensagem)
+        html_msg = f"""<html><body style="font-family:sans-serif;padding:20px;max-width:600px">
+<h2 style="color:#c0392b">Erro: {error_type}</h2>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Tipo</td><td style="padding:8px;border:1px solid #ddd">{error_type}</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">View</td><td style="padding:8px;border:1px solid #ddd">{view}</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Path</td><td style="padding:8px;border:1px solid #ddd">{path} ({method})</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Usuário</td><td style="padding:8px;border:1px solid #ddd">{user_label}</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">IP</td><td style="padding:8px;border:1px solid #ddd">{ip}</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">User-Agent</td><td style="padding:8px;border:1px solid #ddd" style="font-size:0.8em">{user_agent}</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Referer</td><td style="padding:8px;border:1px solid #ddd">{referer}</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Erro</td><td style="padding:8px;border:1px solid #ddd;color:#c0392b"><pre style="white-space:pre-wrap;margin:0">{error_message}</pre></td></tr>
+</table>
+</body></html>"""
+
+        logger.error(txt_msg)
         if not settings.DEBUG:
-            enviar_email_generico("Erro encontrado na aplicacao", mensagem)
+            assunto = f"[Margarida's Garden] Erro: {error_type} — {path}"
+            enviar_email_generico(assunto, txt_msg, html_message=html_msg)
 
     except Exception as e:
         logger.error(f"Falha ao enviar notificacao de erro: {e}")
@@ -98,3 +121,36 @@ class ErrorNotificationMiddleware:
                 error_type="unhandled_exception"
             )
             raise
+
+
+@receiver(user_logged_in)
+def record_login_session(sender, request, user, **kwargs):
+    """Signal handler: registra sessao de login no banco."""
+    from core.models import LoginSession
+    LoginSession.record_login(user, request)
+
+
+class LoginSessionMiddleware:
+    """Atualiza last_activity da LoginSession a cada requisicao.
+
+    Deve ser inserido depois da AuthenticationMiddleware no
+    MIDDLEWARE setting para garantir que request.user exista.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+
+        if request.user.is_authenticated:
+            from core.models import LoginSession
+            ua = request.META.get('HTTP_USER_AGENT', '')
+            LoginSession.objects.filter(
+                user=request.user,
+                user_agent=ua
+            ).order_by('-logged_in_at').update(
+                last_activity=__import__('django.utils.timezone', fromlist=['now']).now()
+            )
+
+        return response

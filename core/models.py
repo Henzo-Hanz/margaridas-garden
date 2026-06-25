@@ -316,6 +316,11 @@ class TrustedDevice(models.Model):
     method = models.CharField(max_length=20, choices=METHOD_CHOICES)
     interval_days = models.PositiveSmallIntegerField(default=7)
     last_used_at = models.DateTimeField(auto_now=True)
+    user_agent = models.TextField(blank=True, null=True)
+    ip_address = models.GenericIPAddressField(blank=True, null=True)
+    browser = models.CharField(max_length=100, blank=True, null=True)
+    os = models.CharField(max_length=100, blank=True, null=True)
+    device_name = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
         unique_together = ('user', 'device_hash')
@@ -357,6 +362,15 @@ class TrustedDevice(models.Model):
     def trust(cls, user, request, method):
         interval = user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
         expires = timezone.now() + timedelta(days=interval)
+        ua = request.META.get('HTTP_USER_AGENT', '')
+        ip = request.META.get(
+            'HTTP_X_FORWARDED_FOR',
+            request.META.get('REMOTE_ADDR', '')
+        ).split(',')[0].strip()
+        browser, device_name = LoginSession.parse_user_agent(ua)
+        os_parts = device_name.split(' (')
+        os_name = os_parts[0]
+        device_label = os_parts[1].rstrip(')') if len(os_parts) > 1 else 'Desktop'
         obj, _ = cls.objects.update_or_create(
             user=user,
             device_hash=cls._device_fingerprint(request),
@@ -365,6 +379,143 @@ class TrustedDevice(models.Model):
                 'method': method,
                 'interval_days': interval,
                 'last_used_at': timezone.now(),
+                'user_agent': ua,
+                'ip_address': ip or None,
+                'browser': browser,
+                'os': os_name,
+                'device_name': device_label,
             }
         )
         return obj
+
+
+class LoginSession(models.Model):
+    """Sessao de login do usuario com informacoes do dispositivo.
+
+    Registra cada login com dados do navegador, SO, IP e localizacao
+    aproximada. Usado na pagina de perfil para mostrar ao usuario
+    de onde sua conta foi acessada.
+
+    Attributes:
+        user: Usuario dono da sessao.
+        user_agent: User-Agent completo do navegador.
+        ip_address: Endereco IP de origem.
+        browser: Navegador detectado (ex: 'Chrome 125').
+        os: Sistema operacional detectado (ex: 'Windows 10').
+        device_name: Nome amigavel do dispositivo.
+        location: Localizacao aproximada (cidade, pais) ou 'Desconhecida'.
+        logged_in_at: Timestamp do login.
+        last_activity: Timestamp da ultima requisicao.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='login_sessions'
+    )
+    user_agent = models.TextField(blank=True, null=True)
+    ip_address = models.GenericIPAddressField(blank=True, null=True)
+    browser = models.CharField(max_length=100, blank=True, null=True)
+    os = models.CharField(max_length=100, blank=True, null=True)
+    device_name = models.CharField(max_length=100, blank=True, null=True)
+    location = models.CharField(max_length=200, blank=True, null=True)
+    logged_in_at = models.DateTimeField(auto_now_add=True)
+    last_activity = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-logged_in_at"]
+        verbose_name = "Sessao de Login"
+        verbose_name_plural = "Sessoes de Login"
+
+    def __str__(self):
+        return f"{self.user} - {self.browser or 'Navegador desconhecido'} em {self.logged_in_at:%d/%m/%Y %H:%M}"
+
+    @staticmethod
+    def parse_user_agent(ua):
+        """Extrai browser e SO do User-Agent."""
+        browser = "Navegador desconhecido"
+        os_name = "SO desconhecido"
+
+        if not ua:
+            return browser, os_name
+
+        ua_lower = ua.lower()
+
+        # Navegador
+        if 'edg/' in ua_lower or 'edge/' in ua_lower:
+            browser = 'Edge'
+        elif 'opr/' in ua_lower or 'opera/' in ua_lower:
+            browser = 'Opera'
+        elif 'chrome/' in ua_lower and 'chromium' not in ua_lower:
+            browser = 'Chrome'
+        elif 'firefox/' in ua_lower:
+            browser = 'Firefox'
+        elif 'safari/' in ua_lower and 'chrome/' not in ua_lower:
+            browser = 'Safari'
+        elif 'brave/' in ua_lower:
+            browser = 'Brave'
+
+        # Versao do navegador
+        import re
+        for b in ['Edg', 'Edge', 'OPR', 'Chrome', 'Firefox', 'Safari', 'Brave']:
+            pattern = re.compile(rf'{b}[\/\s]?(\d+)', re.IGNORECASE)
+            m = pattern.search(ua)
+            if m:
+                browser = f"{b} {m.group(1)}"
+                break
+
+        # SO
+        if 'windows nt 10' in ua_lower:
+            os_name = 'Windows 10'
+        elif 'windows nt 11' in ua_lower:
+            os_name = 'Windows 11'
+        elif 'windows nt 6.3' in ua_lower:
+            os_name = 'Windows 8.1'
+        elif 'windows nt 6.1' in ua_lower:
+            os_name = 'Windows 7'
+        elif 'mac os x' in ua_lower:
+            import re
+            m = re.search(r'mac os x (\d+[._\d]*)', ua_lower)
+            os_name = f'macOS {m.group(1).replace("_", ".")}' if m else 'macOS'
+        elif 'android' in ua_lower:
+            m = re.search(r'android (\d+)', ua_lower)
+            os_name = f'Android {m.group(1)}' if m else 'Android'
+        elif 'ios' in ua_lower or 'iphone os' in ua_lower:
+            m = re.search(r'iphone os (\d+[._\d]*)', ua_lower)
+            os_name = f'iOS {m.group(1).replace("_", ".")}' if m else 'iOS'
+        elif 'linux' in ua_lower:
+            os_name = 'Linux'
+
+        # Nome amigavel do dispositivo
+        if 'mobile' in ua_lower or 'android' in ua_lower or 'iphone' in ua_lower:
+            device = 'Celular'
+        elif 'tablet' in ua_lower or 'ipad' in ua_lower:
+            device = 'Tablet'
+        else:
+            device = 'Desktop'
+
+        return f"{browser}", f"{os_name} ({device})"
+
+    @classmethod
+    def record_login(cls, user, request):
+        """Registra um novo login na sessao."""
+        ua = request.META.get('HTTP_USER_AGENT', '')
+        ip = request.META.get(
+            'HTTP_X_FORWARDED_FOR',
+            request.META.get('REMOTE_ADDR', '')
+        ).split(',')[0].strip()
+        browser, device_name = cls.parse_user_agent(ua)
+        os_parts = device_name.split(' (')
+        os_name = os_parts[0]
+        device_label = os_parts[1].rstrip(')') if len(os_parts) > 1 else 'Desktop'
+
+        return cls.objects.create(
+            user=user,
+            user_agent=ua,
+            ip_address=ip or None,
+            browser=browser,
+            os=os_name,
+            device_name=device_label,
+            location='Desconhecida',
+        )
+
+

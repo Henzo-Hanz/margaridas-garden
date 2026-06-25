@@ -3,17 +3,13 @@ Utilitarios de email para o Margarida's Garden.
 
 Fornece funcoes para envio de emails genericos e notificacao
 de inicializacao/deploy para o administrador.
-
-Nota: O import 'from Rebuild import settings' sobrescreve
-'django.conf.settings' intencionalmente para acesso direto
-as configuracoes do projeto.
 """
 
 from django.core.mail import send_mail
 from django.conf import settings
 
 
-def enviar_email_generico(assunto, mensagem, destinatarios=None):
+def enviar_email_generico(assunto, mensagem, destinatarios=None, html_message=None):
     """Envia um email generico para um ou mais destinatarios.
 
     Args:
@@ -21,6 +17,7 @@ def enviar_email_generico(assunto, mensagem, destinatarios=None):
         mensagem (str): Corpo do email em texto plano.
         destinatarios (list, optional): Lista de emails destinatarios.
             Se None, usa settings.EMAIL_ADMIN.
+        html_message (str, optional): Versao HTML do corpo do email.
 
     Raises:
         Exception: Se o envio falhar (fail_silently=False).
@@ -32,6 +29,7 @@ def enviar_email_generico(assunto, mensagem, destinatarios=None):
         message=mensagem,
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=destinatarios,
+        html_message=html_message,
         fail_silently=False,
     )
 
@@ -40,23 +38,36 @@ def init_admin_email():
     """Envia notificacao de inicio do servidor para o administrador.
 
     Inclui:
-        - Timestamp do startup (settings.TIME_NOW)
+        - Timestamp do startup
         - Modo Debug ativo ou nao
         - URL base da aplicacao
         - URL protegida do admin (via _current_secret)
-
-    Nota: Esta funcao e chamada automaticamente em Is_Cold_Start.ready()
-    quando um novo deploy e detectado.
     """
     from utils.admin_url import _current_secret
 
+    assunto = "[Margarida's Garden] Servidor Iniciado"
+    timestamp = settings.TIME_NOW()
+    debug = settings.DEBUG
+    base_url = settings.BASE_URL
+    admin_url = f"{base_url}/{_current_secret}/"
+
+    html_message = f"""<html><body style="font-family:sans-serif;padding:20px;max-width:600px">
+<h2 style="color:#4DA63A">Margarida's Garden — Servidor Iniciado</h2>
+<table style="border-collapse:collapse;width:100%">
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Timestamp</td><td style="padding:8px;border:1px solid #ddd">{timestamp}</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Modo Debug</td><td style="padding:8px;border:1px solid #ddd">{'Ativado' if debug else 'Desativado'}</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">URL Base</td><td style="padding:8px;border:1px solid #ddd"><a href="{base_url}">{base_url}</a></td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Admin</td><td style="padding:8px;border:1px solid #ddd"><a href="{admin_url}">{admin_url}</a></td></tr>
+</table>
+</body></html>"""
+
     mensagem = (
-        f"O servidor foi iniciado as {settings.TIME_NOW()} \n\n"
-        f"modo Debug: {settings.DEBUG}.\n\n"
-        f"Link to index: {settings.BASE_URL}\n\n"
-        f"Link protegido para admin: {settings.BASE_URL}/{_current_secret}/\n\n"
+        f"Margarida's Garden — Servidor Iniciado\n\n"
+        f"Timestamp: {timestamp}\n"
+        f"Modo Debug: {debug}\n"
+        f"URL Base: {base_url}\n"
+        f"Admin: {admin_url}\n"
     )
-    assunto = "Status do Server"
-    enviar_email_generico(assunto, mensagem)
+    enviar_email_generico(assunto, mensagem, html_message=html_message)
 
 

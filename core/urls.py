@@ -55,7 +55,7 @@ from mfa.views import MFAAuthView, MFACreateView, MFADeleteView, MFAListView
 from mfa.decorators import public
 from .views import (
     RateLimitedMFAAuthView, NoKeyCheckinView,
-    OAuth2CheckinView, revoke_all_devices
+    OAuth2CheckinView, revoke_all_devices, revoke_device, PostponeMFAView
 )
 from django.views.decorators.csrf import csrf_exempt
 
@@ -64,7 +64,7 @@ mfa_patterns = [
     path('<int:pk>/delete/', MFADeleteView.as_view(), name='delete'),
     path('create/<method>/', MFACreateView.as_view(), name='create'),
     path('auth/<method>/', public(RateLimitedMFAAuthView.as_view()), name='auth'),
-    # path('skip/', public(PostponeMFAView.as_view()), name='skip'),
+    path('skip/', public(PostponeMFAView.as_view()), name='skip'),
     path('checkin/', public(NoKeyCheckinView.as_view()), name='checkin'),
 ]
 
@@ -83,6 +83,7 @@ urlpatterns = [
     path("temas/", temas, name="temas"),
     path("mfa/nudge-dismiss/", nudge_dismiss, name="mfa_nudge_dismiss"),
     path("mfa/device/revoke-all/", revoke_all_devices, name="revoke_all"),
+    path("mfa/device/<int:device_id>/revoke/", revoke_device, name="revoke_device"),
     path("oauth2/checkin/", OAuth2CheckinView.as_view(), name="oauth2_checkin"),
     path("meu_perfil/", meu_perfil, name="meu_perfil"),
     path("save_pfp/",save_pfp,name="save_pfp"),

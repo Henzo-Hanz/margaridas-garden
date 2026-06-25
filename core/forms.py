@@ -45,46 +45,38 @@ class UserForm(forms.ModelForm):
         model = User
         fields = ["username", "email", "password"]
 
-    def clean_email(self):
-        """Verifica se o email ja esta cadastrado no banco.
+    def clean(self):
+        cleaned = super().clean()
+        email = cleaned.get("email")
+        password = cleaned.get("password")
+        errors = {}
 
-        Returns:
-            str: Email validado (normalizado para minusculas).
-
-        Raises:
-            ValidationError: Se o email ja existe no banco.
-        """
-        email = self.cleaned_data.get("email")
-        if email:
+        if not email:
+            errors["email"] = "Este campo é obrigatório."
+        else:
             email = email.lower().strip()
-        if User.objects.filter(email=email).exists():
-            raise forms.ValidationError("E-mail inválido")
-        return email
+            cleaned["email"] = email
+            email_exists = User.objects.filter(email=email).exists()
 
-    def clean_password(self):
-        """Valida o comprimento minimo e a forca da senha.
+            if email_exists:
+                errors["email"] = "E-mail inválido"
 
-        Returns:
-            str: Senha validada.
+            if not password:
+                errors["password"] = "Este campo é obrigatório."
+            elif len(password) < 8:
+                errors["password"] = "Senha deve ter pelo menos 8 caracteres"
+            else:
+                try:
+                    validate_password_strength(password)
+                except forms.ValidationError as e:
+                    errors["password"] = "; ".join(e.messages)
 
-        Raises:
-            ValidationError: Se a senha nao atender aos criterios.
-        """
-        password = self.cleaned_data.get("password")
-        if len(password) < 8:
-            raise forms.ValidationError("Senha deve ter pelo menos 8 caracteres")
-        validate_password_strength(password)
-        return password
+        if errors:
+            for field, msg in errors.items():
+                self.add_error(field, msg)
+        return cleaned
 
     def save(self, commit=True):
-        """Salva o usuario com a senha hash (nao em texto plano).
-
-        Args:
-            commit (bool): Se True, persiste no banco imediatamente.
-
-        Returns:
-            User: Instancia do usuario criado (sem senha em texto plano).
-        """
         user = super().save(commit=False)
         user.set_password(self.cleaned_data["password"])
         if commit:

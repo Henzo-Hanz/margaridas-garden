@@ -43,7 +43,7 @@ env.read_env(os.path.join(BASE_DIR, '.env'))
 
 SECRET_KEY = env.str('SECRET_KEY')
 DEBUG = env('DEBUG')
-ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1', 'testserver'])
+ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost:8000', '127.0.0.1:8000', 'testserver'])
 
 if DEBUG:
     allowed = ALLOWED_HOSTS
@@ -95,7 +95,8 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'csp.middleware.CSPMiddleware',
     'social_django.middleware.SocialAuthExceptionMiddleware',
-    #'utils.midlewares.ErrorNotificationMiddleware',
+    'utils.midlewares.ErrorNotificationMiddleware',
+    'utils.midlewares.LoginSessionMiddleware',
 ]
 
 # =============================================================================

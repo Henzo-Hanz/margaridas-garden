@@ -41,18 +41,27 @@ def _derive_fernet_key(source_key: str) -> bytes:
 
 
 def _get_encryption_key():
-    """Retorna a chave de criptografia, com fallback para SECRET_KEY.
+    """Retorna a chave de criptografia de CREDENTIALS_ENCRYPT_KEY.
 
-    Prioridade:
-        1. CREDENTIALS_ENCRYPT_KEY (configuravel em .env)
-        2. SECRET_KEY do Django (fallback para compatibilidade)
+    CREDENTIALS_ENCRYPT_KEY e obrigatoria (sem fallback para SECRET_KEY)
+    para evitar perda de dados ao rotacionar o SECRET_KEY.
 
     Returns:
         bytes: Chave Fernet derivada.
+
+    Raises:
+        ImproperlyConfigured: Se CREDENTIALS_ENCRYPT_KEY nao estiver definido.
     """
-    if hasattr(settings, 'CREDENTIALS_ENCRYPT_KEY') and settings.CREDENTIALS_ENCRYPT_KEY:
-        return _derive_fernet_key(settings.CREDENTIALS_ENCRYPT_KEY)
-    return _derive_fernet_key(settings.SECRET_KEY)
+    enc_key = getattr(settings, 'CREDENTIALS_ENCRYPT_KEY', None)
+    if not enc_key:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured(
+            "CREDENTIALS_ENCRYPT_KEY nao definido. "
+            "Defina CREDENTIALS_ENCRYPT_KEY no .env para proteger as senhas "
+            "armazenadas. Gere uma chave com: "
+            "python -c \"from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())\""
+        )
+    return _derive_fernet_key(enc_key)
 
 
 def _get_fernet():

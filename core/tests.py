@@ -341,16 +341,21 @@ class AuthenticationSecurityTest(TestCase):
         self.assertFalse(User.objects.filter(email=malicious_email).exists())
 
     def test_login_with_correct_credentials(self):
-        """Testa login bem-sucedido com credenciais corretas."""
+        """Testa login bem-sucedido com credenciais corretas.
+
+        Apos login via CustomLoginView (MFALoginView), o usuario fica em estado
+        semi-autenticado (mfa_user na sessao) e e redirecionado para checkin.
+        """
         response = self.client.post(reverse("login"), {
             "username": "test@example.com",
             "password": "securepass123",
             "botfield": ""
         })
         self.assertEqual(response.status_code, 302)
-        self.assertIn(response.url, ["/dashboard", "/dashboard/"])
+        self.assertIn(response.url, ["/mfa/checkin/"])
+        self.assertIn("mfa_user", self.client.session)
         self.assertEqual(
-            int(self.client.session.get("_auth_user_id", 0)),
+            self.client.session["mfa_user"]["pk"],
             self.user.id
         )
 
@@ -2058,7 +2063,9 @@ class MFAFlowTest(TestCase):
 
     def test_authenticated_mfa_list_returns_200(self):
         """GET /mfa/ autenticado retorna 200 com template mfa/mfakey_list.html."""
+        self._create_mfa_key(self.user)
         self._login()
+        self.client.get("/mfa/skip/")
         response = self.client.get("/mfa/")
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "mfa/mfakey_list.html")
@@ -2089,9 +2096,13 @@ class MFAFlowTest(TestCase):
         messages_list = list(response.context['messages'])
         self.assertTrue(any("menos protegida" in str(m) for m in messages_list))
 
-    def test_user_without_mfa_goes_directly_to_dashboard(self):
-        """Usuario SEM chave MFA nao e redirecionado ao MFA auth."""
+    def test_user_without_mfa_goes_to_checkin_then_dashboard(self):
+        """Usuario SEM chave MFA vai para checkin e depois pode seguir ao dashboard."""
         response = self._login()
+        self.assertRedirects(response, "/mfa/checkin/")
+        response = self.client.get("/mfa/checkin/")
+        self.assertContains(response, "Proteja sua conta")
+        response = self.client.post("/mfa/checkin/", {"action": "postpone"})
         self.assertRedirects(response, "/dashboard/")
 
     # ---------- Management tests ----------
@@ -2113,8 +2124,10 @@ class MFAFlowTest(TestCase):
     # ---------- Redirect tests ----------
 
     def test_authenticated_user_redirected_from_login(self):
-        """Usuario ja autenticado visitando /login/ e redirecionado."""
+        """Usuario ja autenticado (apos skip) visitando /login/ e redirecionado."""
+        self._create_mfa_key(self.user)
         self._login()
+        self.client.get("/mfa/skip/")
         response = self.client.get("/login/")
         self.assertRedirects(response, "/dashboard/")
 

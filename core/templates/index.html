@@ -4,24 +4,22 @@
 {% block title %}Margarida's Garden - Seu jardim de senhas{% endblock %}
 
 {% block content %}
+<main class="landing-container">
+  <div class="nuvem" aria-hidden="true"></div>
+  <div class="nuvem" aria-hidden="true"></div>
+  <div class="nuvem" aria-hidden="true"></div>
+  <div class="nuvem" aria-hidden="true"></div>
+  <div class="nuvem" aria-hidden="true"></div>
 
-<div class="landing-container">
-  <div class="nuvem"></div>
-  <div class="nuvem"></div>
-  <div class="nuvem"></div>
-  <div class="nuvem"></div>
-  <div class="nuvem"></div>
   <h1 class="greeting">
-    Olá <span class="user-name">
-      {% if user.is_authenticated %}
-      {{user.username}}
-      {% endif %}
-    </span> seja bem-vindo(a) ao seu jardim de senhas!
+    Ola{% if user.is_authenticated %}, <span class="user-name">{{ user.username }}</span>{% endif %}, seja bem-vindo ao seu jardim de senhas!
   </h1>
-  <a href="/login" class="btn-garden">Entrar no jardim</a>
-  <div class="ground"></div>
 
-  <div class="flowers-container">
+  <a href="/login" class="btn-garden">Entrar no jardim</a>
+
+  <div class="ground" aria-hidden="true"></div>
+
+  <div class="flowers-container" aria-hidden="true">
     {% for color in flower_colors %}
     <div class="flower">
       <div class="flower-head {{ color }}">
@@ -37,6 +35,6 @@
     </div>
     {% endfor %}
   </div>
-</div>
+</main>
 {% endblock %}
 

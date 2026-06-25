@@ -222,6 +222,18 @@
      * para expansão de parcelas.
      */
     async function renderFutureCards() {
+      const expensesEl = document.getElementById("expenses-total");
+      const incomesEl = document.getElementById("incomes-total");
+      const balanceEl = document.getElementById("balance-total");
+      const originals = {
+        expenses: expensesEl ? expensesEl.textContent : null,
+        incomes: incomesEl ? incomesEl.textContent : null,
+        balance: balanceEl ? balanceEl.textContent : null,
+      };
+      if (expensesEl) expensesEl.textContent = "Projetando...";
+      if (incomesEl) incomesEl.textContent = "Projetando...";
+      if (balanceEl) balanceEl.textContent = "Projetando...";
+
       try {
         const res = await apiRequest(
           `/treasury/analytics/future?period=${futurePeriod}`,
@@ -231,11 +243,6 @@
           throw new Error(err.detail || "Erro ao carregar projeções");
         }
         const data = await res.json();
-
-        // Preencher os cards de resumo existentes com dados futuros
-        const expensesEl = document.getElementById("expenses-total");
-        const incomesEl = document.getElementById("incomes-total");
-        const balanceEl = document.getElementById("balance-total");
 
         if (expensesEl) expensesEl.textContent = formatCurrency(data.expenses_total);
         if (incomesEl) incomesEl.textContent = formatCurrency(data.incomes_total);
@@ -247,6 +254,9 @@
         }
       } catch (err) {
         console.error("Erro ao renderizar projeções futuras:", err);
+        if (expensesEl) expensesEl.textContent = originals.expenses || "R$ 0,00";
+        if (incomesEl) incomesEl.textContent = originals.incomes || "R$ 0,00";
+        if (balanceEl) balanceEl.textContent = originals.balance || "R$ 0,00";
       }
     }
 
@@ -389,6 +399,17 @@
      * os cards do topo da página.
      */
     async function loadSummary() {
+      const expensesEl = document.getElementById("expenses-total");
+      const incomesEl = document.getElementById("incomes-total");
+      const balanceEl = document.getElementById("balance-total");
+      const originals = {
+        expenses: expensesEl ? expensesEl.textContent : null,
+        incomes: incomesEl ? incomesEl.textContent : null,
+        balance: balanceEl ? balanceEl.textContent : null,
+      };
+      if (expensesEl) expensesEl.textContent = "Carregando...";
+      if (incomesEl) incomesEl.textContent = "Carregando...";
+      if (balanceEl) balanceEl.textContent = "Carregando...";
       try {
         const res = await apiRequest(
           `/treasury/analytics/summary?period=${currentPeriod}`,
@@ -398,9 +419,6 @@
           throw new Error(err.detail || "Erro ao carregar resumo");
         }
         const data = await res.json();
-        const expensesEl = document.getElementById("expenses-total");
-        const incomesEl = document.getElementById("incomes-total");
-        const balanceEl = document.getElementById("balance-total");
         if (expensesEl) expensesEl.textContent = formatCurrency(data.expenses_total);
         if (incomesEl) incomesEl.textContent = formatCurrency(data.incomes_total);
         if (balanceEl) {
@@ -411,6 +429,9 @@
         }
       } catch (err) {
         console.error("Erro ao carregar resumo:", err);
+        if (expensesEl) expensesEl.textContent = originals.expenses || "R$ 0,00";
+        if (incomesEl) incomesEl.textContent = originals.incomes || "R$ 0,00";
+        if (balanceEl) balanceEl.textContent = originals.balance || "R$ 0,00";
       }
     }
 
@@ -721,6 +742,8 @@
 
     // Despesas
     async function loadExpenses() {
+      const loadingEl = document.getElementById('expenses-loading');
+      if (loadingEl) loadingEl.style.display = '';
       try {
         const res = await apiRequest("/treasury/expenses");
         if (!res.ok) {
@@ -733,8 +756,10 @@
         } else if (data && data.data) {
           expenses = data.data;
         }
+        if (loadingEl) loadingEl.remove();
         renderExpenses();
       } catch (err) {
+        if (loadingEl) { loadingEl.textContent = 'Erro ao carregar despesas.'; loadingEl.style.color = 'var(--flower-rose)'; }
         console.error("Erro ao carregar despesas:", err);
       }
     }
@@ -867,6 +892,8 @@
 
     // Receitas
     async function loadIncomes() {
+      const loadingEl = document.getElementById('incomes-loading');
+      if (loadingEl) loadingEl.style.display = '';
       try {
         const res = await apiRequest("/treasury/incomes");
         if (!res.ok) {
@@ -879,8 +906,10 @@
         } else if (data && data.data) {
           incomes = data.data;
         }
+        if (loadingEl) loadingEl.remove();
         renderIncomes();
       } catch (err) {
+        if (loadingEl) { loadingEl.textContent = 'Erro ao carregar receitas.'; loadingEl.style.color = 'var(--flower-rose)'; }
         console.error("Erro ao carregar receitas:", err);
       }
     }
@@ -1007,7 +1036,15 @@
       }
     }
 
+    function setChartLoading(chartId, isLoading) {
+      const canvas = document.getElementById(chartId);
+      const spinner = document.getElementById(chartId + "-loading");
+      if (spinner) spinner.style.display = isLoading ? "flex" : "none";
+      if (canvas) canvas.style.display = isLoading ? "none" : "";
+    }
+
     async function loadMethodChart() {
+      setChartLoading("methodChart", true);
       try {
         const res = await apiRequest(
           `/treasury/analytics/by-method?period=${currentPeriod}`,
@@ -1017,6 +1054,7 @@
           throw new Error(err.detail || "Erro ao carregar gráfico");
         }
         const data = await res.json();
+        setChartLoading("methodChart", false);
         if (data && Object.keys(data).length > 0) {
           const labels = Object.keys(data).map(getMethodLabel);
           const values = Object.values(data);
@@ -1077,6 +1115,7 @@
         }
       } catch (err) {
         console.error("Erro ao carregar gráfico de métodos:", err);
+        setChartLoading("methodChart", false);
       }
     }
 
@@ -1209,6 +1248,7 @@
       }
     }
     async function loadMonthlyChart() {
+      setChartLoading("monthlyChart", true);
       try {
         const res = await apiRequest(
           `/treasury/analytics/monthly?period=${currentPeriod}`,
@@ -1218,6 +1258,7 @@
           throw new Error(err.detail || "Erro ao carregar gráfico mensal");
         }
         const data = await res.json();
+        setChartLoading("monthlyChart", false);
         if (data && Object.keys(data).length > 0) {
           const months = Object.keys(data).sort();
           const expenses = months.map((m) => data[m].expenses);
@@ -1291,6 +1332,7 @@
         }
       } catch (err) {
         console.error("Erro ao carregar gráfico mensal:", err);
+        setChartLoading("monthlyChart", false);
       }
     }
 
@@ -1431,6 +1473,7 @@
 
       async function loadPatrimonyChart() {
       // patrimony sempre mostra 12 meses a partir do mês atual
+      setChartLoading("patrimonyChart", true);
 
       try {
         const res = await apiRequest(
@@ -1441,6 +1484,7 @@
           throw new Error(err.detail || "Erro ao carregar gráfico de patrimônio");
         }
         const data = await res.json();
+        setChartLoading("patrimonyChart", false);
         const monthsData = data.months;
 
         if (monthsData && Object.keys(monthsData).length > 0) {
@@ -1534,6 +1578,7 @@
         }
       } catch (err) {
         console.error("Erro ao carregar gráfico de patrimônio:", err);
+        setChartLoading("patrimonyChart", false);
       }
     }
 

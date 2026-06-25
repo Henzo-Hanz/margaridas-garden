@@ -1,7 +1,5 @@
 from django.conf import settings
-from django.utils import timezone
 from mfa.models import MFAKey
-from .models import TrustedDevice
 
 
 def mfa_nudge(request):
@@ -18,18 +16,18 @@ def mfa_nudge(request):
     if request.session.get('mfa_nudge_dismissed'):
         return {'mfa_nudge_type': None}
 
-    has_mfa_keys = MFAKey.objects.filter(user=request.user).exists()
+    if request.session.get('mfa_skipped'):
+        return {'mfa_nudge_type': 'skipped'}
 
+    has_mfa_keys = MFAKey.objects.filter(user=request.user).exists()
     if not has_mfa_keys:
+        session_key = f'mfa_nudge_checked_{request.user.pk}'
+        if request.session.get(session_key):
+            return {'mfa_nudge_type': None}
+        request.session[session_key] = True
         return {
             'mfa_nudge_type': 'no_mfa',
             'mfa_trust_days': request.user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7),
         }
-
-    skipped = TrustedDevice.objects.filter(
-        user=request.user, method='skip_mfa', expires_at__gt=timezone.now()
-    ).exists()
-    if skipped:
-        return {'mfa_nudge_type': 'skipped'}
 
     return {'mfa_nudge_type': None}

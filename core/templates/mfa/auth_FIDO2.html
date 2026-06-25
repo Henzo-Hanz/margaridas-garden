@@ -48,9 +48,9 @@
       </label>
       <button type="submit" class="btn-submit" autofocus>Verificar com FIDO2</button>
     </form>
-    {% comment %} <p style="text-align: center; margin-top: 1.5rem;">
-      <a href="{% url 'mfa:skip' %}" class="mfa-skip-link">Adiar por {{ mfa_trust_days }} dias</a>
-    </p> {% endcomment %}
+    <p style="text-align: center; margin-top: 1.5rem;">
+      <a href="{% url 'mfa:skip' %}" class="mfa-skip-link">Pular verificação por agora</a>
+    </p>
     <div class="mfa-method-links">
       <p class="mfa-method-label">Outras opções:</p>
       <a href="{% url 'mfa:auth' 'TOTP' %}" class="mfa-alt-link">Usar código TOTP</a>

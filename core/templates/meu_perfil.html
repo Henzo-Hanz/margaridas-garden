@@ -7,11 +7,11 @@ Meu Perfil - Margarida's Garden
 
 <div class="treasury-container">
 <div class="wraper">
-    <button class="btn-back profile-back" onclick="window.history.back()">← Voltar</button>
+    <button class="btn-back profile-back" onclick="window.history.back()">&larrhk; Voltar</button>
     <div class="treasury-top-nav"> <h1>Meu Perfil</h1> </div>
 </div>
 <div class="meu-perfil-container">
-    <h1>Minha informações</h1>
+    <h1>Minhas informacoes</h1>
     <div class="profile-info">
         <div class="collumn">
             <div class="pfp-actions">
@@ -33,7 +33,7 @@ Meu Perfil - Margarida's Garden
             </div>
             {% endif %}
                 <button class="edit-button photo-edit-button" type="button" aria-label="Editar foto" onclick="openProfileModal('photo-modal')">
-            <img src="https://images.icon-icons.com/1558/PNG/512/353430-checkbox-edit-pen-pencil_107516.png" alt="">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                 </button>
             </div>
             {% for message in messages %}
@@ -42,24 +42,59 @@ Meu Perfil - Margarida's Garden
             <div class="name-actions">
                 <h3 id="profile-display-name">{{ user.username }} </h3>
                 <button class="edit-button name-edit-button" type="button" aria-label="Editar nome" onclick="openProfileModal('name-modal')">
-            <img src="https://images.icon-icons.com/1558/PNG/512/353430-checkbox-edit-pen-pencil_107516.png" alt="">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                 </button>    
             </div>
         </div>
         <hr>
     <div class="user-infos">
-        <h4><strong>Meu Email : </strong> {{ user.email }}</h4>
-        <h4><strong>Data de criação da conta:</strong> {{user.date_joined}}</h4>
-        {% if user.social_auth.exists %}
-        {% for social in request.user.social_auth.all %}
-        <h4>Logado com {{social.provider}}</h4>
-        {% endfor %}
-        {% else %}
-        <h4>Logado com email</h4>
-        {% endif %}
-        <a href="{% url 'password_reset' %}" class="profile-password-link">Mudar minha senha</a>
-        <button class="profile-security-btn" type="button" onclick="openProfileModal('security-modal')">Meus padrões de segurança</button>
-        <button class="delete-acount" onclick="openProfileModal('delete-modal')"> Apagar minha conta </button>
+        <div class="profile-info-row">
+            <span class="info-label">Email</span>
+            <span class="info-value">{{ user.email }}</span>
+        </div>
+        <div class="profile-info-row">
+            <span class="info-label">Conta criada em</span>
+            <span class="info-value">{{user.date_joined}}</span>
+        </div>
+        <div class="profile-info-row">
+            <span class="info-label">Ultimo login</span>
+            <span class="info-value" id="profile-last-login">{{ user.last_login|default:"Nunca" }}</span>
+        </div>
+        <div class="profile-info-row">
+            <span class="info-label">Autenticacao MFA</span>
+            {% if has_mfa_keys %}
+            <span class="mfa-status-badge mfa-status-badge--active">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Ativado
+            </span>
+            {% else %}
+            <span class="mfa-status-badge mfa-status-badge--inactive">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Nao configurado
+            </span>
+            {% endif %}
+        </div>
+        <div class="profile-info-row">
+            <span class="info-label">Tema ativo</span>
+            <span class="info-value" id="profile-active-theme">Carregando...</span>
+        </div>
+        <div class="profile-info-row">
+            <span class="info-label">Metodo de login</span>
+            <span class="info-value">
+            {% if user.social_auth.exists %}
+            {% for social in request.user.social_auth.all %}
+            Logado com {{social.provider}}
+            {% endfor %}
+            {% else %}
+            Logado com email
+            {% endif %}
+            </span>
+        </div>
+        <div class="profile-actions-group">
+            <a href="{% url 'password_reset' %}" class="profile-action-btn">Mudar minha senha</a>
+            <button class="profile-action-btn profile-action-btn--secondary" type="button" onclick="openProfileModal('security-modal')">Meus padroes de seguranca</button>
+            <button class="profile-action-btn profile-action-btn--danger" onclick="openProfileModal('delete-modal')">Apagar minha conta</button>
+        </div>
     </div>
 </div>
 </div>
@@ -130,7 +165,7 @@ Meu Perfil - Margarida's Garden
             <p class="error-msg" id="delete-error" style="display:none;">Preencha corretamente os campos de confirmação.</p>
             <div class="profile-modal-actions">
                 <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('delete-modal')">Cancelar</button>
-                <button class="delete-acount" type="submit" id="delete-confirm-btn">Apagar minha conta</button>
+                <button class="profile-action-btn profile-action-btn--danger" type="submit" id="delete-confirm-btn">Apagar minha conta</button>
             </div>
         </form>
     </div>
@@ -140,13 +175,16 @@ Meu Perfil - Margarida's Garden
 <div class="profile-modal-overlay hidden" id="security-modal" onclick="closeProfileModalOnBackdrop(event, 'security-modal')">
     <div class="profile-modal profile-modal--wide" role="dialog" aria-modal="true" aria-labelledby="security-modal-title">
         <div class="profile-modal-header">
-            <h2 id="security-modal-title">Meus padrões de segurança</h2>
+            <h2 id="security-modal-title">Meus padroes de seguranca</h2>
             <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('security-modal')">&times;</button>
         </div>
         <div class="profile-modal-form">
             <div class="profile-security-section">
                 <div class="mfa-interval-config">
-                    <label for="mfa-trust-days"><strong>Verificação MFA a cada:</strong></label>
+                    <div class="interval-label">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <label for="mfa-trust-days">Verificacao MFA a cada</label>
+                    </div>
                     <form method="post" class="mfa-inline-form">
                         {% csrf_token %}
                         <select name="mfa_trust_days" id="mfa-trust-days" onchange="this.form.submit()">
@@ -157,36 +195,97 @@ Meu Perfil - Margarida's Garden
                     </form>
                 </div>
 
-                <div class="trusted-devices">
+                <div class="security-section-heading">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                     <h4>Dispositivos confiados</h4>
-                    {% if trusted_devices %}
-                    <ul>
-                        {% for device in trusted_devices %}
-                        <li class="trusted-device-item">
-                            <div class="trusted-device-row">
-                                <span class="trusted-device-expiry">
-                                    <strong>Confia até:</strong> {{ device.expires_at|date:"d/m/Y" }}
-                                </span>
-                                <span class="trusted-device-method">
-                                    {% if device.method == 'mfa_done' %}MFA completo
-                                    {% elif device.method == 'skip_mfa' %}Pulou verificação
-                                    {% else %}Lembrete adiado{% endif %}
-                                </span>
-                            </div>
-                            <p class="trusted-device-meta">
-                                Confiado em {{ device.trusted_at|date:"d/m/Y" }} &middot; Intervalo: {{ device.interval_days }} dias
-                            </p>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                    <form method="post" action="{% url 'revoke_all' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="delete-acount">Revogar todos os dispositivos</button>
-                    </form>
-                    {% else %}
-                    <p class="trusted-devices-empty">Nenhum dispositivo confiado.</p>
-                    {% endif %}
                 </div>
+
+                {% if trusted_devices %}
+                <div class="device-list">
+                    {% for device in trusted_devices %}
+                    <div class="device-card">
+                        <div class="device-card-icon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                {% if device.device_name == "Celular" %}
+                                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12" y2="18"/>
+                                {% elif device.device_name == "Tablet" %}
+                                <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12" y2="18"/>
+                                {% else %}
+                                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+                                {% endif %}
+                            </svg>
+                        </div>
+                        <div class="device-card-body">
+                            <div class="device-card-name">{{ device.browser|default:"Navegador desconhecido" }}</div>
+                            <div class="device-card-sub">{{ device.os|default:"SO desconhecido" }}</div>
+                            <div class="device-card-meta">
+                                <span class="meta-chip">{{ device.device_name|default:"Desktop" }}</span>
+                                <span class="meta-chip">IP: {{ device.ip_address|default:"---" }}</span>
+                                <span class="meta-chip">Confia ate {{ device.expires_at|date:"d/m/Y" }}</span>
+                            </div>
+                            <div class="device-card-timestamps">
+                                Confiado em {{ device.trusted_at|date:"d/m/Y H:i" }} &middot; Ultimo uso {{ device.last_used_at|date:"d/m/Y H:i" }} &middot; Intervalo {{ device.interval_days }} dias
+                            </div>
+                            <form method="post" action="{% url 'revoke_device' device.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="profile-action-btn profile-action-btn--small profile-action-btn--danger">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    Remover
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <form method="post" action="{% url 'revoke_all' %}" class="revoke-all-form">
+                    {% csrf_token %}
+                    <button type="submit" class="profile-action-btn profile-action-btn--danger">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        Revogar todos os dispositivos
+                    </button>
+                </form>
+                {% else %}
+                <p class="trusted-devices-empty">Nenhum dispositivo confiado.</p>
+                {% endif %}
+
+                <hr class="profile-security-divider">
+
+                <div class="security-section-heading">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                    <h4>Sessoes recentes</h4>
+                </div>
+
+                {% if login_sessions %}
+                <div class="session-list">
+                    {% for session in login_sessions %}
+                    <div class="session-row">
+                        <div class="session-device-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                {% if session.device_name == "Celular" %}
+                                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12" y2="18"/>
+                                {% elif session.device_name == "Tablet" %}
+                                <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12" y2="18"/>
+                                {% else %}
+                                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+                                {% endif %}
+                            </svg>
+                        </div>
+                        <div class="session-body">
+                            <div class="session-browser">{{ session.browser|default:"Navegador desconhecido" }}</div>
+                            <div class="session-detail">{{ session.os|default:"SO desconhecido" }}</div>
+                            <div class="session-detail session-ip">IP: {{ session.ip_address|default:"Desconhecido" }}</div>
+                        </div>
+                        <div class="session-time">{{ session.logged_in_at|date:"d/m/Y H:i" }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="session-security-warning">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <span><strong>Aviso de seguranca:</strong> Se voce nao reconhece algum desses dispositivos ou acessos, <a href="{% url 'password_reset' %}">troque sua senha imediatamente</a> e revogue os dispositivos confiados acima.</span>
+                </div>
+                {% else %}
+                <p class="trusted-devices-empty">Nenhuma sessao registrada ainda.</p>
+                {% endif %}
             </div>
             <div class="profile-modal-actions">
                 <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('security-modal')">Fechar</button>
@@ -203,6 +302,16 @@ Meu Perfil - Margarida's Garden
 {% load static %}
 <script src="{% static 'js/auth.js' %}"></script>
 <script>
+    const themeLabels = {"jardim": "Jardim", "noturno": "Noturno", "herbario": "Herbario"};
+    function updateProfileTheme() {
+        const el = document.getElementById("profile-active-theme");
+        if (!el) return;
+        const theme = localStorage.getItem("mg-theme") || "jardim";
+        el.textContent = themeLabels[theme] || "Jardim";
+    }
+    updateProfileTheme();
+    window.addEventListener("storage", updateProfileTheme);
+
     function checkSize(input) {
         if (input.files[0].size > 2 * 1024 * 1024) {
         alert("Tamanho máximo de foto de perfil em 2MB.");
@@ -226,7 +335,7 @@ Meu Perfil - Margarida's Garden
         console.log("Computed opacity:", getComputedStyle(modal).opacity);
         document.body.classList.add("modal-open");
         const firstField = modal.querySelector("input") || modal.querySelector(
-            ".profile-modal-secondary, .profile-modal-primary, .delete-acount"
+            ".profile-modal-secondary, .profile-modal-primary, .profile-action-btn--danger"
         );
         if (firstField) firstField.focus();
     }

@@ -5,11 +5,11 @@
 <div class="treasury-container">
   <div class="treasury-top-nav">
     <button class="btn-back treasury-back" onclick="window.location.href = '/dashboard/'">
-      <span aria-hidden="true">←</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
       <span>Voltar</span>
     </button>
     <h1 class="treasury-brand">
-      <span aria-hidden="true">💎</span>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
       <span>Margarida's Treasury</span>
     </h1>
     <div class="treasury-actions">
@@ -93,7 +93,7 @@
 
     <div class="treasury-header">
       <h1> Seu Tesouro Financeiro</h1>
-      <p style="color: #666; font-size: 1.05rem">
+      <p class="treasury-subtitle">
         Gerencie suas despesas e receitas com facilidade
       </p>
     </div>
@@ -125,20 +125,23 @@
       <div class="tab-container">
         <div class="tab-buttons">
           <button class="tab-btn active" onclick="switchTab('expenses', event)">
-            📊 Despesas
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+            Despesas
           </button>
           <button class="tab-btn" onclick="switchTab('incomes', event)">
-            💰 Receitas
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Receitas
           </button>
           <button class="tab-btn" onclick="switchTab('analytics', event)">
-            📈 Análises
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+            Analises
           </button>
         </div>
 
         <!-- Expenses Tab -->
         <div id="expenses-tab" class="tab-content active">
           <div class="form-container">
-            <h3 style="margin-bottom: 1.5rem; color: var(--text-dark)">
+            <h3 class="section-title">
               Registrar Nova Despesa
             </h3>
             <div class="form-grid form-grid--5col">
@@ -188,7 +191,7 @@
                 />
               </div>
               
-              <div class="form-group" style="grid-column: 1 / -1">
+              <div class="form-group form-group-full">
                 <label for="expense-notes">Notas (opcional)</label>
                 <textarea
                   id="expense-notes"
@@ -207,7 +210,7 @@
             </div>
           </div>
 
-          <h3 style="margin: 2rem 0 1rem; color: var(--text-dark)">
+          <h3 class="section-title-spaced">
             Suas Despesas
           </h3>
           <div class="list-period-selector">
@@ -225,13 +228,14 @@
               </ul>
             </div>
           </div>
+          <div id="expenses-loading" class="loading-spinner">Carregando despesas...</div>
           <div id="expenses-list" class="items-list"></div>
         </div>
 
         <!-- Incomes Tab -->
         <div id="incomes-tab" class="tab-content">
           <div class="form-container">
-            <h3 style="margin-bottom: 1.5rem; color: var(--text-dark)">
+            <h3 class="section-title">
               Registrar Nova Receita
             </h3>
             <div class="form-grid">
@@ -264,7 +268,7 @@
                   placeholder="Não"
                 />
               </div>
-              <div class="form-group" style="grid-column: 1 / -1">
+              <div class="form-group form-group-full">
                 <label for="income-notes">Notas (opcional)</label>
                 <textarea
                   id="income-notes"
@@ -283,7 +287,7 @@
             </div>
           </div>
 
-          <h3 style="margin: 2rem 0 1rem; color: var(--text-dark)">
+          <h3 class="section-title-spaced">
             Suas Receitas
           </h3>
           <div class="list-period-selector">
@@ -301,6 +305,7 @@
               </ul>
             </div>
           </div>
+          <div id="incomes-loading" class="loading-spinner">Carregando receitas...</div>
           <div id="incomes-list" class="items-list"></div>
         </div>
 
@@ -310,8 +315,8 @@
 
           <!-- Period Selector Unificado -->
           <div class="chart-bubble">
-            <h3 style="color: var(--text-dark); margin-bottom: 1rem">
-              Período de Análise
+            <h3 class="chart-section-title">
+              Periodo de Analise
             </h3>
             <div class="period-selector-grid" role="group" aria-label="Período de análise">
               <button
@@ -348,7 +353,7 @@
               </button>
             </div>
 
-            <div class="period-selector-grid future-row" style="margin-top: 0.75rem" role="group" aria-label="Período de projeções futuras">
+            <div class="period-selector-grid future-row" role="group" aria-label="Período de projeções futuras">
               <button
                 class="tab-btn future-btn"
                 onclick="setFuturePeriod('1m')"
@@ -387,8 +392,8 @@
           <div
             class="chart-bubble"
           >
-            <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
-              Despesas por Método de Pagamento
+            <h3 class="chart-section-title-lg">
+              Despesas por Metodo de Pagamento
             </h3>
             <div class="about-chart" id="about-chart-method">
                 <p>Este gráfico mostra as despesas divididas por método de pagamento.<br><br>
@@ -398,10 +403,11 @@
                 Sobre o que esse gráfico está falando?
               </button>
             <div class="chart-container">
-              <div id="methodChartModal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('methodChartModal', event)" style="cursor: pointer;">
+              <div class="chart-loading" id="methodChart-loading">Carregando grafico...</div>
+              <div id="methodChartModal" class="modal-overlay hidden clickable" onclick="if(event.target === this) closeModal('methodChartModal', event)">
                 <div class="modal-overlay-content"></div>
-                <button class="Close-button" onclick="closeModal('methodChartModal', event)" style="cursor: pointer;">
-                X
+                <button class="Close-button clickable" onclick="closeModal('methodChartModal', event)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
               </div>
               <canvas id="methodChart"></canvas>
@@ -419,7 +425,7 @@
           <div
             class="chart-bubble"
           >
-            <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">
+            <h3 class="chart-section-title-lg">
               Despesas vs Receitas  <span id="monthly-period-label">últimos 6 meses</span> 
             </h3>
             <div class="about-chart" id="about-chart-monthly">
@@ -431,10 +437,11 @@
                 Sobre o que esse gráfico está falando?
               </button>
             <div class="chart-container">
-              <div id="monthlyChartModal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('monthlyChartModal', event)" style="cursor: pointer;">
+              <div class="chart-loading" id="monthlyChart-loading">Carregando grafico...</div>
+              <div id="monthlyChartModal" class="modal-overlay hidden clickable" onclick="if(event.target === this) closeModal('monthlyChartModal', event)">
                 <div class="modal-overlay-content"></div>
-                <button class="Close-button" onclick="closeModal('monthlyChartModal', event)" style="cursor: pointer;">
-                X
+                <button class="Close-button clickable" onclick="closeModal('monthlyChartModal', event)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
               </div>
               <canvas id="monthlyChart"></canvas>
@@ -451,7 +458,7 @@
             <div
               class="chart-bubble"
             >
-              <h3 style="color: var(--text-dark); margin-bottom: 1.5rem">Projeção do saldo acumulado</h3>
+              <h3 class="chart-section-title-lg">Projecao do saldo acumulado</h3>
               
               <div class="about-chart" id="about-chart-patrimony">
                 <p>Este gráfico mostra a projeção do saldo acumulado ao longo do tempo, considerando suas receitas e despesas.<br><br>
@@ -464,10 +471,11 @@
                 Sobre o que esse gráfico está falando?
               </button>
             <div class="chart-container">
-              <div id="patrimonyChartModal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('patrimonyChartModal', event)" style="cursor: pointer;">
+              <div class="chart-loading" id="patrimonyChart-loading">Carregando grafico...</div>
+              <div id="patrimonyChartModal" class="modal-overlay hidden clickable" onclick="if(event.target === this) closeModal('patrimonyChartModal', event)">
                 <div class="modal-overlay-content"></div>
-                <button class="Close-button" onclick="closeModal('patrimonyChartModal', event)" style="cursor: pointer;">
-                X
+                <button class="Close-button clickable" onclick="closeModal('patrimonyChartModal', event)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
               </div>
               <canvas id="patrimonyChart"></canvas>
