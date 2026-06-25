@@ -49,7 +49,8 @@ def init_admin_email():
     timestamp = settings.TIME_NOW()
     debug = settings.DEBUG
     base_url = settings.BASE_URL
-    admin_url = f"{base_url}/{_current_secret}/"
+    allowed_host = settings.ALLOWED_HOSTS[0]
+    admin_url = f"{base_url}{allowed_host}/{_current_secret}/"
 
     html_message = f"""<html><body style="font-family:sans-serif;padding:20px;max-width:600px">
 <h2 style="color:#4DA63A">Margarida's Garden — Servidor Iniciado</h2>
