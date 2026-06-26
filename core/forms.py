@@ -99,7 +99,8 @@ class LoginForm(AuthenticationForm):
     }
 
     def clean(self):
-        email = self.cleaned_data.get("username")  # campo se chama username por herança
+        email_raw = self.cleaned_data.get("username")  # campo se chama username por herança
+        email = email_raw.lower().strip() if email_raw else None
         password = self.cleaned_data.get("password")
 
         if email is None or not password:

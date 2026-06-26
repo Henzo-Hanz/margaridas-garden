@@ -23,7 +23,7 @@
           aria-controls="profile-menu"
         >
             {% if user.pfp != None %}
-            <img class="social-img" src="/pfp/{{ user.id }}/" alt="pfp de {{user.username}}" >
+            <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
             {% elif user.social_auth.exists %}
             {% with social=user.social_auth.first %}
             {% if social.extra_data.avatar_url %}
@@ -45,7 +45,7 @@
           <div class="profile-menu-header">
             {% if user.pfp != None %}
             <div class="profile-menu-avatar">
-            <img class="social-img" src="/pfp/{{ user.id }}/" alt="pfp de {{user.username}}" >
+            <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
             </div>
             {% elif user.social_auth.exists %}
             {% with social=user.social_auth.first %}
@@ -186,7 +186,7 @@
                   id="expense-repeat-times"
                   min="1"
                   max="60"
-                  default="1"
+                  value="1"
                   placeholder="Não"
                 />
               </div>
@@ -264,7 +264,7 @@
                   id="income-repeat-times"
                   min="1"
                   max="60"
-                  default="1"
+                  value="1"
                   placeholder="Não"
                 />
               </div>
@@ -493,6 +493,7 @@
       </div>
     </div>
   </div>
+</div>
 
   {% endblock %} 
   {% block scripts %}
@@ -511,4 +512,3 @@
   {% endcomment %}
   <script src="{% static 'js/treasury.js' %}"></script>
   {% endblock %}
-</div>

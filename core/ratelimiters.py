@@ -20,7 +20,6 @@ Nota sobre deployment:
 import hashlib
 import ipaddress
 import logging
-import time
 from django.core.cache import cache
 from django.conf import settings
 from utils.midlewares import notify_error
@@ -99,23 +98,8 @@ class RateLimiter:
         identifier_hash = hashlib.sha256(str(identifier).encode()).hexdigest()[:16]
         return f"{self.key_prefix}:{identifier_hash}"
 
-    def _get_active_timestamps(self, key):
-        """Retorna timestamps ativos dentro da janela deslizante.
-
-        Args:
-            key: Chave de cache.
-
-        Returns:
-            list: Lista de timestamps ainda dentro da janela.
-        """
-        timestamps = cache.get(key) or []
-        agora = time.time()
-        return [t for t in timestamps if agora - t < self.timeout]
-
     def is_allowed(self, identifier):
         """Verifica se o identificador pode prosseguir.
-
-        Usa sliding window: conta apenas timestamps dentro da janela.
 
         Args:
             identifier: Identificador a verificar.
@@ -124,13 +108,14 @@ class RateLimiter:
             bool: True se abaixo do limite, False se bloqueado.
         """
         key = self._get_key(identifier)
-        ativos = self._get_active_timestamps(key)
-        return len(ativos) < self.default_limit
+        count = cache.get(key, 0)
+        return count < self.default_limit
 
     def hit(self, identifier):
-        """Registra uma tentativa com timestamp na sliding window.
+        """Registra uma tentativa com contador atomico.
 
-        Adiciona o timestamp atual a lista e persiste no cache.
+        Usa cache.add() + cache.incr() para persistencia atomica,
+        evitando condicao de corrida TOCTOU.
 
         Args:
             identifier: Identificador a registrar.
@@ -140,10 +125,9 @@ class RateLimiter:
         """
         key = self._get_key(identifier)
         try:
-            timestamps = self._get_active_timestamps(key)
-            agora = time.time()
-            timestamps.append(agora)
-            cache.set(key, timestamps, self.timeout)
+            if cache.add(key, 1, self.timeout):
+                return True
+            cache.incr(key, delta=1)
             return True
         except Exception as e:
             logger.error("Cache falhou no rate limiter: %s", e)
@@ -159,27 +143,24 @@ class RateLimiter:
             int: Tentativas restantes (minimo 0).
         """
         key = self._get_key(identifier)
-        ativos = self._get_active_timestamps(key)
-        return max(0, self.default_limit - len(ativos))
+        count = cache.get(key, 0)
+        return max(0, self.default_limit - count)
 
     def get_retry_after(self, identifier):
-        """Retorna segundos ate a janela deslizante liberar uma tentativa.
-
-        Calcula o tempo restante para o timestamp mais antigo expirar.
+        """Retorna o TTL restante do bloqueio.
 
         Args:
             identifier: Identificador a consultar.
 
         Returns:
-            int: Segundos ate poder tentar novamente (0 se permitido).
+            int: TTL em segundos (0 se permitido).
         """
         key = self._get_key(identifier)
-        timestamps = cache.get(key) or []
-        agora = time.time()
-        ativos = sorted([t for t in timestamps if agora - t < self.timeout])
-        if not ativos:
-            return 0
-        return int(self.timeout - (agora - ativos[0])) + 1
+        try:
+            ttl = cache.ttl(key)
+            return max(0, ttl) if ttl is not None else 0
+        except Exception:
+            return self.timeout
 
     def reset(self, identifier):
         """Reseta o contador para um identificador.

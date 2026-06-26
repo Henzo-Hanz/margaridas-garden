@@ -1770,21 +1770,19 @@ class RateLimiterHardeningTest(TestCase):
         self.assertFalse(rl.is_allowed("user_x"))
 
     def test_sliding_window_allows_after_expiry(self):
-        """Rate limiter libera apos os timestamps expirarem da janela."""
-        rl = RateLimiter(key_prefix="test_exp", default_limit=3, timeout=60)
-        # Simular 3 hits no "passado" (70 segundos atras)
-        old_time = time.time() - 70
-        key = rl._get_key("user_y")
-        cache.set(key, [old_time, old_time, old_time], 200)
+        """Rate limiter libera apos a janela expirar."""
+        rl = RateLimiter(key_prefix="test_exp", default_limit=3, timeout=1)
+        for _ in range(3):
+            rl.hit("user_y")
+        self.assertFalse(rl.is_allowed("user_y"))
+        time.sleep(1.1)
         self.assertTrue(rl.is_allowed("user_y"))
 
-    def test_sliding_window_no_double_burst(self):
-        """Sliding window impede double burst que fixed window permitiria."""
+    def test_blocks_when_over_limit(self):
+        """Rate limiter bloqueia ao exceder o limite."""
         rl = RateLimiter(key_prefix="test_burst", default_limit=3, timeout=60)
-        # 2 hits antigos (dentro da janela, 30s atras)
-        recent_time = time.time() - 30
-        key = rl._get_key("user_z")
-        cache.set(key, [recent_time, recent_time], 200)
+        for _ in range(3):
+            rl.hit("user_z")
         rl.hit("user_z")
         self.assertFalse(rl.is_allowed("user_z"))
 
@@ -2135,3 +2133,152 @@ class MFAFlowTest(TestCase):
         """Parametro next e preservado apos o login."""
         response = self.client.get("/login/?next=/garden/")
         self.assertContains(response, 'value="/garden/"')
+
+
+@override_settings(INTERNAL_API_KEY="test-api-key-45678")
+class QueryOptimizationTest(TestCase):
+    """Testes de otimizacao de queries: cache em sessao e cache framework."""
+
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="optuser",
+            email="opt@example.com",
+            password="OptPass123!"
+        )
+
+    def _auth_headers(self):
+        return {"HTTP_X_API_KEY": "test-api-key-45678"}
+
+    def _login(self):
+        return self.client.post("/login/", {
+            "username": "opt@example.com",
+            "password": "OptPass123!",
+            "botfield": ""
+        })
+
+    def _login_and_postpone(self):
+        """Login e adia configuracao MFA (sem chave)."""
+        self.client.post("/login/", {
+            "username": "opt@example.com",
+            "password": "OptPass123!",
+            "botfield": ""
+        })
+        self.client.post("/mfa/checkin/", {"action": "postpone"})
+
+    def test_mfa_nudge_caches_has_keys_in_session(self):
+        """Apos primeira consulta, mfa_nudge usa cache da sessao em vez de DB."""
+        self._login_and_postpone()
+        response = self.client.get("/dashboard/")
+        session = self.client.session
+        self.assertIn('mfa_nudge_has_keys', session)
+
+    def test_mfa_nudge_session_cache_returns_correct_type(self):
+        """Cache de sessao armazena boolean False (sem chaves)."""
+        self._login_and_postpone()
+        self.client.get("/dashboard/")
+        session = self.client.session
+        self.assertIs(session.get('mfa_nudge_has_keys'), False)
+
+    def test_mfa_nudge_with_keys_skips_cache(self):
+        """Usuario com chave MFA que pula nao precisa do cache (mfa_skipped)."""
+        from mfa.models import MFAKey
+        import os
+        MFAKey.objects.create(
+            user=self.user, method="TOTP", name="Key",
+            secret=os.urandom(32).hex(),
+        )
+        self.client.post("/login/", {
+            "username": "opt@example.com",
+            "password": "OptPass123!",
+            "botfield": ""
+        })
+        self.client.get("/mfa/skip/")
+        self.client.get("/dashboard/")
+        session = self.client.session
+        self.assertTrue(session.get('mfa_skipped'))
+        self.assertNotIn('mfa_nudge_has_keys', session)
+
+    def test_treasury_analytics_caches_expense_parents(self):
+        """_expense_parents faz cache dos resultados."""
+        self._login_and_postpone()
+        Expense.objects.create(
+            user=self.user,
+            name="Teste Cache",
+            value=Decimal("100.00"),
+            date="2026-06-01",
+        )
+        from django.core.cache import cache
+        cache_key = f'treasury:expense_parents:{self.user.pk}'
+        cache.delete(cache_key)
+        response = self.client.get("/api/treasury/expenses")
+        self.assertEqual(response.status_code, 200)
+        cached = cache.get(cache_key)
+        self.assertIsNotNone(cached)
+        self.assertEqual(len(cached), 1)
+
+    def test_treasury_analytics_cache_hit_returns_same_data(self):
+        """Cache hit retorna os mesmos dados que uma consulta direta."""
+        self._login_and_postpone()
+        Expense.objects.create(
+            user=self.user,
+            name="Cache Test",
+            value=Decimal("50.00"),
+            date="2026-06-01",
+        )
+        from django.core.cache import cache
+        cache_key = f'treasury:expense_parents:{self.user.pk}'
+        cache.delete(cache_key)
+        resp1 = self.client.get("/api/treasury/expenses")
+        resp2 = self.client.get("/api/treasury/expenses")
+        self.assertEqual(resp1.status_code, 200)
+        self.assertEqual(resp2.status_code, 200)
+        self.assertEqual(resp1.json(), resp2.json())
+
+    def test_create_expense_invalidates_cache(self):
+        """Criar despesa invalida o cache do treasury."""
+        self._login_and_postpone()
+        from django.core.cache import cache
+        cache_key = f'treasury:expense_parents:{self.user.pk}'
+        self.client.get("/api/treasury/expenses", **self._auth_headers())
+        self.assertIsNotNone(cache.get(cache_key))
+        self.client.post("/api/treasury/expenses", {
+            "name": "Apos Cache", "value": "75",
+            "date": "2026-06-01", "method": "pix",
+        }, content_type="application/json", **self._auth_headers())
+        self.assertIsNone(cache.get(cache_key))
+
+    def test_delete_expense_invalidates_cache(self):
+        """Excluir despesa invalida o cache do treasury."""
+        self._login_and_postpone()
+        from django.core.cache import cache
+        cache_key = f'treasury:expense_parents:{self.user.pk}'
+        exp = Expense.objects.create(user=self.user, name="Del", value=30, date="2026-06-01")
+        self.client.get("/api/treasury/expenses", **self._auth_headers())
+        self.assertIsNotNone(cache.get(cache_key))
+        self.client.delete(f"/api/treasury/expenses/{exp.id}", **self._auth_headers())
+        self.assertIsNone(cache.get(cache_key))
+
+    def test_create_income_invalidates_cache(self):
+        """Criar receita invalida o cache do treasury."""
+        self._login_and_postpone()
+        from django.core.cache import cache
+        cache_key = f'treasury:income_parents:{self.user.pk}'
+        self.client.get("/api/treasury/incomes", **self._auth_headers())
+        self.assertIsNotNone(cache.get(cache_key))
+        self.client.post("/api/treasury/incomes", {
+            "name": "Rendimento", "value": "200",
+            "date": "2026-06-01",
+        }, content_type="application/json", **self._auth_headers())
+        self.assertIsNone(cache.get(cache_key))
+
+    def test_delete_income_invalidates_cache(self):
+        """Excluir receita invalida o cache do treasury."""
+        self._login_and_postpone()
+        from django.core.cache import cache
+        cache_key = f'treasury:income_parents:{self.user.pk}'
+        inc = Income.objects.create(user=self.user, name="Inc", value=100, date="2026-06-01")
+        self.client.get("/api/treasury/incomes", **self._auth_headers())
+        self.assertIsNotNone(cache.get(cache_key))
+        self.client.delete(f"/api/treasury/incomes/{inc.id}", **self._auth_headers())
+        self.assertIsNone(cache.get(cache_key))

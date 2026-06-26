@@ -45,6 +45,7 @@ from django.utils import timezone
 from django.middleware.csrf import get_token
 import time
 from PIL import Image
+Image.MAX_IMAGE_PIXELS = 50_000_000
 import io
 import base64
 import requests
@@ -56,9 +57,9 @@ from django.views.decorators.http import require_POST
 from django.contrib.admin import AdminSite
 from honeypot.decorators import check_honeypot
 from django.core.exceptions import ValidationError
+from django.core.cache import cache
 from django.contrib import messages
 
-from django.contrib.auth import login as auth_login, logout as auth_logout
 from mfa.views import LoginView as MFALoginView
 from mfa.models import MFAKey
 from django.shortcuts import redirect
@@ -75,7 +76,7 @@ from .validators import (
 )
 # --- IMPORTS DE SEGURANCA (SEC-001, SEC-002) ---
 from .timing_utils import timing_safe_authenticate
-from .ratelimiters import check_login_rate_limit, record_login_attempt
+from .ratelimiters import check_login_rate_limit, record_login_attempt, get_client_ip
 
 # --- IMPORTS DE SEGURANCA PARA APIs (SEC-003, SEC-004) ---
 from .api_security import (
@@ -875,7 +876,7 @@ def api_reveal_credential_password(request, credential_id):
         user=request.user,
         credential=cred,
         action=action,
-        ip_address=request.META.get("REMOTE_ADDR"),
+        ip_address=get_client_ip(request),
     )
 
     return JsonResponse(
@@ -1007,12 +1008,29 @@ def _parse_treasury_date(value):
     return _as_local_date(value)
 
 
+def _invalidate_treasury_cache(user):
+    cache.delete(f'treasury:expense_parents:{user.pk}')
+    cache.delete(f'treasury:income_parents:{user.pk}')
+
+
 def _expense_parents(user):
-    return Expense.objects.filter(user=user, installment_number=1).order_by("-date", "-id")
+    cache_key = f'treasury:expense_parents:{user.pk}'
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+    result = list(Expense.objects.filter(user=user, installment_number=1).order_by("-date", "-id"))
+    cache.set(cache_key, result, 60)
+    return result
 
 
 def _income_parents(user):
-    return Income.objects.filter(user=user, installment_number=1).order_by("-date", "-id")
+    cache_key = f'treasury:income_parents:{user.pk}'
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+    result = list(Income.objects.filter(user=user, installment_number=1).order_by("-date", "-id"))
+    cache.set(cache_key, result, 60)
+    return result
 
 
 def _iter_installments(items, period_start=None, period_end=None, include_projected=True):
@@ -1198,6 +1216,7 @@ def _serialize_expense_installment(
         "method": effective.method,
         "notes": effective.notes,
         "repeat_times": effective.repeat_times,
+        "series_total": expense.repeat_times if installment_number > 1 else effective.repeat_times,
         "parent_id": effective.parent_id or effective.id,
         "installment_number": installment_number,
         "is_projection": _is_strictly_future_month(installment_date),
@@ -1233,6 +1252,7 @@ def _serialize_income_installment(
         "date": installment_date.isoformat(),
         "notes": effective.notes,
         "repeat_times": effective.repeat_times,
+        "series_total": income.repeat_times if installment_number > 1 else effective.repeat_times,
         "parent_id": effective.parent_id or effective.id,
         "installment_number": installment_number,
         "is_projection": _is_strictly_future_month(installment_date),
@@ -1447,6 +1467,8 @@ def api_create_expense(request):
     expense.parent = expense
     expense.save(update_fields=["parent"])
 
+    _invalidate_treasury_cache(request.user)
+
     return JsonResponse(_serialize_expense_installment(expense, expense.date, 1, False), status=201)
 
 
@@ -1491,6 +1513,8 @@ def api_update_expense(request, expense_id):
         expense.parent = expense
     expense.save()
 
+    _invalidate_treasury_cache(request.user)
+
     return JsonResponse(_serialize_expense_installment(expense, expense.date, expense.installment_number, False))
 
 
@@ -1504,6 +1528,7 @@ def api_delete_expense(request, expense_id):
         return JsonResponse({"detail": "Despesa nao encontrada"}, status=404)
 
     expense.delete()
+    _invalidate_treasury_cache(request.user)
     return HttpResponse(status=204)
 
 
@@ -1579,6 +1604,8 @@ def api_create_income(request):
     income.parent = income
     income.save(update_fields=["parent"])
 
+    _invalidate_treasury_cache(request.user)
+
     return JsonResponse(_serialize_income_installment(income, income.date, 1, False), status=201)
 
 
@@ -1619,6 +1646,8 @@ def api_update_income(request, income_id):
         income.parent = income
     income.save()
 
+    _invalidate_treasury_cache(request.user)
+
     return JsonResponse(
         _serialize_income_installment(income, income.date, income.installment_number, False)
     )
@@ -1634,6 +1663,7 @@ def api_delete_income(request, income_id):
         return JsonResponse({"detail": "Receita nao encontrada"}, status=404)
 
     income.delete()
+    _invalidate_treasury_cache(request.user)
     return HttpResponse(status=204)
 
 
@@ -2156,13 +2186,9 @@ def save_pfp(request):
 def serve_pfp(request, user_id):
     if request.user.id != user_id:
         return HttpResponseNotFound()
-    try:
-        user = User.objects.get(pk=user_id)
-        if user.pfp:
-            return HttpResponse(bytes(user.pfp), content_type="image/webp")
-        return HttpResponseNotFound()
-    except User.DoesNotExist:
-        return HttpResponseNotFound()
+    if request.user.pfp:
+        return HttpResponse(bytes(request.user.pfp), content_type="image/webp")
+    return HttpResponseNotFound()
 
 @api_csrf_or_token_auth
 @api_rate_limit(action="delete_account")

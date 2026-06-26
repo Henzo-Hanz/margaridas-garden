@@ -3058,6 +3058,15 @@ button.edit-button:hover {
 
 .profile-modal--wide {
   width: min(100%, 38rem);
+  max-height: calc(100vh - 4rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-modal--wide .profile-modal-form {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .mfa-interval-config {
@@ -3203,6 +3212,14 @@ button.edit-button:hover {
 .session-list {
   display: flex;
   flex-direction: column;
+  max-height: 400px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.session-list::-webkit-scrollbar {
+  display: none;
 }
 
 .session-row {

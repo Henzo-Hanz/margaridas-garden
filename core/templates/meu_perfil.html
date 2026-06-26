@@ -16,7 +16,7 @@ Meu Perfil - Margarida's Garden
         <div class="collumn">
             <div class="pfp-actions">
             {% if user.pfp != None %}
-            <img class="social-img" src="/pfp/{{ user.id }}/" alt="pfp de {{user.username}}" >
+            <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
             {% elif user.social_auth.exists %}
             {% with social=user.social_auth.first %}
             {% if social.extra_data.avatar_url %}
