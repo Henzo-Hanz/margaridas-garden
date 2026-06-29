@@ -139,6 +139,7 @@ button, input[type="button"], input[type="submit"] {
   overflow: hidden;
   padding: clamp(1rem, 4vw, 2rem);
   padding-bottom: clamp(11rem, 34vh, 17rem);
+  scroll-behavior: none;
 }
 
 .greeting {
@@ -1201,29 +1202,40 @@ button, input[type="button"], input[type="submit"] {
 
 .garden-page {
   font-family: "Nunito",sans-serif;
-  min-height: 100vh;
+  min-height: 100dvh;
   padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
   background: linear-gradient(135deg, var(--bg-surface) 0%, rgba(185, 28, 211, 0.03) 50%, var(--bg-card) 100%);
 }
 
 .garden-header {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
   margin-bottom: 2rem;
-  flex-wrap: nowrap;
   gap: 1rem;
 }
 
 .garden-header h1 {
   font-family: "Domine", serif;
   color: var(--grass-dark);
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+@media (min-width: 641px) {
+  .garden-header h1 {
+    margin-right: auto;
+  }
 }
 
 .credentials-list {
   display: grid;
   gap: 1rem;
   max-width: 800px;
+  width: 100%;
+  margin-bottom: 2rem;
 }
 
 .credential-card {
@@ -1317,12 +1329,14 @@ button, input[type="button"], input[type="submit"] {
 
 .credential-pwd-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-left: auto;
 }
 
 .credential-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-start;
   gap: 0.5rem;
   padding-top: 0.75rem;
@@ -1622,10 +1636,9 @@ button, input[type="button"], input[type="submit"] {
 }
 
 .treasury-top-nav {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: clamp(0.75rem, 2vw, 1.5rem);
+  justify-content: space-between;
   max-width: 1200px;
   position: relative;
   margin: 0 auto 2rem;
@@ -1636,29 +1649,26 @@ button, input[type="button"], input[type="submit"] {
 }
 
 .treasury-brand {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   color: var(--text-dark);
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 0.55rem;
   font-size: clamp(1.35rem, 3vw, 2.15rem);
   font-weight: 600;
   line-height: 1.1;
   margin: 0;
-  min-width: 0;
-  text-align: center;
-}
-
-.treasury-brand span:last-child {
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .treasury-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 0.75rem;
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .treasury-header {
@@ -2903,6 +2913,14 @@ button.edit-button:hover {
   transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
+#photo-modal img{
+
+    width: -webkit-fill-available;
+    padding: 2em;
+    border-radius: 20%;
+
+}
+
 .delete-acount:hover,
 .delete-acount:active,
 .trusted-devices .delete-acount:hover {
@@ -2951,6 +2969,41 @@ button.edit-button:hover {
   .profile-modal-secondary {
     flex: 1 1 100%;
   }
+}
+
+/* ==================== Seek Photo Modal (meu_perfil) ==================== */
+
+.seek-modal {
+  width: min(100%, 32rem);
+}
+
+.seek-modal-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.seek-modal-body img {
+  min-width: -webkit-fill-available;
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.seek-modal-fallback {
+  width: 16rem;
+  height: 16rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  border: 2px dashed var(--outline);
+  border-radius: 12px;
+  font-size: 4rem;
+  font-weight: 800;
+  color: var(--text-dark);
 }
 
 /* ==================== Security Section (meu_perfil) ==================== */
@@ -3348,7 +3401,6 @@ button.edit-button:hover {
 }
 
 
-}
 
 .modal-actions {
   display: flex;
@@ -3405,6 +3457,14 @@ button.edit-button:hover {
 }
 
 @media (max-width: 768px) {
+
+  .profile-actions{
+
+    margin-top: 3em;
+
+  }
+    
+
   .dashboard-title {
     font-size: 2rem;
   }
@@ -3502,6 +3562,7 @@ button.edit-button:hover {
 
   .btn-garden {
     width: min(100%, 18rem);
+    margin-bottom: 2em;
   }
 
   .flowers-container {
@@ -3531,25 +3592,26 @@ button.edit-button:hover {
   }
 
   .treasury-top-nav {
-    grid-template-columns: minmax(0, 1fr) auto;
+    flex-wrap: wrap;
     row-gap: 0.85rem;
   }
 
-  .treasury-back {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: start;
+  .treasury-brand {
+    position: static;
+    transform: none;
+    width: 100%;
+    justify-content: center;
+    font-size: 1.55rem;
+    white-space: normal;
+    order: 2;
   }
 
-  .treasury-brand {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    font-size: 1.55rem;
+  .treasury-back {
+    order: 1;
   }
 
   .treasury-actions {
-    grid-column: 2;
-    grid-row: 1;
+    order: 3;
   }
 
   .treasury-logout {
@@ -3626,6 +3688,7 @@ button.edit-button:hover {
   .treasury-top-nav {
     padding: 0.75rem;
     border-radius: 10px;
+    row-gap: 0.6rem;
   }
 
   .treasury-brand {
@@ -4097,8 +4160,12 @@ button.edit-button:hover {
 }
 
 .copy-toast::before {
-  content: "🌱";
-  font-size: 1.1rem;
+  content: "";
+  width: 1.1rem;
+  height: 1.1rem;
+  background: var(--grass-green);
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 @keyframes cardFadeIn {
@@ -4449,13 +4516,23 @@ button.edit-button:hover {
   }
 
   .garden-header h1 {
-    width: 100%;
+    order: 1;
+    flex: 1;
     font-size: clamp(1.3rem, 5vw, 1.8rem);
   }
 
-  .treasury-actions {
+  .profile-actions {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .btn-garden {
+    order: 3;
     width: 100%;
-    justify-content: flex-end;
+  }
+
+  .credentials-list {
+    padding-inline: 1rem;
   }
 }
 
@@ -4467,10 +4544,13 @@ button.edit-button:hover {
     max-width: calc(100vw - 1rem);
   }
 
-  .garden-page .treasury-actions {
-    justify-content: flex-end;
-    width: auto;
-    margin-left: auto;
+  .credential-card {
+    padding: 0.85rem 0.85rem 0.75rem;
+  }
+
+  .btn-small {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.75rem;
   }
 }
 

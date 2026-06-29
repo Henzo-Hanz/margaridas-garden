@@ -5,91 +5,91 @@
 {% block content %}
 <div class="garden-page">
   <div class="garden-header">
-    <h1> Meu Jardim de Senhas</h1>
-    <div class="treasury-actions">
-      <button id="btn-add" class="btn-garden">+ Nova Senha</button>
-      <div class="profile-actions">
-        <button
-          class="profile-photo"
-          type="button"
-          onclick="mostrar_menu(event)"
-          aria-haspopup="true"
-          aria-expanded="false"
-          aria-controls="profile-menu"
-        >
-            {% if user.pfp != None %}
-            <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
-            {% elif user.social_auth.exists %}
-            {% with social=user.social_auth.first %}
-            {% if social.extra_data.avatar_url %}
-            <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="pfp de {{user.username}}" >
-            {% else %}
-            <div class="profile-menu-avatar" aria-hidden="true">
-                {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-            {% endif %}
-            {% endwith %}
-            {% else %}
-            <div class="profile-menu-avatar" aria-hidden="true">
-                {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-            {% endif %}
-        </button>
-        <div class="profile-menu hidden" id="profile-menu" role="menu">
-          <div class="profile-menu-header">
-            {% if user.pfp != None %}
-            <div class="profile-menu-avatar">
-            <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
-            </div>
-            {% elif user.social_auth.exists %}
-            {% with social=user.social_auth.first %}
-            {% if social.extra_data.avatar_url %}
-            <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
-            {% else %}
-            <div class="profile-menu-avatar" aria-hidden="true">
-                {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-            {% endif %}
-            {% endwith %}
-            {% else %}
-            <div class="profile-menu-avatar" aria-hidden="true">
-                {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-            {% endif %}
-            <div class="profile-menu-user">
-              <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>
-              <span>{{ user.email|default:"email não informado" }}</span>
-            </div>
+    <h1> Meu Jardim de Senhas  </h1>
+    <div class="profile-actions">
+      <button
+        class="profile-photo"
+        type="button"
+        onclick="mostrar_menu(event)"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="profile-menu"
+      >
+          {% if user.pfp != None %}
+          <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
+          {% elif user.social_auth.exists %}
+          {% with social=user.social_auth.first %}
+          {% if social.extra_data.avatar_url %}
+          <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="pfp de {{user.username}}" >
+          {% else %}
+          <div class="profile-menu-avatar" aria-hidden="true">
+              {{ user.username|default:"MG"|slice:":2"|upper }}
           </div>
-          <div class="profile-menu-section">
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/meu_perfil/'">
-              Meu perfil
-            </div>
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/dashboard/'">
-              Meu dashboard
-            </div>
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/treasury/'">
-              Margarida's Treasury
-            </div>
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/temas/'">
-              Temas
-            </div>
+          {% endif %}
+          {% endwith %}
+          {% else %}
+          <div class="profile-menu-avatar" aria-hidden="true">
+              {{ user.username|default:"MG"|slice:":2"|upper }}
           </div>
-          <div class="profile-menu-section">
-            <div class="profile-menu-item profile-menu-item-danger" role="menuitem" tabindex="0" onclick="logout()">
-              Sair
-            </div>
+          {% endif %}
+      </button>
+      
+      <div class="profile-menu hidden" id="profile-menu" role="menu">
+        <div class="profile-menu-header">
+          {% if user.pfp != None %}
+          <div class="profile-menu-avatar">
+          <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
+          </div>
+          {% elif user.social_auth.exists %}
+          {% with social=user.social_auth.first %}
+          {% if social.extra_data.avatar_url %}
+          <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+          {% else %}
+          <div class="profile-menu-avatar" aria-hidden="true">
+              {{ user.username|default:"MG"|slice:":2"|upper }}
+          </div>
+          {% endif %}
+          {% endwith %}
+          {% else %}
+          <div class="profile-menu-avatar" aria-hidden="true">
+              {{ user.username|default:"MG"|slice:":2"|upper }}
+          </div>
+          {% endif %}
+          <div class="profile-menu-user">
+            <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>
+            <span>{{ user.email|default:"email não informado" }}</span>
+          </div>
+        </div>
+        <div class="profile-menu-section">
+          <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/meu_perfil/'">
+            Meu perfil
+          </div>
+          <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/dashboard/'">
+            Meu dashboard
+          </div>
+          <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/treasury/'">
+            Margarida's Treasury
+          </div>
+          <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/temas/'">
+            Temas
+          </div>
+        </div>
+        <div class="profile-menu-section">
+          <div class="profile-menu-item profile-menu-item-danger" role="menuitem" tabindex="0" onclick="logout()">
+            Sair
           </div>
         </div>
       </div>
-      
+    </div>
   </div>
-  
-</div>
-<div id="credentials-list" class="credentials-list">
+
+  <button id="btn-add" class="btn-garden">+ Nova Senha</button>
+
+  <div id="credentials-list" class="credentials-list">
     <div id="credentials-loading" class="loading-spinner">Carregando senhas...</div>
     <p id="empty-msg" class="hidden">Nenhuma senha cadastrada. Clique em "Nova Senha" para adicionar.</p>
   </div>
+</div>
 <!-- Modal Adicionar/Editar -->
 <div id="modal-form" class="modal-overlay-garden hidden">
   <div class="modal-garden">

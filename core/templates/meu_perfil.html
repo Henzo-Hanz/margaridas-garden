@@ -15,23 +15,25 @@ Meu Perfil - Margarida's Garden
     <div class="profile-info">
         <div class="collumn">
             <div class="pfp-actions">
-            {% if user.pfp != None %}
-            <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
-            {% elif user.social_auth.exists %}
-            {% with social=user.social_auth.first %}
-            {% if social.extra_data.avatar_url %}
-            <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
-            {% else %}
-            <div class="profile-menu-avatar" aria-hidden="true">
-                {{ user.username|default:"MG"|slice:":2"|upper }}
+            <div class="seek-foto" onclick="openProfileModal('seek-photo')" >
+                {% if user.pfp != None %}
+                <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
+                {% elif user.social_auth.exists %}
+                {% with social=user.social_auth.first %}
+                {% if social.extra_data.avatar_url %}
+                <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+                {% else %}
+                <div class="profile-menu-avatar" aria-hidden="true">
+                    {{ user.username|default:"MG"|slice:":2"|upper }}
+                </div>
+                {% endif %}
+                {% endwith %}
+                {% else %}
+                <div class="profile-menu-avatar" aria-hidden="true">
+                    {{ user.username|default:"MG"|slice:":2"|upper }}
+                </div>
+                {% endif %}
             </div>
-            {% endif %}
-            {% endwith %}
-            {% else %}
-            <div class="profile-menu-avatar" aria-hidden="true">
-                {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-            {% endif %}
                 <button class="edit-button photo-edit-button" type="button" aria-label="Editar foto" onclick="openProfileModal('photo-modal')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                 </button>
@@ -115,13 +117,26 @@ Meu Perfil - Margarida's Garden
         </form>
     </div>
 </div>
-
+<!-- EDIT PHOTO MODAL -->
 <div class="profile-modal-overlay hidden" id="photo-modal" onclick="closeProfileModalOnBackdrop(event, 'photo-modal')">
     <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
         <div class="profile-modal-header">
             <h2 id="photo-modal-title">Editar foto</h2>
             <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('photo-modal')">&times;</button>
         </div>
+        {% if user.pfp %}
+            <img src="{% url 'serve_pfp' user.id %}" alt="Foto de perfil de {{user.username}}">
+            {% elif user.social_auth.exists %}
+            {% with social=user.social_auth.first %}
+            {% if social.extra_data.avatar_url %}
+            <img src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            {% else %}
+            <div class="seek-modal-fallback">{{ user.username|default:"MG"|slice:":2"|upper }}</div>
+            {% endif %}
+            {% endwith %}
+            {% else %}
+            <div class="seek-modal-fallback">{{ user.username|default:"MG"|slice:":2"|upper }}</div>
+            {% endif %}
         <form class="profile-modal-form" id="photo-form" method="post" action="/save_pfp/" enctype="multipart/form-data">
             {% csrf_token %}
             <label for="profile-photo">Nova foto</label>
@@ -290,11 +305,37 @@ Meu Perfil - Margarida's Garden
             <div class="profile-modal-actions">
                 <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('security-modal')">Fechar</button>
             </div>
+
         </div>
     </div>
 </div>
 
-</div> <!-- /treasury-container -->
+<!-- SEEK PHOTO MODAL -->
+<div class="profile-modal-overlay hidden" id="seek-photo" onclick="closeProfileModalOnBackdrop(event, 'seek-photo')">
+    <div class="profile-modal seek-modal" role="dialog" aria-modal="true" aria-labelledby="seek-photo-title">
+        <div class="profile-modal-header">
+            <h2 id="seek-photo-title">Foto de perfil</h2>
+            <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('seek-photo')">&times;</button>
+        </div>
+        <div class="seek-modal-body">
+            {% if user.pfp %}
+            <img src="{% url 'serve_pfp' user.id %}" alt="Foto de perfil de {{user.username}}">
+            {% elif user.social_auth.exists %}
+            {% with social=user.social_auth.first %}
+            {% if social.extra_data.avatar_url %}
+            <img src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            {% else %}
+            <div class="seek-modal-fallback">{{ user.username|default:"MG"|slice:":2"|upper }}</div>
+            {% endif %}
+            {% endwith %}
+            {% else %}
+            <div class="seek-modal-fallback">{{ user.username|default:"MG"|slice:":2"|upper }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+</div> 
 
 {% endblock %}
 
