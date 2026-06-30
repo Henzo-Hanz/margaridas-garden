@@ -104,14 +104,14 @@ admin_site.register(LoginAttempt, LoginAttemptAdmin)
 
 
 class TrustedDeviceAdmin(admin.ModelAdmin):
-    list_display = ("user", "method", "device_hash_short", "trusted_at", "expires_at", "interval_days")
+    list_display = ("user", "method", "token_short", "trusted_at", "expires_at", "interval_days")
     list_filter = ("method", "trusted_at", "expires_at")
     search_fields = ("user__username", "user__email")
-    readonly_fields = ("device_hash", "trusted_at", "last_used_at")
+    readonly_fields = ("token", "trusted_at", "last_used_at")
 
-    @admin.display(description="Device Hash (primeiros 12)")
-    def device_hash_short(self, obj):
-        return obj.device_hash[:12] + "..."
+    @admin.display(description="Token (primeiros 12)")
+    def token_short(self, obj):
+        return obj.token[:12] + "..."
 
 
 admin_site.register(TrustedDevice, TrustedDeviceAdmin)

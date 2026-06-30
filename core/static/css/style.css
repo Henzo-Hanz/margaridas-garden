@@ -3592,9 +3592,11 @@ button.edit-button:hover {
   }
 
   .treasury-top-nav {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     row-gap: 0.85rem;
   }
+
+
 
   .treasury-brand {
     position: static;
@@ -3612,6 +3614,7 @@ button.edit-button:hover {
 
   .treasury-actions {
     order: 3;
+    margin: 0 auto 2em;
   }
 
   .treasury-logout {

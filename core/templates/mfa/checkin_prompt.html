@@ -34,16 +34,10 @@
       Sua conta ainda nao tem autenticacao de dois fatores (MFA).
       Recomendamos configurar para maior seguranca.
     </p>
-    <p class="mfa-subtitle" style="margin-top: 0.5rem;">
-      A cada <strong>{{ mfa_trust_days }} dias</strong>, lembraremos voce.
-    </p>
     <form method="POST">
       {% csrf_token %}
-      <button type="submit" name="action" value="create" class="btn-submit" style="margin-bottom: 0.75rem;">
+      <button type="submit" name="action" value="create" class="btn-submit">
         Configurar MFA agora
-      </button>
-      <button type="submit" name="action" value="postpone" class="btn-submit" style="background: var(--flower-silver, #888);">
-        Lembrar em {{ mfa_trust_days }} dias
       </button>
     </form>
   </div>

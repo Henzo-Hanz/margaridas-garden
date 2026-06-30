@@ -19,8 +19,7 @@ from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
 from datetime import timedelta
 from django.conf import settings
-import hmac
-import hashlib
+import secrets
 
 
 class User(AbstractUser):
@@ -282,8 +281,8 @@ class RateLimitAuditLog(models.Model):
 class TrustedDevice(models.Model):
     """Dispositivo confiado para adiar verificacao MFA.
 
-    Registra que um dispositivo (identificado por fingerprint do
-    user-agent + prefixo IP) foi confiado por N dias, permitindo
+    Registra que um dispositivo (identificado por token aleatorio
+    armazenado em cookie signed) foi confiado por N dias, permitindo
     login sem desafio MFA durante esse periodo.
 
     Attributes:
@@ -292,7 +291,7 @@ class TrustedDevice(models.Model):
             skip_mfa    - Usuario pulou o MFA mesmo tendo chave.
             no_key_skip - Usuario sem chave MFA adiou o check-in.
         user: Usuario dono do dispositivo.
-        device_hash: HMAC-SHA256 do fingerprint do dispositivo.
+        token: Token aleatorio unico (cookie signed).
         trusted_at: Quando a confianca foi estabelecida.
         expires_at: Quando a confianca expira (trusted_at + interval_days).
         method: Metodo usado para estabelecer a confianca.
@@ -310,7 +309,7 @@ class TrustedDevice(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
         related_name='trusted_devices'
     )
-    device_hash = models.CharField(max_length=64, db_index=True)
+    token = models.CharField(max_length=64, db_index=True, null=True)
     trusted_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(db_index=True)
     method = models.CharField(max_length=20, choices=METHOD_CHOICES)
@@ -323,7 +322,6 @@ class TrustedDevice(models.Model):
     device_name = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
-        unique_together = ('user', 'device_hash')
         verbose_name = "Dispositivo Confiado"
         verbose_name_plural = "Dispositivos Confiados"
 
@@ -331,37 +329,22 @@ class TrustedDevice(models.Model):
         return f"{self.user} - {self.method} ate {self.expires_at:%d/%m/%Y}"
 
     @classmethod
-    def _device_fingerprint(cls, request):
-        raw = (
-            request.META.get('HTTP_USER_AGENT', '') + '|' +
-            request.META.get('HTTP_ACCEPT_LANGUAGE', '') + '|' +
-            cls._ip_prefix(request)
-        )
-        return hmac.new(
-            settings.SECRET_KEY.encode(), raw.encode(), hashlib.sha256
-        ).hexdigest()
-
-    @classmethod
-    def _ip_prefix(cls, request):
-        ip = request.META.get(
-            'HTTP_X_FORWARDED_FOR',
-            request.META.get('REMOTE_ADDR', '')
-        ).split(',')[0].strip()
-        parts = ip.split('.')
-        return '.'.join(parts[:3]) if len(parts) == 4 else ip
-
-    @classmethod
     def is_trusted(cls, user, request):
+        try:
+            token = request.get_signed_cookie('trust_token', salt='trust')
+        except (KeyError, Exception):
+            return False
         return cls.objects.filter(
-            user=user,
-            device_hash=cls._device_fingerprint(request),
-            expires_at__gt=timezone.now()
+            user=user, token=token, expires_at__gt=timezone.now()
         ).exists()
 
     @classmethod
     def trust(cls, user, request, method):
         interval = user.mfa_trust_days or getattr(settings, 'MFA_TRUST_DAYS', 7)
         expires = timezone.now() + timedelta(days=interval)
+        token = request.get_signed_cookie('trust_token', salt='trust', default=None)
+        if not token:
+            token = secrets.token_urlsafe(32)
         ua = request.META.get('HTTP_USER_AGENT', '')
         ip = request.META.get(
             'HTTP_X_FORWARDED_FOR',
@@ -371,9 +354,9 @@ class TrustedDevice(models.Model):
         os_parts = device_name.split(' (')
         os_name = os_parts[0]
         device_label = os_parts[1].rstrip(')') if len(os_parts) > 1 else 'Desktop'
-        obj, _ = cls.objects.update_or_create(
+        cls.objects.update_or_create(
             user=user,
-            device_hash=cls._device_fingerprint(request),
+            token=token,
             defaults={
                 'expires_at': expires,
                 'method': method,
@@ -386,7 +369,7 @@ class TrustedDevice(models.Model):
                 'device_name': device_label,
             }
         )
-        return obj
+        return token, interval
 
 
 class LoginSession(models.Model):

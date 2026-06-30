@@ -50,9 +50,9 @@
       </label>
       <button type="submit" class="btn-submit">Verificar</button>
     </form>
-    <p style="text-align: center; margin-top: 1.5rem;">
+    {% comment %} <p style="text-align: center; margin-top: 1.5rem;">
       <a href="{% url 'mfa:skip' %}" class="mfa-skip-link">Pular verificação por agora</a>
-    </p>
+    </p> {% endcomment %}
     <div class="mfa-method-links">
       <p class="mfa-method-label">Outras opções:</p>
       <a href="{% url 'mfa:auth' 'FIDO2' %}" class="mfa-alt-link">Usar chave de segurança (FIDO2)</a>

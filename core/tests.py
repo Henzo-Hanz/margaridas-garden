@@ -2062,8 +2062,7 @@ class MFAFlowTest(TestCase):
     def test_authenticated_mfa_list_returns_200(self):
         """GET /mfa/ autenticado retorna 200 com template mfa/mfakey_list.html."""
         self._create_mfa_key(self.user)
-        self._login()
-        self.client.get("/mfa/skip/")
+        self.client.force_login(self.user)
         response = self.client.get("/mfa/")
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "mfa/mfakey_list.html")
@@ -2077,31 +2076,13 @@ class MFAFlowTest(TestCase):
 
     # ---------- Optional MFA / skip flow tests ----------
 
-    def test_skip_mfa_redirects_to_dashboard_with_warning(self):
-        """Usuario que clica 'Pular' e redirecionado ao dashboard com mfa_skipped."""
-        self._create_mfa_key(self.user)
-        self._login()
-        response = self.client.get("/mfa/skip/")
-        self.assertRedirects(response, "/dashboard/")
-        session = self.client.session
-        self.assertTrue(session.get('mfa_skipped'))
-
-    def test_skip_mfa_shows_warning_message(self):
-        """Skip MFA mostra mensagem flash de aviso."""
-        self._create_mfa_key(self.user)
-        self._login()
-        response = self.client.get("/mfa/skip/", follow=True)
-        messages_list = list(response.context['messages'])
-        self.assertTrue(any("menos protegida" in str(m) for m in messages_list))
-
     def test_user_without_mfa_goes_to_checkin_then_dashboard(self):
-        """Usuario SEM chave MFA vai para checkin e depois pode seguir ao dashboard."""
+        """Usuario SEM chave MFA vai para checkin. Sem MFA configurado, fica no checkin."""
         response = self._login()
         self.assertRedirects(response, "/mfa/checkin/")
         response = self.client.get("/mfa/checkin/")
         self.assertContains(response, "Proteja sua conta")
-        response = self.client.post("/mfa/checkin/", {"action": "postpone"})
-        self.assertRedirects(response, "/dashboard/")
+        self.assertContains(response, "Configurar MFA agora")
 
     # ---------- Management tests ----------
 
@@ -2114,18 +2095,15 @@ class MFAFlowTest(TestCase):
     def test_user_can_list_own_mfa_keys(self):
         """Usuario autenticado pode listar suas proprias chaves."""
         self._create_mfa_key(self.user, name="Minha Chave")
-        self._login()
-        self.client.get("/mfa/skip/")
+        self.client.force_login(self.user)
         response = self.client.get("/mfa/")
         self.assertIn(response.status_code, (200, 302))
 
     # ---------- Redirect tests ----------
 
     def test_authenticated_user_redirected_from_login(self):
-        """Usuario ja autenticado (apos skip) visitando /login/ e redirecionado."""
-        self._create_mfa_key(self.user)
-        self._login()
-        self.client.get("/mfa/skip/")
+        """Usuario ja autenticado visitando /login/ e redirecionado."""
+        self.client.force_login(self.user)
         response = self.client.get("/login/")
         self.assertRedirects(response, "/dashboard/")
 
@@ -2157,51 +2135,27 @@ class QueryOptimizationTest(TestCase):
             "botfield": ""
         })
 
-    def _login_and_postpone(self):
-        """Login e adia configuracao MFA (sem chave)."""
-        self.client.post("/login/", {
-            "username": "opt@example.com",
-            "password": "OptPass123!",
-            "botfield": ""
-        })
-        self.client.post("/mfa/checkin/", {"action": "postpone"})
+    def _login_no_mfa(self):
+        """Login de usuario sem chave MFA."""
+        self.client.force_login(self.user)
 
     def test_mfa_nudge_caches_has_keys_in_session(self):
         """Apos primeira consulta, mfa_nudge usa cache da sessao em vez de DB."""
-        self._login_and_postpone()
+        self._login_no_mfa()
         response = self.client.get("/dashboard/")
         session = self.client.session
         self.assertIn('mfa_nudge_has_keys', session)
 
     def test_mfa_nudge_session_cache_returns_correct_type(self):
         """Cache de sessao armazena boolean False (sem chaves)."""
-        self._login_and_postpone()
+        self._login_no_mfa()
         self.client.get("/dashboard/")
         session = self.client.session
         self.assertIs(session.get('mfa_nudge_has_keys'), False)
 
-    def test_mfa_nudge_with_keys_skips_cache(self):
-        """Usuario com chave MFA que pula nao precisa do cache (mfa_skipped)."""
-        from mfa.models import MFAKey
-        import os
-        MFAKey.objects.create(
-            user=self.user, method="TOTP", name="Key",
-            secret=os.urandom(32).hex(),
-        )
-        self.client.post("/login/", {
-            "username": "opt@example.com",
-            "password": "OptPass123!",
-            "botfield": ""
-        })
-        self.client.get("/mfa/skip/")
-        self.client.get("/dashboard/")
-        session = self.client.session
-        self.assertTrue(session.get('mfa_skipped'))
-        self.assertNotIn('mfa_nudge_has_keys', session)
-
     def test_treasury_analytics_caches_expense_parents(self):
         """_expense_parents faz cache dos resultados."""
-        self._login_and_postpone()
+        self._login_no_mfa()
         Expense.objects.create(
             user=self.user,
             name="Teste Cache",
@@ -2219,7 +2173,7 @@ class QueryOptimizationTest(TestCase):
 
     def test_treasury_analytics_cache_hit_returns_same_data(self):
         """Cache hit retorna os mesmos dados que uma consulta direta."""
-        self._login_and_postpone()
+        self._login_no_mfa()
         Expense.objects.create(
             user=self.user,
             name="Cache Test",
@@ -2237,7 +2191,7 @@ class QueryOptimizationTest(TestCase):
 
     def test_create_expense_invalidates_cache(self):
         """Criar despesa invalida o cache do treasury."""
-        self._login_and_postpone()
+        self._login_no_mfa()
         from django.core.cache import cache
         cache_key = f'treasury:expense_parents:{self.user.pk}'
         self.client.get("/api/treasury/expenses", **self._auth_headers())
@@ -2250,7 +2204,7 @@ class QueryOptimizationTest(TestCase):
 
     def test_delete_expense_invalidates_cache(self):
         """Excluir despesa invalida o cache do treasury."""
-        self._login_and_postpone()
+        self._login_no_mfa()
         from django.core.cache import cache
         cache_key = f'treasury:expense_parents:{self.user.pk}'
         exp = Expense.objects.create(user=self.user, name="Del", value=30, date="2026-06-01")
@@ -2261,7 +2215,7 @@ class QueryOptimizationTest(TestCase):
 
     def test_create_income_invalidates_cache(self):
         """Criar receita invalida o cache do treasury."""
-        self._login_and_postpone()
+        self._login_no_mfa()
         from django.core.cache import cache
         cache_key = f'treasury:income_parents:{self.user.pk}'
         self.client.get("/api/treasury/incomes", **self._auth_headers())
@@ -2274,7 +2228,7 @@ class QueryOptimizationTest(TestCase):
 
     def test_delete_income_invalidates_cache(self):
         """Excluir receita invalida o cache do treasury."""
-        self._login_and_postpone()
+        self._login_no_mfa()
         from django.core.cache import cache
         cache_key = f'treasury:income_parents:{self.user.pk}'
         inc = Income.objects.create(user=self.user, name="Inc", value=100, date="2026-06-01")
