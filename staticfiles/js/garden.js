@@ -2,6 +2,9 @@ const listEl = document.getElementById('credentials-list');
 const emptyMsg = document.getElementById('empty-msg');
 const modal = document.getElementById('modal-form');
 const form = document.getElementById('credential-form');
+const searchInput = document.getElementById('search-input');
+
+let allCredentials = [];
 
 const SVG_EYE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 const SVG_COPY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
@@ -165,18 +168,26 @@ function hidePassword(pwdEl, btn) {
   clearAutoHide();
 }
 
+function filterAndRender() {
+  const q = searchInput.value.toLowerCase().trim();
+  const filtered = q ? allCredentials.filter(c => c.service_name.toLowerCase().includes(q)) : allCredentials;
+  renderCredentials(filtered);
+}
+
 async function loadCredentials() {
   const loadingEl = document.getElementById('credentials-loading');
   if (loadingEl) loadingEl.style.display = '';
   try {
-    const creds = await listCredentials(false);
+    allCredentials = await listCredentials(false);
     if (loadingEl) loadingEl.remove();
-    renderCredentials(creds);
+    renderCredentials(allCredentials);
   } catch (e) {
     if (loadingEl) { loadingEl.textContent = 'Erro ao carregar senhas. Tente novamente.'; loadingEl.style.color = 'var(--flower-rose)'; }
     console.error(e);
   }
 }
+
+searchInput.addEventListener('input', filterAndRender);
 
 function openAddModal() {
   document.getElementById('modal-title').textContent = 'Nova Senha';

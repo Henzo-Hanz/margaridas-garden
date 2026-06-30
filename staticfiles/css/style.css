@@ -467,21 +467,25 @@ button, input[type="button"], input[type="submit"] {
   border-radius: 2rem;
   font-weight: 800;
   margin-top: 1rem;
-  transition: background 0.3s, transform 0.2s;
-  box-shadow: 0 4px 15px rgba(95, 221, 77, 0.3);
   border: none;
   max-width: 100%;
   min-height: 44px;
   position: relative;
   text-align: center;
   z-index: 10;
+  transition: background 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 2px 8px var(--shadow);
+  cursor: pointer;
 }
 
 .btn-garden:hover {
   background: var(--grass-dark);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(75, 166, 57, 0.4);
-  z-index:999;
+  box-shadow: 0 6px 16px var(--shadow);
+}
+
+.btn-garden:active {
+  transform: scale(0.97);
 }
 
 /* ==================== LOGIN (and auth pages: cadastro, EmailReset, define_password, password_reset_complete, password_sucess_reset) — FIRST APPEARANCE ==================== */
@@ -1201,7 +1205,7 @@ button, input[type="button"], input[type="submit"] {
 /* ==================== GARDEN — FIRST APPEARANCE ==================== */
 
 .garden-page {
-  font-family: "Nunito",sans-serif;
+  font-family: "Nunito", sans-serif;
   min-height: 100dvh;
   padding: 2rem;
   max-width: 1200px;
@@ -1230,6 +1234,38 @@ button, input[type="button"], input[type="submit"] {
   }
 }
 
+.garden-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.garden-search {
+  padding: 0.65rem 1.25rem;
+  border: 1.5px solid var(--border-light);
+  border-radius: 2rem;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  flex: 1 1 220px;
+  min-width: 0;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  transition: border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.garden-search::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+.garden-search:focus {
+  border-color: var(--grass-green);
+  box-shadow: 0 0 0 3px rgba(107, 191, 90, 0.12);
+  outline: none;
+}
+
 .credentials-list {
   display: grid;
   gap: 1rem;
@@ -1239,16 +1275,16 @@ button, input[type="button"], input[type="submit"] {
 }
 
 .credential-card {
-  animation: cardFadeIn 0.4s ease both;
+  animation: cardFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
   background: var(--bg-card);
   padding: 1.25rem 1.25rem 1rem;
-  border-radius: 0.875rem;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px var(--shadow), 0 4px 16px -8px var(--shadow);
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
   border-left: 4px solid var(--flower-pink);
-  transition: box-shadow 0.3s, border-color 0.3s;
+  transition: box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .credential-card:nth-child(2) { animation-delay: 0.05s; }
@@ -1268,7 +1304,12 @@ button, input[type="button"], input[type="submit"] {
 }
 
 .credential-card:hover {
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px var(--shadow), 0 12px 32px -12px var(--shadow);
+  transform: translateY(-2px);
+}
+
+.credential-card:active {
+  transform: scale(0.99) translateY(0);
 }
 
 .credential-body {
@@ -1300,7 +1341,7 @@ button, input[type="button"], input[type="submit"] {
   color: var(--text-secondary);
   line-height: 1.5;
   padding: 0.5rem 0.75rem;
-  background: rgba(0,0,0,0.02);
+  background: var(--bg-hover);
   border-radius: 0.5rem;
   max-width: 100%;
   overflow-wrap: break-word;
@@ -1318,8 +1359,8 @@ button, input[type="button"], input[type="submit"] {
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   font-size: 0.9rem;
   padding: 0.35rem 0.75rem;
-  background: rgba(0,0,0,0.03);
-  border-radius: 0.375rem;
+  background: var(--bg-hover);
+  border-radius: 0.5rem;
   color: var(--text-dark);
   border: 1px solid var(--border-light);
   min-width: 5rem;
@@ -1341,6 +1382,19 @@ button, input[type="button"], input[type="submit"] {
   gap: 0.5rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border-light);
+}
+
+#empty-msg {
+  text-align: center;
+  padding: 3rem 2rem;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  background: var(--bg-card);
+  border-radius: 1rem;
+  border: 1.5px dashed var(--border-light);
+  max-width: 800px;
+  width: 100%;
 }
 
 .btn-small {
@@ -1365,11 +1419,11 @@ button, input[type="button"], input[type="submit"] {
 .btn-small:hover {
   opacity: 0.9;
   transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px var(--shadow);
 }
 
 .btn-small:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .btn-show-pwd {
@@ -1417,7 +1471,7 @@ button, input[type="button"], input[type="submit"] {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.45);
   z-index: 2000;
   justify-content: center;
   align-items: center;
@@ -1442,13 +1496,13 @@ button, input[type="button"], input[type="submit"] {
 
 .modal-garden {
   font-family: "Nunito", sans-serif;
-  background: linear-gradient(135deg, var(--bg-elevated), rgba(255, 215, 0, 0.02));
+  background: var(--bg-elevated);
   padding: 2rem;
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   width: 100%;
   max-width: 450px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-  border: 2px solid rgba(185, 28, 211, 0.15);
+  box-shadow: 0 20px 60px var(--shadow), 0 4px 16px -4px var(--shadow);
+  border: 1px solid var(--border-card);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -4437,11 +4491,30 @@ button.edit-button:hover {
   padding: 3rem 2rem;
 }
 
-.items-list .loading-spinner::before,
-#credentials-list .loading-spinner::before {
+.items-list .loading-spinner::before {
   width: 32px;
   height: 32px;
   border-width: 4px;
+}
+
+#credentials-list .loading-spinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+#credentials-list .loading-spinner::before {
+  content: '';
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--border-light);
+  border-top-color: var(--grass-green);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
 }
 
 
@@ -4530,12 +4603,20 @@ button.edit-button:hover {
   }
 
   .btn-garden {
-    order: 3;
     width: 100%;
   }
 
+  .garden-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .garden-search {
+    flex: 1 1 auto;
+  }
+
   .credentials-list {
-    padding-inline: 1rem;
+    padding-inline: 0;
   }
 }
 
