@@ -48,9 +48,8 @@ def init_admin_email():
     assunto = "[Margarida's Garden] Servidor Iniciado"
     timestamp = settings.TIME_NOW()
     debug = settings.DEBUG
-    base_url = settings.BASE_URL
-    allowed_host = settings.ALLOWED_HOSTS[0]
-    admin_url = f"{base_url}{allowed_host}/{_current_secret}/"
+    base_url = f"{settings.BASE_URL}/"
+    admin_url = f"{base_url}{_current_secret}/"
 
     html_message = f"""<html><body style="font-family:sans-serif;padding:20px;max-width:600px">
 <h2 style="color:#4DA63A">Margarida's Garden — Servidor Iniciado</h2>
@@ -67,7 +66,7 @@ def init_admin_email():
         f"Timestamp: {timestamp}\n"
         f"Modo Debug: {debug}\n"
         f"URL Base: {base_url}\n"
-        f"Admin: {admin_url}\n"
+        f"Admin: {admin_url}/\n"
     )
     enviar_email_generico(assunto, mensagem, html_message=html_message)
 

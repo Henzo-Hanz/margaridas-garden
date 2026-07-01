@@ -381,6 +381,7 @@ class LoginSession(models.Model):
 
     Attributes:
         user: Usuario dono da sessao.
+        session_key: Chave da sessao Django para correlacao com request.session.
         user_agent: User-Agent completo do navegador.
         ip_address: Endereco IP de origem.
         browser: Navegador detectado (ex: 'Chrome 125').
@@ -395,6 +396,7 @@ class LoginSession(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
         related_name='login_sessions'
     )
+    session_key = models.CharField(max_length=40, blank=True, null=True, db_index=True)
     user_agent = models.TextField(blank=True, null=True)
     ip_address = models.GenericIPAddressField(blank=True, null=True)
     browser = models.CharField(max_length=100, blank=True, null=True)
@@ -477,10 +479,10 @@ class LoginSession(models.Model):
             device = 'Desktop'
 
         return f"{browser}", f"{os_name} ({device})"
-
     @classmethod
     def record_login(cls, user, request):
         """Registra um novo login na sessao."""
+
         ua = request.META.get('HTTP_USER_AGENT', '')
         ip = request.META.get(
             'HTTP_X_FORWARDED_FOR',
@@ -493,6 +495,7 @@ class LoginSession(models.Model):
 
         return cls.objects.create(
             user=user,
+            session_key=request.session.session_key,
             user_agent=ua,
             ip_address=ip or None,
             browser=browser,

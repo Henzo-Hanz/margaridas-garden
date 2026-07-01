@@ -3,17 +3,19 @@ Utilitario de criptografia para senhas de credenciais.
 
 Usa Fernet (symmetric encryption) do pacote cryptography.
 A chave de criptografia e derivada de CREDENTIALS_ENCRYPT_KEY
-(variavel de ambiente) ou SECRET_KEY como fallback.
+via Argon2id KDF com resultado cacheado em memoria.
 
 SEC-006: CHAVE DE CRIPTOGRAFIA SEPARADA
 
 Security note:
     - Se CREDENTIALS_ENCRYPT_KEY for alterada, todas as senhas
       existentes se tornam indecifraveis.
-    - Nao ha mecanismo de rotacao de chave implementado.
+    - Para rotacao segura, defina CREDENTIALS_ENCRYPT_KEY_PREVIOUS
+      com a chave anterior — decrypt_password tenta ambas.
     - Fernet inclui HMAC, garantindo autenticacao do ciphertext.
 """
 
+import argon2.low_level
 from cryptography.fernet import Fernet
 from django.conf import settings
 import base64
@@ -22,12 +24,13 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+_fernet_key_cache = None
+
 
 def _derive_fernet_key(source_key: str) -> bytes:
-    """Deriva uma chave Fernet de 32 bytes a partir de uma string de origem.
+    """Deriva uma chave Fernet de 32 bytes usando Argon2id.
 
-    Usa SHA-256 para converter qualquer string em exatamente 32 bytes,
-    depois codifica em base64 URL-safe (formato exigido pelo Fernet).
+    Resultado cacheado em memoria — roda uma vez por processo.
 
     Args:
         source_key (str): String de origem (ex: CREDENTIALS_ENCRYPT_KEY).
@@ -35,8 +38,22 @@ def _derive_fernet_key(source_key: str) -> bytes:
     Returns:
         bytes: Chave Fernet de 32 bytes codificada em base64 URL-safe.
     """
-    key = hashlib.sha256(source_key.encode()).digest()
+    global _fernet_key_cache
+    if _fernet_key_cache is not None:
+        return _fernet_key_cache
+
+    salt = hashlib.sha256(settings.SECRET_KEY.encode()).digest()[:16]
+    key = argon2.low_level.hash_secret_raw(
+        secret=source_key.encode(),
+        salt=salt,
+        time_cost=4,
+        memory_cost=262144,   # 256 MiB
+        parallelism=1,
+        hash_len=32,
+        type=argon2.low_level.Type.ID
+    )
     fernet_key = base64.urlsafe_b64encode(key)
+    _fernet_key_cache = fernet_key
     return fernet_key
 
 
@@ -62,6 +79,18 @@ def _get_encryption_key():
             "python -c \"from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())\""
         )
     return _derive_fernet_key(enc_key)
+
+
+def _get_previous_encryption_key():
+    """Retorna a chave anterior (para decrypt durante rotacao).
+
+    Returns:
+        bytes | None: Chave Fernet derivada da chave anterior, ou None.
+    """
+    prev_key = getattr(settings, 'CREDENTIALS_ENCRYPT_KEY_PREVIOUS', None)
+    if not prev_key:
+        return None
+    return _derive_fernet_key(prev_key)
 
 
 def _get_fernet():
@@ -90,6 +119,9 @@ def encrypt_password(plain_password: str) -> str:
 def decrypt_password(encrypted_password: str) -> str:
     """Descriptografa uma senha previamente criptografada.
 
+    Tenta a chave atual primeiro. Se falhar, tenta a chave anterior
+    (CREDENTIALS_ENCRYPT_KEY_PREVIOUS) para suportar rotacao segura.
+
     Args:
         encrypted_password (str): Senha criptografada (formato string).
 
@@ -97,12 +129,17 @@ def decrypt_password(encrypted_password: str) -> str:
         str: Senha em texto plano.
 
     Raises:
-        Exception: Se a descriptografia falhar (chave invalida,
-                   ciphertext corrompido, etc.). Loga o erro antes.
+        Exception: Se a descriptografia falhar com ambas as chaves.
     """
     f = _get_fernet()
     try:
         return f.decrypt(encrypted_password.encode()).decode()
-    except Exception as e:
-        logger.error(f"Falha ao descriptografar senha: {e}")
+    except Exception:
+        prev_key = _get_previous_encryption_key()
+        if prev_key:
+            try:
+                return Fernet(prev_key).decrypt(encrypted_password.encode()).decode()
+            except Exception as e:
+                logger.error(f"Falha ao descriptografar senha: {e}")
+                raise
         raise

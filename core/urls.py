@@ -47,7 +47,6 @@ from .views import (
     meu_perfil,
     save_pfp,
     serve_pfp,
-    debug_session_info,
     api_delete_account,
 )
 
@@ -87,8 +86,6 @@ urlpatterns = [
     path("meu_perfil/", meu_perfil, name="meu_perfil"),
     path("save_pfp/",save_pfp,name="save_pfp"),
     path("pfp/<int:user_id>/", serve_pfp, name="serve_pfp"),
-    path("debug/session-info/", debug_session_info, name="debug_session_info"),
-
     # ==================== Credential API (Garden) ====================
     path("api/passwords", api_credentials_router, name="api_credentials"),
     path(

@@ -591,15 +591,15 @@ class CredentialsAPISecurityTest(TestCase):
         response = self.client.get("/api/passwords")
         data = json.loads(response.content)
         
-        self.assertEqual(data[0]["password"], "••••••••")
+        self.assertNotIn("password", data[0])
 
     def test_credentials_list_show_password_parameter(self):
-        """Testa que parâmetro show_password=true descriptografa."""
+        """Testa que show_password não tem mais efeito (C-01)."""
         self.client.login(username="user1", password="securepass123")
         response = self.client.get("/api/passwords?show_password=true")
         data = json.loads(response.content)
         
-        self.assertEqual(data[0]["password"], "secret123")
+        self.assertNotIn("password", data[0])
 
 
 # ==================== TESTES DE API - DESPESAS ====================
@@ -1587,14 +1587,9 @@ class SessionSecurityTest(TestCase):
             "Falha: _auth_user_id deveria ser User B, mas é User A"
         )
 
-        response = self.client.get("/debug/session-info/")
+        response = self.client.get("/dashboard/")
         self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertEqual(
-            data["user_id"], user_b.id,
-            f"DEBUG: session diz user_id={data['user_id']}, username={data['username']}, "
-            f"auth_user_id_in_session={data['auth_user_id_in_session']}"
-        )
+        self.assertIn(user_b.username, response.content.decode())
 
 
 # ==================== TESTES DE FORÇA DE SENHA ====================

@@ -3,6 +3,43 @@
       return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     }
 
+    function isDarkTheme() {
+      const bg = cssVar("--bg-card") || "#ffffff";
+      const hex = bg.replace("#", "");
+      if (hex.length !== 6) return false;
+      const r = parseInt(hex.substring(0, 2), 16);
+      const g = parseInt(hex.substring(2, 4), 16);
+      const b = parseInt(hex.substring(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) < 128;
+    }
+
+    function themeTextColor() {
+      const varColor = cssVar("--text-secondary");
+      if (varColor) return varColor;
+      return isDarkTheme() ? "#cccccc" : "#666666";
+    }
+
+    function themeCanvasBg() {
+      const varBg = cssVar("--bg-surface");
+      if (varBg) return varBg;
+      return isDarkTheme() ? "#1a1a1a" : "#f0f0f0";
+    }
+
+    function themeGridColor() {
+      return isDarkTheme() ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
+    }
+
+    function saldoLegendPattern(ctx) {
+      var c = document.createElement("canvas");
+      c.width = 40; c.height = 20;
+      var cx = c.getContext("2d");
+      cx.fillStyle = resolveCSSVar("--color-positive") || "#22c55e";
+      cx.fillRect(0, 0, 20, 20);
+      cx.fillStyle = resolveCSSVar("--color-negative") || "#ef4444";
+      cx.fillRect(20, 0, 20, 20);
+      return ctx.createPattern(c, "repeat");
+    }
+
     // Gerenciar state dos modais de gráficos
     let chartModalState = {
       methodChart: { clonedCanvas: null },
@@ -248,9 +285,9 @@
         if (incomesEl) incomesEl.textContent = formatCurrency(data.incomes_total);
         if (balanceEl) {
           balanceEl.textContent = formatCurrency(data.balance);
-          //balanceEl.style.color = colorBalance(data.balance);
           const card = balanceEl.closest('.summary-card');
           if (card) card.style.borderLeftColor = colorBalance(data.balance);
+          if (card) card.style.setProperty("--summary-border-color", colorBalance(data.balance));
         }
       } catch (err) {
         console.error("Erro ao renderizar projeções futuras:", err);
@@ -485,9 +522,9 @@
 
     function colorBalance(value) {
       const numericValue = Number(value) || 0;
-      if (numericValue < 0) return "#ff6b6b";
-      if (numericValue === 0) return "#999999";
-      return resolveCSSVar("--grass-green") || "#5FDD4D";
+      if (numericValue < 0) return resolveCSSVar("--color-negative") || "#ef4444";
+      if (numericValue === 0) return resolveCSSVar("--text-secondary") || "#999999";
+      return resolveCSSVar("--color-positive") || "#22c55e";
     }
 
     function resetCanvas(canvasId) {
@@ -560,7 +597,11 @@
               height: textHeight,
             });
 
-            canvasContext.fillStyle = "black";
+            const dlColors = isDarkTheme()
+              ? { outline: "rgba(0,0,0,0.7)", fill: "#ffffff" }
+              : { outline: "rgba(0,0,0,0.9)", fill: "#ffffff" };
+
+            canvasContext.fillStyle = dlColors.outline;
             canvasContext.font = "bold 11px Arial";
             canvasContext.textAlign = "center";
             canvasContext.textBaseline = "middle";
@@ -573,7 +614,7 @@
               }
             }
 
-            canvasContext.fillStyle = "white";
+            canvasContext.fillStyle = dlColors.fill;
             canvasContext.fillText(label, x, finalY);
           });
         });
@@ -1070,12 +1111,12 @@
                 {
                   data: values,
                   backgroundColor: [
-                    "#ff54a9",
-                    "#FFD700",
-                    "#9966CC",
-                    "#fd6b36",
-                    "#5FDD4D",
-                    "#fd0389",
+                    cssVar("--flower-pink") || "#ff54a9",
+                    cssVar("--flower-yellow") || "#FFD700",
+                    cssVar("--flower-purple") || "#9966CC",
+                    cssVar("--flower-peach") || "#fd6b36",
+                    cssVar("--grass-green") || "#5FDD4D",
+                    cssVar("--flower-rose") || "#fd0389",
                   ],
                   borderColor: "#fff",
                   borderWidth: 2,
@@ -1090,6 +1131,7 @@
                 legend: {
                   position: "left",
                   labels: {
+                    color: themeTextColor(),
                     font: {
                       size: 16,
                       weight: "bold",
@@ -1144,12 +1186,12 @@
                 {
                   data: values,
                   backgroundColor: [
-                    "#ff54a9",
-                    "#FFD700",
-                    "#9966CC",
-                    "#fd6b36",
-                    "#5FDD4D",
-                    "#fd0389",
+                    cssVar("--flower-pink") || "#ff54a9",
+                    cssVar("--flower-yellow") || "#FFD700",
+                    cssVar("--flower-purple") || "#9966CC",
+                    cssVar("--flower-peach") || "#fd6b36",
+                    cssVar("--grass-green") || "#5FDD4D",
+                    cssVar("--flower-rose") || "#fd0389",
                   ],
                   borderColor: "#fff",
                   borderWidth: 2,
@@ -1164,6 +1206,7 @@
                 legend: {
                   position: "left",
                   labels: {
+                    color: themeTextColor(),
                     font: {
                       size: 16,
                       weight: "bold",
@@ -1201,12 +1244,11 @@
       chartImg.src = chartDataUrl;
       await new Promise(resolve => { chartImg.onload = resolve; });
 
-      // Cria canvas offscreen com fundo branco
       const offscreen = document.createElement('canvas');
       offscreen.width = chartImg.width;
       offscreen.height = chartImg.height;
       const ctx = offscreen.getContext('2d');
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = themeCanvasBg();
       ctx.fillRect(0, 0, offscreen.width, offscreen.height);
       ctx.drawImage(chartImg, 0, 0);
 
@@ -1281,15 +1323,15 @@
                 {
                   label: "Despesas",
                   data: expenses,
-                  backgroundColor: "#ff54a9",
-                  borderColor: "#ff54a9",
+                  backgroundColor: "#ef4444",
+                  borderColor: "#ef4444",
                   borderWidth: 1,
                 },
                 {
                   label: "Receitas",
                   data: incomes,
-                  backgroundColor: "#FFD700",
-                  borderColor: "#FFD700",
+                  backgroundColor: "#eab308",
+                  borderColor: "#eab308",
                   borderWidth: 1,
                 },
                 {
@@ -1306,21 +1348,50 @@
               maintainAspectRatio: false,
               plugins: {
                 customCanvasBackgroundColor: {
-                  color: cssVar("--bg-surface") || "#f0f0f0",
+                  color: themeCanvasBg(),
                 },
                 legend: {
                   display: true,
                   labels: {
-                    color: cssVar("--text-secondary") || "#666",
+                    color: themeTextColor(),
                     font: { size: 12 },
+                    generateLabels: function(chart) {
+                      return chart.data.datasets.map(function(ds, i) {
+                        var fillStyle;
+                        if (ds.label === "Saldo") {
+                          fillStyle = saldoLegendPattern(chart.ctx);
+                        } else {
+                          fillStyle = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : ds.backgroundColor;
+                        }
+                        return {
+                          text: ds.label,
+                          fillStyle: fillStyle,
+                          hidden: !chart.isDatasetVisible(i),
+                          datasetIndex: i,
+                          strokeStyle: Array.isArray(ds.borderColor) ? ds.borderColor[0] : ds.borderColor,
+                          lineWidth: ds.borderWidth || 0,
+                        };
+                      });
+                    },
                   },
                 },
               },
               scales: {
+                x: {
+                  grid: {
+                    color: themeGridColor(),
+                  },
+                  ticks: {
+                    color: themeTextColor(),
+                  },
+                },
                 y: {
                   beginAtZero: true,
+                  grid: {
+                    color: themeGridColor(),
+                  },
                   ticks: {
-                    color: cssVar("--text-secondary") || "#666",
+                    color: themeTextColor(),
                     callback: function (value) {
                       return "R$ " + value.toLocaleString("pt-BR");
                     },
@@ -1370,15 +1441,15 @@
                 {
                   label: "Despesas",
                   data: months.map((m) => monthsData[m].expenses),
-                  backgroundColor: "#ff54a9",
-                  borderColor: "#ff54a9",
+                  backgroundColor: "#ef4444",
+                  borderColor: "#ef4444",
                   borderWidth: 1,
                 },
                 {
                   label: "Receitas",
                   data: months.map((m) => monthsData[m].incomes),
-                  backgroundColor: "#FFD700",
-                  borderColor: "#FFD700",
+                  backgroundColor: "#eab308",
+                  borderColor: "#eab308",
                   borderWidth: 1,
                 },
                 {
@@ -1395,21 +1466,50 @@
               maintainAspectRatio: false,
               plugins: {
                 customCanvasBackgroundColor: {
-                  color: cssVar("--bg-surface") || "#f0f0f0",
+                  color: themeCanvasBg(),
                 },
                 legend: {
                   display: true,
                   labels: {
-                    color: cssVar("--text-secondary") || "#666",
+                    color: themeTextColor(),
                     font: { size: 12 },
+                    generateLabels: function(chart) {
+                      return chart.data.datasets.map(function(ds, i) {
+                        var fillStyle;
+                        if (ds.label === "Saldo") {
+                          fillStyle = saldoLegendPattern(chart.ctx);
+                        } else {
+                          fillStyle = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : ds.backgroundColor;
+                        }
+                        return {
+                          text: ds.label,
+                          fillStyle: fillStyle,
+                          hidden: !chart.isDatasetVisible(i),
+                          datasetIndex: i,
+                          strokeStyle: Array.isArray(ds.borderColor) ? ds.borderColor[0] : ds.borderColor,
+                          lineWidth: ds.borderWidth || 0,
+                        };
+                      });
+                    },
                   },
                 },
               },
               scales: {
+                x: {
+                  grid: {
+                    color: themeGridColor(),
+                  },
+                  ticks: {
+                    color: themeTextColor(),
+                  },
+                },
                 y: {
                   beginAtZero: true,
+                  grid: {
+                    color: themeGridColor(),
+                  },
                   ticks: {
-                    color: cssVar("--text-secondary") || "#666",
+                    color: themeTextColor(),
                     callback: function (value) {
                       return "R$ " + value.toLocaleString("pt-BR");
                     },
@@ -1535,7 +1635,7 @@
                   label: "Saldo acumulado",
                   data: projAccum,
                   borderCapStyle: "square",
-                  backgroundColor: "rgba(0, 195, 255, 0.3)",
+                  backgroundColor: (isDarkTheme() ? "rgba(0, 195, 255, 0.15)" : "rgba(0, 195, 255, 0.3)"),
                   borderColor: "#00c3ffff",
                   pointStyle: "rectRot",
                   pointBackgroundColor: "#00c3ffff",
@@ -1552,21 +1652,32 @@
               maintainAspectRatio: false,
               plugins: {
                 customCanvasBackgroundColor: {
-                  color: cssVar("--bg-surface") || "#f0f0f0",
+                  color: themeCanvasBg(),
                 },
                 legend: {
                   display: true,
                   labels: {
-                    color: cssVar("--text-secondary") || "#666",
+                    color: themeTextColor(),
                     font: { size: 12 },
                   },
                 },
               },
               scales: {
+                x: {
+                  grid: {
+                    color: themeGridColor(),
+                  },
+                  ticks: {
+                    color: themeTextColor(),
+                  },
+                },
                 y: {
                   beginAtZero: true,
+                  grid: {
+                    color: themeGridColor(),
+                  },
                   ticks: {
-                    color: cssVar("--text-secondary") || "#666",
+                    color: themeTextColor(),
                     callback: function (value) {
                       return "R$ " + value.toLocaleString("pt-BR");
                     },

@@ -174,6 +174,10 @@ def api_rate_limit(action: str = "api"):
             limit = getattr(settings, "API_RATE_LIMIT", 100)
             timeout = getattr(settings, "API_RATE_TIMEOUT", 60)
 
+            if action == 'reveal_credential':
+                limit = 5
+                timeout = 60
+
             # Verifica e incrementa o contador atomicamente (evita TOCTOU)
             try:
                 counter = cache.incr(cache_key, delta=1)
@@ -181,13 +185,16 @@ def api_rate_limit(action: str = "api"):
                 cache.add(cache_key, 1, timeout)
                 counter = 1
             except Exception as e:
-                logger.error("Cache falhou no API rate limiter (rate limiting desativado): %s", e)
+                logger.error("Cache falhou no API rate limiter: %s", e)
                 notify_error(
                     request,
                     f"Cache falhou no API rate limiter (acao={action}): {e}",
                     error_type="cache_api_rate_limiter"
                 )
-                return view_func(request, *args, **kwargs)
+                return JsonResponse(
+                    {"detail": "Erro interno. Tente novamente."},
+                    status=429
+                )
 
             # Se excedeu o limite, bloqueia
             if counter > limit:

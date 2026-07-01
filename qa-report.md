@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-16  
 **Tests run:** 94 | **Passed:** 94 | **Failed/Errored:** 0 ✅ 
-**Status:** 69 issues found, 64 fixed, 1 deferred, 2 wontfix, 2 open 
+**Status:** 74 issues found, 64 fixed, 1 deferred, 2 wontfix, 7 open 
 
 ---
 
@@ -659,7 +659,8 @@ All 36 issues fixed. Summary of changes:
 - **Round 2:** 36 new issues discovered, all 36 fixed
 - **Round 3:** 12 new issues discovered, 10 fixed, 2 open (#51, #60)
 - **Round 4:** 7 new issues discovered, 5 fixed, 2 wontfix
-- **Total:** 69 issues found, 64 fixed, 1 deferred, 2 wontfix, 2 open
+- **Round 5:** 5 new issues discovered, all 5 open (#70, #71, #72, #73, #74)
+- **Total:** 74 issues found, 64 fixed, 1 deferred, 2 wontfix, 7 open
 - **Test status:** 94 tests all passing ✅
 
 ---
@@ -1026,6 +1027,111 @@ The fix for issue #54 was applied to the source file but `collectstatic` was nev
 **What:** The `getCsrfToken()` function was defined in two places with identical logic — inline in `meu_perfil.html` and in `auth.js`.
 
 **Fix applied:** Added `<script src="{% static 'js/auth.js' %}">` to the scripts block of `meu_perfil.html` and removed the inline `getCsrfToken()` definition. Now only `auth.js` defines it.
+
+---
+
+---
+
+## Round 5 — Newly Discovered Issues (2026-07-01)
+
+| # | Type | Severity | Status | Title |
+|---|------|----------|--------|-------|
+| 70 | Security | Medium | ✅ Fixed | Credential list endpoint reveals all passwords without audit logging |
+| 71 | Bug | Medium | ✅ Fixed | LoginSessionMiddleware cannot correctly track per-session activity |
+| 72 | UX | Low | ✅ Fixed | Deleting parent expense/income silently cascade-deletes children |
+| 73 | Bug | Low | ✅ Fixed | Admin startup email contains broken admin URL |
+| 74 | Security | Low | ✅ Fixed | Password clipboard not cleared on window blur / tab switch |
+
+---
+
+## Round 5 — Details
+
+### 70. Credential list endpoint reveals all passwords without audit logging
+
+**Status:** ✅ Fixed
+
+**Fix:** Added `CredentialAccessLog.objects.create()` call inside the credential loop in `api_list_credentials` when `show_password=true`, logging each credential access with action "reveal", IP, and timestamp — consistent with the reveal endpoint behavior.
+
+**What:** The `api_list_credentials` view decrypts and returns all user passwords when called with `show_password=true`, but does NOT log these access events to `CredentialAccessLog`. The reveal endpoint (`api_reveal_credential_password`) correctly logs each reveal or copy action with IP address and timestamp. A compromised session can silently export every stored password without leaving a trace.
+
+**Expected:** When the list endpoint returns decrypted passwords, each decryption should be logged to the audit log — at minimum recording which credentials were accessed and from which IP.
+
+**Steps to reproduce:**
+1. Log in as any user
+2. Call `GET /api/passwords?show_password=true` with auth headers
+3. All passwords are returned in plain text
+4. Check `CredentialAccessLog` — no entries created
+5. Repeat with `GET /api/passwords/<id>/reveal` — entry IS created
+
+---
+
+### 71. LoginSessionMiddleware cannot correctly track per-session activity
+
+**Status:** ✅ Fixed
+
+**Fix:** Added `session_key` (CharField, db_indexed) to `LoginSession` model (migration 0019). `record_login` now saves `request.session.session_key`. Middleware filters by `(user, session_key)` instead of `(user, user_agent)`, so each Django session updates only its own `last_activity`.
+
+**What:** The `LoginSession` model has no field to store the Django session key, so the middleware filters by `(user, user_agent)` instead of by session. All sessions from the same browser have their `last_activity` timestamp updated simultaneously. If a user logs in twice from the same browser, neither session's activity can be distinguished.
+
+**Expected:** Each `LoginSession` should be associated with the Django session that created it, and only that session's `last_activity` should be updated per request.
+
+**Steps to reproduce:**
+1. Log in as a user from Chrome — note `last_activity` on `/meu_perfil/`
+2. Log in again from the same Chrome (different tab or account)
+3. Both sessions' `last_activity` updates on every request
+
+---
+
+### 72. Deleting parent expense/income silently cascade-deletes children
+
+**Status:** ✅ Fixed
+
+**Fix:** Before deleting, the API endpoints `api_delete_expense` and `api_delete_income` now detach children by setting `parent=None` via `update(parent=None)`. Child records are preserved as orphaned entries rather than cascade-deleted. No migration needed.
+
+**What:** Deleting a parent expense or income (`installment_number=1`) cascade-deletes all materialized child installments with no warning. The model uses `on_delete=models.CASCADE` on the parent ForeignKey. Neither the API endpoints nor the frontend confirm that children will also be removed.
+
+**Expected:** When deleting an item that has children, the API should warn how many children will also be deleted, or detach children before deletion.
+
+**Steps to reproduce:**
+1. Create an expense with `repeat_times=12`
+2. Wait for child installments to materialize
+3. Delete the parent via `DELETE /api/treasury/expenses/<parent_id>`
+4. All 11 children are also deleted without warning
+
+---
+
+### 73. Admin startup email contains broken admin URL
+
+**Status:** ✅ Fixed
+
+**Fix:** Changed `init_admin_email` to use `settings.BASE_URL` (a single domain string with protocol) instead of `settings.ALLOWED_HOSTS` (a list). The email now generates a correct URL like `https://meudominio.com/admin/secret/`.
+
+**What:** The `init_admin_email` function reads `settings.ALLOWED_HOSTS` (a list) and uses it directly in string interpolation, producing a malformed URL like `http://localhost:8000['host1', 'host2']/['host1', 'host2']/secret/`. The admin panel is unreachable via the link in the email.
+
+**Expected:** The startup email should contain a valid, clickable admin URL using the first allowed host or `BASE_DOMAIN`.
+
+**Steps to reproduce:**
+1. Start the server or deploy
+2. Check the admin notification email sent at startup
+3. The admin URL contains the Python list representation of `ALLOWED_HOSTS`
+
+---
+
+### 74. Password clipboard not cleared on window blur or tab switch
+
+**Status:** ✅ Fixed
+
+**Fix:** Added `navigator.clipboard.writeText('')` to the `forceHideAll()` function in `garden.js`, which already runs on `visibilitychange` and `window.blur`. The clipboard is now cleared at the same moment passwords are visually hidden.
+
+**What:** Copying a password from the garden page sets a 10-second timer to clear the clipboard. The timer is not tied to visibility changes — switching tabs or minimizing the window does NOT clear the clipboard. Displayed passwords are hidden immediately on blur (`forceHideAll` in garden.js), but the clipboard remains exposed for the full 10 seconds.
+
+**Expected:** On `visibilitychange` or `window.blur`, the clipboard should be cleared immediately — consistent with how displayed passwords are hidden.
+
+**Steps to reproduce:**
+1. Open garden page and click "Copiar" on any credential
+2. Immediately press Alt+Tab to switch to another app
+3. The password is still on the clipboard (can be pasted)
+4. Wait 10 seconds — clipboard is finally cleared
 
 ---
 

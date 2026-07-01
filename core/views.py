@@ -570,29 +570,10 @@ def api_csrf_token(request):
     return JsonResponse({"csrfToken": token})
 
 
-import logging
-logger = logging.getLogger(__name__)
-
 @never_cache
 def debug_session_info(request):
-    if not settings.DEBUG:
-        return HttpResponseNotFound()
-    providers = []
-    if request.user.is_authenticated:
-        try:
-            providers = list(request.user.social_auth.values_list("provider", flat=True))
-        except Exception:
-            providers = []
-    return JsonResponse({
-        "authenticated": request.user.is_authenticated,
-        "session_key": request.session.session_key,
-        "auth_user_id_in_session": request.session.get("_auth_user_id", None),
-        "user_id": request.user.id if request.user.is_authenticated else None,
-        "username": request.user.username if request.user.is_authenticated else None,
-        "email": request.user.email if request.user.is_authenticated else None,
-        "social_providers": providers,
-        "session_data_keys": list(request.session.keys()),
-    })
+    return HttpResponseNotFound()
+
 
 
 # ==================== CREDENTIALS API (Garden) ====================
@@ -603,31 +584,24 @@ def debug_session_info(request):
 def api_list_credentials(request):
     """Lista todas as credenciais do usuario autenticado.
 
-    Isolation: Filtra por request.user, garantindo que cada usuario
-    veja apenas suas proprias credenciais.
+    A senha nunca e retornada neste endpoint. Use
+    /api/passwords/<id>/reveal para obter a senha individualmente.
 
     Args:
         request: HttpRequest do Django (requer autenticacao).
 
-    Query Params:
-        show_password (str): Se "true", inclui a senha descriptografada.
-                            Padrao: "false".
-
     Returns:
         JsonResponse: Lista de objetos contendo id, service_name, username,
-                    password (oculta ou revelada), notes e created_at.
+                    notes e created_at (sem a senha).
     """
-    show_password = request.GET.get("show_password", "false").lower() == "true"
     creds = Credential.objects.filter(user=request.user)
     result = []
     for cred in creds:
-        pwd = decrypt_password(cred.encrypted_password) if show_password else "••••••••"
         result.append(
             {
                 "id": cred.id,
                 "service_name": cred.service_name,
                 "username": cred.username,
-                "password": pwd,
                 "notes": cred.notes,
                 "created_at": cred.created_at.isoformat(),
             }
@@ -694,12 +668,15 @@ def api_create_credential(request):
         encrypted_password=encrypt_password(password),
         notes=notes,
     )
+    CredentialAccessLog.objects.create(
+        user=request.user, credential=cred, action="create",
+        ip_address=get_client_ip(request),
+    )
     return JsonResponse(
         {
             "id": cred.id,
             "service_name": cred.service_name,
             "username": cred.username,
-            "has_password": bool(cred.encrypted_password),
             "notes": cred.notes,
             "created_at": cred.created_at.isoformat(),
         },
@@ -733,7 +710,6 @@ def api_get_credential(request, credential_id):
             "id": cred.id,
             "service_name": cred.service_name,
             "username": cred.username,
-            "has_password": bool(cred.encrypted_password),
             "notes": cred.notes,
             "created_at": cred.created_at.isoformat(),
         }
@@ -798,12 +774,16 @@ def api_update_credential(request, credential_id):
 
     cred.save()
 
+    CredentialAccessLog.objects.create(
+        user=request.user, credential=cred, action="update",
+        ip_address=get_client_ip(request),
+    )
+
     return JsonResponse(
         {
             "id": cred.id,
             "service_name": cred.service_name,
             "username": cred.username,
-            "has_password": bool(cred.encrypted_password),
             "notes": cred.notes,
             "created_at": cred.created_at.isoformat(),
         }
@@ -871,6 +851,10 @@ def api_delete_credential(request, credential_id):
     except Credential.DoesNotExist:
         return JsonResponse({"detail": "Credencial não encontrada"}, status=404)
 
+    CredentialAccessLog.objects.create(
+        user=request.user, credential=cred, action="delete",
+        ip_address=get_client_ip(request),
+    )
     cred.delete()
     return JsonResponse({}, status=204)
 
@@ -1487,11 +1471,11 @@ def api_update_expense(request, expense_id):
 @api_rate_limit(action='write_expense')
 def api_delete_expense(request, expense_id):
     try:
-        # Mae e filhos materializados podem ser excluidos.
         expense = Expense.objects.get(id=expense_id, user=request.user)
     except Expense.DoesNotExist:
         return JsonResponse({"detail": "Despesa nao encontrada"}, status=404)
 
+    expense.expense_children.update(parent=None)
     expense.delete()
     _invalidate_treasury_cache(request.user)
     return HttpResponse(status=204)
@@ -1622,11 +1606,11 @@ def api_update_income(request, income_id):
 @api_rate_limit(action='write_income')
 def api_delete_income(request, income_id):
     try:
-        # Mae e filhos materializados podem ser excluidos.
         income = Income.objects.get(id=income_id, user=request.user)
     except Income.DoesNotExist:
         return JsonResponse({"detail": "Receita nao encontrada"}, status=404)
 
+    income.income_children.update(parent=None)
     income.delete()
     _invalidate_treasury_cache(request.user)
     return HttpResponse(status=204)

@@ -143,13 +143,12 @@ class LoginSessionMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
 
-        if request.user.is_authenticated:
+        if request.user.is_authenticated and request.session.session_key:
             from core.models import LoginSession
-            ua = request.META.get('HTTP_USER_AGENT', '')
             LoginSession.objects.filter(
                 user=request.user,
-                user_agent=ua
-            ).order_by('-logged_in_at').update(
+                session_key=request.session.session_key
+            ).update(
                 last_activity=__import__('django.utils.timezone', fromlist=['now']).now()
             )
 
