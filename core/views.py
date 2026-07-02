@@ -594,7 +594,9 @@ def api_list_credentials(request):
         JsonResponse: Lista de objetos contendo id, service_name, username,
                     notes e created_at (sem a senha).
     """
-    creds = Credential.objects.filter(user=request.user)
+    creds = Credential.objects.filter(user=request.user).only(
+        "id", "service_name", "username", "notes", "created_at"
+    )
     result = []
     for cred in creds:
         result.append(
@@ -701,7 +703,9 @@ def api_get_credential(request, credential_id):
                       ou 404 se nao encontrada.
     """
     try:
-        cred = Credential.objects.get(id=credential_id, user=request.user)
+        cred = Credential.objects.only(
+            "id", "service_name", "username", "notes", "created_at"
+        ).get(id=credential_id, user=request.user)
     except Credential.DoesNotExist:
         return JsonResponse({"detail": "Credencial não encontrada"}, status=404)
 
@@ -968,7 +972,7 @@ def _expense_parents(user):
     if cached is not None:
         return cached
     result = list(Expense.objects.filter(user=user, installment_number=1).order_by("-date", "-id"))
-    cache.set(cache_key, result, 60)
+    cache.set(cache_key, result, 300)
     return result
 
 
@@ -978,7 +982,7 @@ def _income_parents(user):
     if cached is not None:
         return cached
     result = list(Income.objects.filter(user=user, installment_number=1).order_by("-date", "-id"))
-    cache.set(cache_key, result, 60)
+    cache.set(cache_key, result, 300)
     return result
 
 
@@ -1020,7 +1024,7 @@ def _iter_installments(items, period_start=None, period_end=None, include_projec
         installment_date = _as_local_date(orphan.date)
         if period_start and installment_date < period_start:
             continue
-        if period_end and installment_date > period_end:
+        if period_end and installment_date >= period_end:
             continue
         if not include_projected and installment_date > today:
             continue
@@ -1033,12 +1037,17 @@ def _iter_installments(items, period_start=None, period_end=None, include_projec
             installment_number = index + 1
             child = children_index.get((mother.id, installment_number))
             if child is not None:
-                yield child, _as_local_date(child.date), installment_number, False
+                child_date = _as_local_date(child.date)
+                if period_start and child_date < period_start:
+                    continue
+                if period_end and child_date >= period_end:
+                    continue
+                yield child, child_date, installment_number, False
             else:
                 installment_date = base_date + relativedelta(months=index)
                 if period_start and installment_date < period_start:
                     continue
-                if period_end and installment_date > period_end:
+                if period_end and installment_date >= period_end:
                     continue
                 if not include_projected and installment_date > today:
                     continue
@@ -2124,7 +2133,7 @@ def save_pfp(request):
                 output = io.BytesIO()
                 img.save(output, format="WEBP", quality=80)
                 request.user.pfp = output.getvalue()
-                request.user.save()
+                request.user.save(update_fields=["pfp"])
         except Exception:
             messages.error(request, "Erro ao processar a imagem. Arquivo pode estar corrompido.")
             return redirect("meu_perfil")
@@ -2150,8 +2159,9 @@ def api_delete_account(request):
     if not request.user.check_password(password):
         return JsonResponse({"detail": "Senha incorreta. A exclusão requer confirmação da senha."}, status=403)
 
+    user = request.user
     auth_logout(request)
-    request.user.delete()
+    user.delete()
     return JsonResponse({"detail": "Conta deletada com sucesso"}, status=204)
 
 

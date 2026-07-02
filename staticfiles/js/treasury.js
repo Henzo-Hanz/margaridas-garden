@@ -152,6 +152,7 @@
     let currentPeriod = "12m"; // Default period for analytics
     let futurePeriod = "6m"; // Default period for future projections
     let listPeriod = "all"; // Default period for expenses/incomes lists
+    let periodLoading = false;
 
     // ============================================================
     // PERIOD MANAGER - Única fonte de verdade para mapeamento de
@@ -285,6 +286,7 @@
         if (incomesEl) incomesEl.textContent = formatCurrency(data.incomes_total);
         if (balanceEl) {
           balanceEl.textContent = formatCurrency(data.balance);
+          balanceEl.style.color = colorBalance(data.balance);
           const card = balanceEl.closest('.summary-card');
           if (card) card.style.borderLeftColor = colorBalance(data.balance);
           if (card) card.style.setProperty("--summary-border-color", colorBalance(data.balance));
@@ -308,21 +310,37 @@
       }
     }
 
+    function setPeriodLoading(isLoading) {
+      periodLoading = isLoading;
+      document.querySelectorAll(
+        "#analytics-tab .period-selector-grid .tab-btn, .future-btn"
+      ).forEach((btn) => {
+        btn.classList.toggle("loading", isLoading);
+        btn.disabled = isLoading;
+      });
+    }
+
     /**
      * Define o período de análise de projeções futuras e atualiza a UI.
      * Agora os dados futuros são exibidos nos próprios cards de resumo
      * do topo, com estilo visual alterado para indicar projeção.
      * @param {string} period - "1m", "3m", "6m", "12m"
      */
-    function setFuturePeriod(period) {
+    async function setFuturePeriod(period) {
+      if (periodLoading) return;
+      setPeriodLoading(true);
       futurePeriod = period;
       updateSummaryCardStyle(true);
       clearAnalyticsButtonStyles();
       updateFutureButtonStyles();
       updateFuturePeriodLabels();
-      renderFutureCards();
-      loadMonthlyChartFuture(period);
-      loadMethodChartFuture(period);
+      try {
+        await renderFutureCards();
+        await loadMonthlyChartFuture(period);
+        await loadMethodChartFuture(period);
+      } finally {
+        setPeriodLoading(false);
+      }
     }
 
     /**
@@ -331,13 +349,19 @@
      * e recarrega o resumo + gráficos (método, mensal).
      * @param {string} period - "1m", "3m", "6m", "12m"
      */
-    function setPeriod(period) {
+    async function setPeriod(period) {
+      if (periodLoading) return;
+      setPeriodLoading(true);
       currentPeriod = period;
       updateSummaryCardStyle(false);
       clearFutureButtonStyles();
       updateAnalyticsButtonStyles();
       updateAnalyticsPeriodLabels();
-      loadAnalytics();
+      try {
+        await loadAnalytics();
+      } finally {
+        setPeriodLoading(false);
+      }
     }
 
     /**
@@ -721,7 +745,6 @@
       await loadExpenses();
       await loadIncomes();
       await loadPatrimonyChart();
-      await renderFutureCards();
       setPeriod("12m"); // Define período padrão e carrega análises
 
       // Listener para recalcular canvas ao redimensionar janela
@@ -809,23 +832,22 @@
       const list = document.getElementById("expenses-list");
       if (expenses.length === 0) {
         list.innerHTML =
-          '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Nenhuma despesa registrada</p></div>';
+          '<div class="empty-state"><p>Nenhuma despesa registrada</p></div>';
         return;
       }
 
-      // Expandir todas as parcelas (reais + projeções)
       const expanded = expenses;
       
-      // Aplicar filtro de período da lista
-      const filtered = filterByPeriod(expanded, listPeriod);
-      
+      let filtered = filterByPeriod(expanded, listPeriod);
+      const sq = (document.getElementById("expenses-search")?.value || "").toLowerCase().trim();
+      if (sq) filtered = filtered.filter(e => e.name.toLowerCase().includes(sq) || (e.notes || "").toLowerCase().includes(sq) || e.method.toLowerCase().includes(sq));
+
       if (filtered.length === 0) {
         list.innerHTML =
-          '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Nenhuma despesa encontrada no período selecionado</p></div>';
+          '<div class="empty-state"><p>Nenhuma despesa encontrada no período selecionado</p></div>';
         return;
       }
       
-      // Ordenar por data desc
       filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 
       list.innerHTML = filtered
@@ -842,7 +864,7 @@
           <h4>${exp.name}${exp.repeat_times > 1 ? ` <span class="installment-badge">${exp.installment_number}/${exp.repeat_times}</span>` : ""}${projectionBadge}</h4>
           <p class="item-detail">📅 ${formatDate(exp.date)}${isProjection ? ' <span style="color: #999; font-style: italic;">(futuro)</span>' : ''}</p>
           <p class="item-detail">💳 ${getMethodLabel(exp.method)}</p>
-          ${exp.notes ? `<p class="item-detail item-notes">📝 ${exp.notes}</p>` : ""}
+          ${exp.notes ? `<p class="item-detail item-notes">📝 ${exp.notes}</p>` : exp.installment_number === 1 && exp.series_total > 1 ? `<p class="item-detail item-notes" style="color: var(--flower-rose); font-size: .8rem;">⚠️ Mãe de ${exp.series_total} — apagar esta remove as futuras</p>` : ""}
         </div>
         <div class="item-controls">
           <div class="item-value expense-value">${formatCurrency(exp.value)}</div>
@@ -959,23 +981,22 @@
       const list = document.getElementById("incomes-list");
       if (incomes.length === 0) {
         list.innerHTML =
-          '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Nenhuma receita registrada</p></div>';
+          '<div class="empty-state"><p>Nenhuma receita registrada</p></div>';
         return;
       }
 
-      // Expandir todas as parcelas (reais + projeções)
       const expanded = incomes;
       
-      // Aplicar filtro de período da lista
-      const filtered = filterByPeriod(expanded, listPeriod);
-      
+      let filtered = filterByPeriod(expanded, listPeriod);
+      const sq = (document.getElementById("incomes-search")?.value || "").toLowerCase().trim();
+      if (sq) filtered = filtered.filter(e => e.name.toLowerCase().includes(sq) || (e.notes || "").toLowerCase().includes(sq));
+
       if (filtered.length === 0) {
         list.innerHTML =
-          '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Nenhuma receita encontrada no período selecionado</p></div>';
+          '<div class="empty-state"><p>Nenhuma receita encontrada no período selecionado</p></div>';
         return;
       }
       
-      // Ordenar por data desc
       filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 
       list.innerHTML = filtered
@@ -990,7 +1011,7 @@
         <div class="item-info">
           <h4>${inc.name}${inc.repeat_times > 1 ? ` <span class="installment-badge">${inc.installment_number}/${inc.repeat_times}</span>` : ""}${projectionBadge}</h4>
           <p class="item-detail">📅 ${formatDate(inc.date)}${isProjection ? ' <span style="color: #999; font-style: italic;">(futuro)</span>' : ''}</p>
-          ${inc.notes ? `<p class="item-detail item-notes">📝 ${inc.notes}</p>` : ""}
+          ${inc.notes ? `<p class="item-detail item-notes">📝 ${inc.notes}</p>` : inc.installment_number === 1 && inc.series_total > 1 ? `<p class="item-detail item-notes" style="color: var(--flower-rose); font-size: .8rem;">⚠️ Mãe de ${inc.series_total} — apagar esta remove as futuras</p>` : ""}
         </div>
         <div class="item-controls">
           <div class="item-value income-value">${formatCurrency(inc.value)}</div>
@@ -1059,7 +1080,6 @@
         clearIncomeForm();
         await loadIncomes();
         await refreshAllData();
-        await renderFutureCards();
       } catch (err) {
         alert("Erro ao salvar receita: " + err.message);
       }
@@ -1071,17 +1091,83 @@
         await apiRequest(`/treasury/incomes/${id}`, { method: "DELETE" });
         await loadIncomes();
         await refreshAllData();
-        await renderFutureCards();
       } catch (err) {
         alert("Erro ao deletar receita: " + err.message);
       }
     }
 
     function setChartLoading(chartId, isLoading) {
-      const canvas = document.getElementById(chartId);
       const spinner = document.getElementById(chartId + "-loading");
       if (spinner) spinner.style.display = isLoading ? "flex" : "none";
-      if (canvas) canvas.style.display = isLoading ? "none" : "";
+      const actions = document.getElementById(chartId + "-actions");
+      if (actions) {
+        actions.querySelectorAll(".btn-primary").forEach(btn => {
+          btn.disabled = isLoading;
+          btn.classList.toggle("loading", isLoading);
+        });
+      }
+    }
+
+    function updateMethodChart(labels, values) {
+      if (methodChart) {
+        methodChart.data.labels = labels;
+        methodChart.data.datasets[0].data = values;
+        methodChart.update();
+        return;
+      }
+      const ctx = resetCanvas("methodChart");
+      if (!ctx) return;
+      methodChart = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              data: values,
+              backgroundColor: [
+                cssVar("--flower-pink") || "#ff54a9",
+                cssVar("--flower-yellow") || "#FFD700",
+                cssVar("--flower-purple") || "#9966CC",
+                cssVar("--flower-peach") || "#fd6b36",
+                cssVar("--grass-green") || "#5FDD4D",
+                cssVar("--flower-rose") || "#fd0389",
+              ],
+              borderColor: "#fff",
+              borderWidth: 2,
+              hoverOffset: 45,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "left",
+              labels: {
+                color: themeTextColor(),
+                font: {
+                  size: 16,
+                  weight: "bold",
+                },
+                padding: 20,
+                usePointStyle: true,
+                pointStyle: "circle",
+              },
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  return (
+                    context.label + ": " + formatCurrency(context.parsed)
+                  );
+                },
+              },
+            },
+          },
+        },
+        plugins: [dataLabelsPlugin],
+      });
     }
 
     async function loadMethodChart() {
@@ -1095,66 +1181,16 @@
           throw new Error(err.detail || "Erro ao carregar gráfico");
         }
         const data = await res.json();
-        setChartLoading("methodChart", false);
+        const empty = document.getElementById("methodChart-empty-msg");
         if (data && Object.keys(data).length > 0) {
           const labels = Object.keys(data).map(getMethodLabel);
           const values = Object.values(data);
-
-          const ctx = resetCanvas("methodChart");
-          if (!ctx) return;
-
-          methodChart = new Chart(ctx, {
-            type: "doughnut",
-            data: {
-              labels: labels,
-              datasets: [
-                {
-                  data: values,
-                  backgroundColor: [
-                    cssVar("--flower-pink") || "#ff54a9",
-                    cssVar("--flower-yellow") || "#FFD700",
-                    cssVar("--flower-purple") || "#9966CC",
-                    cssVar("--flower-peach") || "#fd6b36",
-                    cssVar("--grass-green") || "#5FDD4D",
-                    cssVar("--flower-rose") || "#fd0389",
-                  ],
-                  borderColor: "#fff",
-                  borderWidth: 2,
-                  hoverOffset: 45,
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: {
-                legend: {
-                  position: "left",
-                  labels: {
-                    color: themeTextColor(),
-                    font: {
-                      size: 16,
-                      weight: "bold",
-                    },
-                    padding: 20,
-                    usePointStyle: true,
-                    pointStyle: "circle",
-                  },
-                },
-                tooltip: {
-                  callbacks: {
-                    label: function (context) {
-                      return (
-                        context.label + ": " + formatCurrency(context.parsed)
-                      );
-                    },
-                  },
-                },
-              },
-            },
-            plugins: [dataLabelsPlugin],
-          });
+          updateMethodChart(labels, values);
+          if (empty) empty.classList.add("hidden");
+        } else {
+          if (empty) empty.classList.remove("hidden");
         }
+        setChartLoading("methodChart", false);
       } catch (err) {
         console.error("Erro ao carregar gráfico de métodos:", err);
         setChartLoading("methodChart", false);
@@ -1162,6 +1198,7 @@
     }
 
     async function loadMethodChartFuture() {
+      setChartLoading("methodChart", true);
       try {
         const res = await apiRequest(
           `/treasury/analytics/by-method-future?period=${futurePeriod}`,
@@ -1171,70 +1208,22 @@
           throw new Error(err.detail || "Erro ao carregar projeção por método");
         }
         const data = await res.json();
+        const empty = document.getElementById("methodChart-empty-msg");
         if (data && Object.keys(data).length > 0) {
           const labels = Object.keys(data).map(getMethodLabel);
           const values = Object.values(data);
-
-          const ctx = resetCanvas("methodChart");
-          if (!ctx) return;
-
-          methodChart = new Chart(ctx, {
-            type: "doughnut",
-            data: {
-              labels: labels,
-              datasets: [
-                {
-                  data: values,
-                  backgroundColor: [
-                    cssVar("--flower-pink") || "#ff54a9",
-                    cssVar("--flower-yellow") || "#FFD700",
-                    cssVar("--flower-purple") || "#9966CC",
-                    cssVar("--flower-peach") || "#fd6b36",
-                    cssVar("--grass-green") || "#5FDD4D",
-                    cssVar("--flower-rose") || "#fd0389",
-                  ],
-                  borderColor: "#fff",
-                  borderWidth: 2,
-                  hoverOffset: 45,
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: {
-                legend: {
-                  position: "left",
-                  labels: {
-                    color: themeTextColor(),
-                    font: {
-                      size: 16,
-                      weight: "bold",
-                    },
-                    padding: 20,
-                    usePointStyle: true,
-                    pointStyle: "circle",
-                  },
-                },
-                tooltip: {
-                  callbacks: {
-                    label: function (context) {
-                      return (
-                        context.label + ": " + formatCurrency(context.parsed)
-                      );
-                    },
-                  },
-                },
-              },
-            },
-            plugins: [dataLabelsPlugin],
-          });
+          updateMethodChart(labels, values);
+          if (empty) empty.classList.add("hidden");
+        } else {
+          if (empty) empty.classList.remove("hidden");
         }
+        setChartLoading("methodChart", false);
       } catch (err) {
         console.error("Erro ao carregar projeção por método:", err);
+        setChartLoading("methodChart", false);
       }
     }
-    
+
     async function downloadChart(chart_to_download) {
       // Exporta o gráfico como data URL
       const chartDataUrl = chart_to_download.toBase64Image();
@@ -1289,6 +1278,121 @@
         alert("Erro ao baixar gráfico: " + err.message);
       }
     }
+    function updateMonthlyChart(labels, expenses, incomes, balance) {
+      if (monthlyChart) {
+        monthlyChart.data.labels = labels;
+        monthlyChart.data.datasets[0].data = expenses;
+        monthlyChart.data.datasets[1].data = incomes;
+        monthlyChart.data.datasets[2].data = balance;
+        monthlyChart.data.datasets[2].backgroundColor = balance.map((v) => colorBalance(v));
+        monthlyChart.data.datasets[2].borderColor = balance.map((v) => colorBalance(v));
+        monthlyChart.update();
+        return;
+      }
+      const ctx = resetCanvas("monthlyChart");
+      if (!ctx) return;
+      monthlyChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: "Despesas",
+              data: expenses,
+              backgroundColor: "#ef4444",
+              borderColor: "#ef4444",
+              borderWidth: 1,
+            },
+            {
+              label: "Receitas",
+              data: incomes,
+              backgroundColor: "#eab308",
+              borderColor: "#eab308",
+              borderWidth: 1,
+            },
+            {
+              label: "Saldo",
+              data: balance,
+              backgroundColor: balance.map((v) => colorBalance(v)),
+              borderColor: balance.map((v) => colorBalance(v)),
+              borderWidth: 1,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            customCanvasBackgroundColor: {
+              color: themeCanvasBg(),
+            },
+            legend: {
+              display: true,
+              labels: {
+                color: themeTextColor(),
+                font: { size: 12 },
+                generateLabels: function(chart) {
+                  return chart.data.datasets.map(function(ds, i) {
+                    var fillStyle;
+                    if (ds.label === "Saldo") {
+                      fillStyle = saldoLegendPattern(chart.ctx);
+                    } else {
+                      fillStyle = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : ds.backgroundColor;
+                    }
+                    return {
+                      text: ds.label,
+                      fillStyle: fillStyle,
+                      hidden: !chart.isDatasetVisible(i),
+                      datasetIndex: i,
+                      strokeStyle: Array.isArray(ds.borderColor) ? ds.borderColor[0] : ds.borderColor,
+                      lineWidth: ds.borderWidth || 0,
+                    };
+                  });
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: {
+                color: themeGridColor(),
+              },
+              ticks: {
+                color: themeTextColor(),
+              },
+            },
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: themeGridColor(),
+              },
+              ticks: {
+                color: themeTextColor(),
+                callback: function (value) {
+                  return "R$ " + value.toLocaleString("pt-BR");
+                },
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function parseMonths(monthsData) {
+      const months = Object.keys(monthsData).sort();
+      const labels = months.map((m) => {
+        const [year, month] = m.split("-");
+        return new Date(year, parseInt(month) - 1).toLocaleDateString(
+          "pt-BR",
+          { month: "short", year: "2-digit" },
+        );
+      });
+      const expenses = months.map((m) => monthsData[m].expenses);
+      const incomes = months.map((m) => monthsData[m].incomes);
+      const balance = months.map((m) => monthsData[m].balance);
+      return { labels, expenses, incomes, balance };
+    }
+
     async function loadMonthlyChart() {
       setChartLoading("monthlyChart", true);
       try {
@@ -1300,107 +1404,11 @@
           throw new Error(err.detail || "Erro ao carregar gráfico mensal");
         }
         const data = await res.json();
-        setChartLoading("monthlyChart", false);
         if (data && Object.keys(data).length > 0) {
-          const months = Object.keys(data).sort();
-          const expenses = months.map((m) => data[m].expenses);
-          const incomes = months.map((m) => data[m].incomes);
-          const balance = months.map((m) => data[m].balance);
-
-          const ctx = resetCanvas("monthlyChart");
-          if (!ctx) return;
-          monthlyChart = new Chart(ctx, {
-            type: "bar",
-            data: {
-              labels: months.map((m) => {
-                const [year, month] = m.split("-");
-                return new Date(year, parseInt(month) - 1).toLocaleDateString(
-                  "pt-BR",
-                  { month: "short", year: "2-digit" },
-                );
-              }),
-              datasets: [
-                {
-                  label: "Despesas",
-                  data: expenses,
-                  backgroundColor: "#ef4444",
-                  borderColor: "#ef4444",
-                  borderWidth: 1,
-                },
-                {
-                  label: "Receitas",
-                  data: incomes,
-                  backgroundColor: "#eab308",
-                  borderColor: "#eab308",
-                  borderWidth: 1,
-                },
-                {
-                  label: "Saldo",
-                  data: balance,
-                  backgroundColor: balance.map((v) => colorBalance(v)),
-                  borderColor: balance.map((v) => colorBalance(v)),
-                  borderWidth: 1,
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: {
-                customCanvasBackgroundColor: {
-                  color: themeCanvasBg(),
-                },
-                legend: {
-                  display: true,
-                  labels: {
-                    color: themeTextColor(),
-                    font: { size: 12 },
-                    generateLabels: function(chart) {
-                      return chart.data.datasets.map(function(ds, i) {
-                        var fillStyle;
-                        if (ds.label === "Saldo") {
-                          fillStyle = saldoLegendPattern(chart.ctx);
-                        } else {
-                          fillStyle = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : ds.backgroundColor;
-                        }
-                        return {
-                          text: ds.label,
-                          fillStyle: fillStyle,
-                          hidden: !chart.isDatasetVisible(i),
-                          datasetIndex: i,
-                          strokeStyle: Array.isArray(ds.borderColor) ? ds.borderColor[0] : ds.borderColor,
-                          lineWidth: ds.borderWidth || 0,
-                        };
-                      });
-                    },
-                  },
-                },
-              },
-              scales: {
-                x: {
-                  grid: {
-                    color: themeGridColor(),
-                  },
-                  ticks: {
-                    color: themeTextColor(),
-                  },
-                },
-                y: {
-                  beginAtZero: true,
-                  grid: {
-                    color: themeGridColor(),
-                  },
-                  ticks: {
-                    color: themeTextColor(),
-                    callback: function (value) {
-                      return "R$ " + value.toLocaleString("pt-BR");
-                    },
-                  },
-                },
-              },
-            },
-          });
+          const { labels, expenses, incomes, balance } = parseMonths(data);
+          updateMonthlyChart(labels, expenses, incomes, balance);
         }
+        setChartLoading("monthlyChart", false);
       } catch (err) {
         console.error("Erro ao carregar gráfico mensal:", err);
         setChartLoading("monthlyChart", false);
@@ -1408,6 +1416,7 @@
     }
 
     async function loadMonthlyChartFuture() {
+      setChartLoading("monthlyChart", true);
       try {
         const res = await apiRequest(
           `/treasury/analytics/monthly-future?period=${futurePeriod}`,
@@ -1420,106 +1429,13 @@
         const monthsData = data.months;
 
         if (monthsData && Object.keys(monthsData).length > 0) {
-          const months = Object.keys(monthsData).sort();
-
-          const labels = months.map((m) => {
-            const [year, month] = m.split("-");
-            return new Date(year, parseInt(month) - 1).toLocaleDateString(
-              "pt-BR",
-              { month: "short", year: "2-digit" },
-            );
-          });
-
-          const ctx = resetCanvas("monthlyChart");
-          if (!ctx) return;
-
-          monthlyChart = new Chart(ctx, {
-            type: "bar",
-            data: {
-              labels: labels,
-              datasets: [
-                {
-                  label: "Despesas",
-                  data: months.map((m) => monthsData[m].expenses),
-                  backgroundColor: "#ef4444",
-                  borderColor: "#ef4444",
-                  borderWidth: 1,
-                },
-                {
-                  label: "Receitas",
-                  data: months.map((m) => monthsData[m].incomes),
-                  backgroundColor: "#eab308",
-                  borderColor: "#eab308",
-                  borderWidth: 1,
-                },
-                {
-                  label: "Saldo",
-                  data: months.map((m) => monthsData[m].balance),
-                  backgroundColor: months.map((m) => colorBalance(monthsData[m].balance)),
-                  borderColor: months.map((m) => colorBalance(monthsData[m].balance)),
-                  borderWidth: 1,
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: {
-                customCanvasBackgroundColor: {
-                  color: themeCanvasBg(),
-                },
-                legend: {
-                  display: true,
-                  labels: {
-                    color: themeTextColor(),
-                    font: { size: 12 },
-                    generateLabels: function(chart) {
-                      return chart.data.datasets.map(function(ds, i) {
-                        var fillStyle;
-                        if (ds.label === "Saldo") {
-                          fillStyle = saldoLegendPattern(chart.ctx);
-                        } else {
-                          fillStyle = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : ds.backgroundColor;
-                        }
-                        return {
-                          text: ds.label,
-                          fillStyle: fillStyle,
-                          hidden: !chart.isDatasetVisible(i),
-                          datasetIndex: i,
-                          strokeStyle: Array.isArray(ds.borderColor) ? ds.borderColor[0] : ds.borderColor,
-                          lineWidth: ds.borderWidth || 0,
-                        };
-                      });
-                    },
-                  },
-                },
-              },
-              scales: {
-                x: {
-                  grid: {
-                    color: themeGridColor(),
-                  },
-                  ticks: {
-                    color: themeTextColor(),
-                  },
-                },
-                y: {
-                  beginAtZero: true,
-                  grid: {
-                    color: themeGridColor(),
-                  },
-                  ticks: {
-                    color: themeTextColor(),
-                    callback: function (value) {
-                      return "R$ " + value.toLocaleString("pt-BR");
-                    },
-                  },
-                },
-              },
-        }});
+          const { labels, expenses, incomes, balance } = parseMonths(monthsData);
+          updateMonthlyChart(labels, expenses, incomes, balance);
         }
+        setChartLoading("monthlyChart", false);
       } catch (err) {
         console.error("Erro ao carregar projeção mensal:", err);
+        setChartLoading("monthlyChart", false);
       }
     }
 
@@ -1536,7 +1452,11 @@
     }
 
     async function refreshAllData() {
+      updateSummaryCardStyle(false);
+      clearFutureButtonStyles();
       await loadAnalytics();
+      updateAnalyticsButtonStyles();
+      updateAnalyticsPeriodLabels();
       await loadPatrimonyChart();
     }
 

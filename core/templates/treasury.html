@@ -225,6 +225,7 @@
                 <li class="period-dropdown-item" data-period="12m" onclick="setListPeriod('12m', 'expenses')" role="option">12 meses</li>
               </ul>
             </div>
+            <input type="text" class="garden-search" id="expenses-search" placeholder="Buscar despesa..." autocomplete="off" oninput="renderExpenses()">
           </div>
           <div id="expenses-loading" class="loading-spinner">Carregando despesas...</div>
           <div id="expenses-list" class="items-list"></div>
@@ -301,6 +302,7 @@
                 <li class="period-dropdown-item" data-period="12m" onclick="setListPeriod('12m', 'incomes')" role="option">12 meses</li>
               </ul>
             </div>
+            <input type="text" class="garden-search" id="incomes-search" placeholder="Buscar receita..." autocomplete="off" oninput="renderIncomes()">
           </div>
           <div id="incomes-loading" class="loading-spinner">Carregando receitas...</div>
           <div id="incomes-list" class="items-list"></div>
@@ -317,34 +319,38 @@
             </h3>
             <div class="period-selector-grid" role="group" aria-label="Período de análise">
               <button
-                class="tab-btn"
+                class="tab-btn loading"
                 onclick="setPeriod('1m')"
                 id="btn-1m"
                 aria-pressed="false"
+                disabled
               >
                 Mês atual
               </button>
               <button
-                class="tab-btn"
+                class="tab-btn loading"
                 onclick="setPeriod('3m')"
                 id="btn-3m"
                 aria-pressed="false"
+                disabled
               >
                 Últimos 3 meses
               </button>
               <button
-                class="tab-btn"
+                class="tab-btn loading"
                 onclick="setPeriod('6m')"
                 id="btn-6m"
                 aria-pressed="false"
+                disabled
               >
                 Últimos 6 meses
               </button>
               <button
-                class="tab-btn is-active"
+                class="tab-btn loading"
                 onclick="setPeriod('12m')"
                 id="btn-12m"
-                aria-pressed="true"
+                aria-pressed="false"
+                disabled
               >
                 Últimos 12 meses
               </button>
@@ -352,34 +358,38 @@
 
             <div class="period-selector-grid future-row" role="group" aria-label="Período de projeções futuras">
               <button
-                class="tab-btn future-btn"
+                class="tab-btn future-btn loading"
                 onclick="setFuturePeriod('1m')"
                 id="btn-future-1m"
                 aria-pressed="false"
+                disabled
               >
                 Próximo 1 mês
               </button>
               <button
-                class="tab-btn future-btn"
+                class="tab-btn future-btn loading"
                 onclick="setFuturePeriod('3m')"
                 id="btn-future-3m"
                 aria-pressed="false"
+                disabled
               >
                 Próximos 3 meses
               </button>
               <button
-                class="tab-btn future-btn is-active"
+                class="tab-btn future-btn loading"
                 onclick="setFuturePeriod('6m')"
                 id="btn-future-6m"
-                aria-pressed="true"
+                aria-pressed="false"
+                disabled
               >
                 Próximos 6 meses
               </button>
               <button
-                class="tab-btn future-btn"
+                class="tab-btn future-btn loading"
                 onclick="setFuturePeriod('12m')"
                 id="btn-future-12m"
                 aria-pressed="false"
+                disabled
               >
                 Próximos 12 meses
               </button>
@@ -399,21 +409,22 @@
               <button class="info_chart" onclick="toggleAboutChart('about-chart-method')">
                 Sobre o que esse gráfico está falando?
               </button>
+              <p id="methodChart-empty-msg" class="chart-empty-msg hidden">Inalterado, sem valores novos neste período</p>
             <div class="chart-container">
               <div class="chart-loading" id="methodChart-loading">Carregando grafico...</div>
               <div id="methodChartModal" class="modal-overlay hidden clickable" onclick="if(event.target === this) closeModal('methodChartModal', event)">
                 <div class="modal-overlay-content"></div>
                 <button class="Close-button clickable" onclick="closeModal('methodChartModal', event)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
                 </button>
               </div>
               <canvas id="methodChart"></canvas>
             </div>
-            <div class="chart-actions">
-              <button class="btn-primary" onclick="openChartModal('methodChart')">
+            <div class="chart-actions" id="methodChart-actions">
+              <button class="btn-primary loading" onclick="openChartModal('methodChart')" disabled>
                 ver mais de perto
               </button>
-              <button class="btn-primary" onclick="downloadChart(methodChart)">
+              <button class="btn-primary loading" onclick="downloadChart(methodChart)" disabled>
                 Baixar Gráfico
               </button>
             </div>
@@ -438,16 +449,16 @@
               <div id="monthlyChartModal" class="modal-overlay hidden clickable" onclick="if(event.target === this) closeModal('monthlyChartModal', event)">
                 <div class="modal-overlay-content"></div>
                 <button class="Close-button clickable" onclick="closeModal('monthlyChartModal', event)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
                 </button>
               </div>
               <canvas id="monthlyChart"></canvas>
             </div>
-            <div class="chart-actions">
-              <button class="btn-primary" onclick="openChartModal('monthlyChart')">
+            <div class="chart-actions" id="monthlyChart-actions">
+              <button class="btn-primary loading" onclick="openChartModal('monthlyChart')" disabled>
                 ver mais de perto
               </button>
-              <button class="btn-primary" onclick="downloadChart(monthlyChart)">
+              <button class="btn-primary loading" onclick="downloadChart(monthlyChart)" disabled>
                 Baixar Gráfico
               </button>
             </div>
@@ -472,15 +483,15 @@
               <div id="patrimonyChartModal" class="modal-overlay hidden clickable" onclick="if(event.target === this) closeModal('patrimonyChartModal', event)">
                 <div class="modal-overlay-content"></div>
                 <button class="Close-button clickable" onclick="closeModal('patrimonyChartModal', event)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
                 </button>
               </div>
               <canvas id="patrimonyChart"></canvas>
-              <div class="chart-actions">
-                <button class="btn-primary" onclick="openChartModal('patrimonyChart')">
+              <div class="chart-actions" id="patrimonyChart-actions">
+                <button class="btn-primary loading" onclick="openChartModal('patrimonyChart')" disabled>
                   ver mais de perto
                 </button>
-                <button class="btn-primary" onclick="downloadChart(patrimonyChart)">
+                <button class="btn-primary loading" onclick="downloadChart(patrimonyChart)" disabled>
                   Baixar Gráfico
                 </button>
               </div>

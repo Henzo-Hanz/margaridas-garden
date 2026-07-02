@@ -2457,16 +2457,21 @@ button, input[type="button"], input[type="submit"] {
   margin: 0 auto 2rem;
 }
 
+.chart-container .chart-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 0;
+  background: var(--bg-card);
+  border-radius: 8px;
+}
+
 /* Empty State */
 .empty-state {
   text-align: center;
   padding: 3rem 1rem;
   color: var(--text-secondary);
-}
-
-.empty-state-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
 }
 
 .empty-state p {
@@ -4047,6 +4052,17 @@ button.edit-button:hover {
   }
 }
 
+@media (max-width: 640px) {
+  /* ponytail: lock scroll on short pages so the body gradient doesn't show through overscroll. Excludes garden/treasury/perfil — they need real scrolling. If any of these pages grow tall on mobile, swap to overscroll-behavior: contain on the container instead. */
+  body:has(.landing-container),
+  body:has(.login-container),
+  body:has(.dashboard-container),
+  body:has(.temas-page),
+  body:has(.erros-bg) {
+    overflow: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nuvem,
   .flower,
@@ -4183,6 +4199,28 @@ button.edit-button:hover {
 .future-btn:focus-visible {
   outline: 2px dashed var(--grass-green);
   outline-offset: 3px;
+}
+
+/* Loading state for period buttons */
+.tab-btn.loading,
+.future-btn.loading {
+  opacity: 0.5;
+  cursor: wait;
+  pointer-events: none;
+}
+
+/* Loading state for chart action buttons (ver mais de perto, baixar gráfico) */
+.btn-primary.loading {
+  opacity: 0.5;
+  cursor: wait;
+  pointer-events: none;
+  transform: none;
+}
+
+.btn-primary.loading:hover {
+  background: var(--grass-green);
+  transform: none;
+  box-shadow: none;
 }
 
 /* Header period label gets a refined italic serif treatment */
@@ -4843,6 +4881,14 @@ button.edit-button:hover {
   border-top-color: var(--grass-green);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
+}
+
+.chart-empty-msg {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin: 0.25rem 0;
+  font-style: italic;
 }
 
 /* Fade transition for content replacement */

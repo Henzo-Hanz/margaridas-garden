@@ -43,7 +43,6 @@ class User(AbstractUser):
     """
 
     email = models.EmailField(unique=True)
-    password = models.CharField(max_length=128)
     pfp = models.BinaryField(null=True, blank=True, editable=True)
     mfa_trust_days = models.PositiveSmallIntegerField(
         default=7, null=True, blank=True,
@@ -86,23 +85,27 @@ class Expense(models.Model):
         ("bill", "Boleto"),
     ]
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="expenses")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="expenses", db_index=True)
     name = models.CharField(max_length=200)
     value = models.DecimalField(max_digits=12, decimal_places=2)
-    date = models.DateField(default=timezone.localdate)
+    date = models.DateField(default=timezone.localdate, db_index=True)
     method = models.CharField(max_length=20, choices=METHOD_CHOICES, default="cash")
     notes = models.TextField(blank=True, null=True)
     repeat_times = models.PositiveIntegerField(default=1)
     parent = models.ForeignKey(
         'self', on_delete=models.CASCADE, null=True, blank=True,
-        related_name='expense_children'
+        related_name='expense_children', db_index=True
     )
-    installment_number = models.PositiveIntegerField(default=1)
+    installment_number = models.PositiveIntegerField(default=1, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-date"]
         unique_together = [["parent", "installment_number"]]
+        indexes = [
+            models.Index(fields=["user", "installment_number", "-date", "-id"], name="idx_expense_user_inst"),
+            models.Index(fields=["user", "date"], name="idx_expense_user_date"),
+        ]
 
     def __str__(self):
         return f"{self.name} - R${self.value}"
@@ -126,22 +129,26 @@ class Income(models.Model):
         created_at: Timestamp de criacao (auto-adicionado).
     """
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="incomes")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="incomes", db_index=True)
     name = models.CharField(max_length=200)
     value = models.DecimalField(max_digits=12, decimal_places=2)
-    date = models.DateField(default=timezone.localdate)
+    date = models.DateField(default=timezone.localdate, db_index=True)
     notes = models.TextField(blank=True, null=True)
     repeat_times = models.PositiveIntegerField(default=1)
     parent = models.ForeignKey(
         'self', on_delete=models.CASCADE, null=True, blank=True,
-        related_name='income_children'
+        related_name='income_children', db_index=True
     )
-    installment_number = models.PositiveIntegerField(default=1)
+    installment_number = models.PositiveIntegerField(default=1, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-date"]
         unique_together = [["parent", "installment_number"]]
+        indexes = [
+            models.Index(fields=["user", "installment_number", "-date", "-id"], name="idx_income_user_inst"),
+            models.Index(fields=["user", "date"], name="idx_income_user_date"),
+        ]
 
     def __str__(self):
         return f"{self.name} - R${self.value}"
@@ -169,7 +176,7 @@ class Credential(models.Model):
         ou SECRET_KEY (fallback).
     """
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="credentials")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="credentials", db_index=True)
     service_name = models.CharField(max_length=200)
     username = models.CharField(max_length=200, blank=True, null=True)
     encrypted_password = models.TextField()

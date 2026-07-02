@@ -179,7 +179,7 @@ async function loadCredentials() {
   const loadingEl = document.getElementById('credentials-loading');
   if (loadingEl) loadingEl.style.display = '';
   try {
-    allCredentials = await listCredentials(false);
+    allCredentials = await listCredentials();
     if (loadingEl) loadingEl.remove();
     renderCredentials(allCredentials);
   } catch (e) {

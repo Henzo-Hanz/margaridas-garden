@@ -2,9 +2,9 @@
  * Margarida's Garden - CRUD de Credenciais
  */
 
-async function listCredentials(showPassword = false) {
+async function listCredentials() {
   try {
-    const res = await apiRequest(`/passwords?show_password=${showPassword}`);
+    const res = await apiRequest(`/passwords`);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.detail || 'Erro ao listar credenciais');

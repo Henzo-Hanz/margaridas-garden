@@ -36,7 +36,7 @@ def timing_safe_authenticate(email, password):
         User or None: Instancia do usuario se autenticado e ativo,
                       None caso contrario.
     """
-    user = User.objects.filter(email=email).first()
+    user = User.objects.filter(email=email).only("password", "is_active").first()
 
     if user is not None:
         if check_password(password, user.password):
