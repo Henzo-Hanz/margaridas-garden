@@ -43,8 +43,8 @@ env.read_env(os.path.join(BASE_DIR, '.env'))
 
 SECRET_KEY = env.str('SECRET_KEY')
 DEBUG = env('DEBUG')
-# ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost:8000', '127.0.0.1:8000'])
-ALLOWED_HOSTS = ['127.0.0.1']
+ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost:8000', '127.0.0.1:8000'])
+
 if DEBUG:
     allowed = ALLOWED_HOSTS
     if any(h not in ('localhost', '127.0.0.1', '.vercel.app', 'testserver') for h in allowed):
