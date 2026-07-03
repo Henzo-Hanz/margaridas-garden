@@ -362,7 +362,8 @@ HONEYPOT_VALUE = ''
 # URL BASE
 # =============================================================================
 
-BASE_DOMAIN = env.str('BASE_DOMAIN', default='localhost')
+VERCEL_URL = os.environ.get('VERCEL_URL')
+BASE_DOMAIN = env.str('BASE_DOMAIN', default=VERCEL_URL or 'localhost')
 BASE_URL = (
     'http://localhost:8000'
     if DEBUG

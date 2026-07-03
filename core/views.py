@@ -52,7 +52,6 @@ import requests
 from social_django.models import UserSocialAuth
 from django.conf import settings
 from django.contrib.auth.views import PasswordResetView
-from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.contrib.admin import AdminSite
 from honeypot.decorators import check_honeypot
@@ -152,8 +151,13 @@ class RateLimitedMFAAuthView(MFAAuthView):
     para mitigar tentativas ilimitadas de TOTP/recovery code apos a
     senha ter sido comprometida.
     """
-    mfa_failure_limit = getattr(settings, 'MFA_FAILURE_LIMIT', 5)
-    mfa_lockout_minutes = getattr(settings, 'MFA_LOCKOUT_MINUTES', 15)
+    @property
+    def mfa_failure_limit(self):
+        return getattr(settings, 'MFA_FAILURE_LIMIT', 5)
+
+    @property
+    def mfa_lockout_minutes(self):
+        return getattr(settings, 'MFA_LOCKOUT_MINUTES', 15)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -476,6 +480,7 @@ def temas(request):
     return render(request, "temas.html")
 
 
+@require_POST
 def logout(request):
     """Desconecta o usuario e revoga token OAuth2 do GitHub.
 
@@ -488,6 +493,9 @@ def logout(request):
     Returns:
         HttpResponseRedirect para a pagina inicial ('index').
     """
+    if not request.user.is_authenticated:
+        return HttpResponse(status=401)
+
     try:
         if is_social_logged(request.user, "github"):
             social = request.user.social_auth.get(provider="github")
@@ -505,13 +513,11 @@ def logout(request):
                     social.extra_data.pop("access_token", None)
                     social.save()
     except Exception as e:
-        # Logar o erro em vez de apenas imprimir
         import logging
         logging.error(f"Erro ao revogar token do GitHub: {e}")
 
-    finally:
-        auth_logout(request)
-        return redirect("index")
+    auth_logout(request)
+    return redirect("index")
 
 
 # ==================== HELPER ====================
@@ -570,9 +576,7 @@ def api_csrf_token(request):
     return JsonResponse({"csrfToken": token})
 
 
-@never_cache
-def debug_session_info(request):
-    return HttpResponseNotFound()
+
 
 
 
@@ -2155,14 +2159,53 @@ def api_delete_account(request):
         return JsonResponse({"detail": "Método não permitido"}, status=405)
 
     data = parse_json_body_safe(request)
-    password = data.get("password", "") if data else ""
-    if not request.user.check_password(password):
-        return JsonResponse({"detail": "Senha incorreta. A exclusão requer confirmação da senha."}, status=403)
 
-    user = request.user
+    if request.user.has_usable_password():
+        password = data.get("password", "") if data else ""
+        if not request.user.check_password(password):
+            return JsonResponse({"detail": "Senha incorreta. A exclusão requer confirmação da senha."}, status=403)
+        user = request.user
+        auth_logout(request)
+        user.delete()
+        return JsonResponse({"detail": "Conta deletada com sucesso"}, status=204)
+
+    if not request.user.email:
+        return JsonResponse({"detail": "Email não configurado. Entre em contato com o suporte."}, status=400)
+
+    from secrets import token_urlsafe
+    from django.core.cache import cache
+    from django.core.mail import send_mail
+
+    token = token_urlsafe(32)
+    cache.set(f'delete_account_token:{token}', request.user.pk, 3600)
+    confirm_url = request.build_absolute_uri(reverse('confirm_delete_account', kwargs={'token': token}))
+
+    try:
+        send_mail(
+            'Confirmação de exclusão de conta - Margarida\'s Garden',
+            f'Clique no link abaixo para confirmar a exclusão da sua conta:\n\n{confirm_url}\n\nEste link expira em 1 hora.',
+            settings.DEFAULT_FROM_EMAIL,
+            [request.user.email],
+            fail_silently=False,
+        )
+    except Exception:
+        cache.delete(f'delete_account_token:{token}')
+        return JsonResponse({"detail": "Erro ao enviar email de confirmação. Tente novamente."}, status=500)
+
+    return JsonResponse({"detail": "Email de confirmação enviado. Verifique sua caixa de entrada."}, status=200)
+
+
+def confirm_delete_account(request, token):
+    from django.core.cache import cache
+    user_id = cache.get(f'delete_account_token:{token}')
+    if not user_id:
+        return render(request, "404.html", status=404)
+
+    user = get_object_or_404(User, pk=user_id)
     auth_logout(request)
     user.delete()
-    return JsonResponse({"detail": "Conta deletada com sucesso"}, status=204)
+    cache.delete(f'delete_account_token:{token}')
+    return redirect("index")
 
 
 class HoneypotedAdminSite(AdminSite):

@@ -45,7 +45,7 @@ function renderCredentials(creds) {
       </div>
       ${c.notes ? `<div class="credential-notes">${escapeHtml(c.notes)}</div>` : ''}
       <div class="credential-pwd-row">
-        <code class="pwd-display">${c.password || '••••••••'}</code>
+        <code class="pwd-display">${escapeHtml(c.password) || '••••••••'}</code>
       </div>
       <div class="credential-actions">
         <button class="btn-small btn-edit" data-id="${c.id}">${SVG_EDIT} Editar</button>

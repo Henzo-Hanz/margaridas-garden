@@ -48,6 +48,7 @@ from .views import (
     save_pfp,
     serve_pfp,
     api_delete_account,
+    confirm_delete_account,
 )
 
 from mfa.views import MFAAuthView, MFACreateView, MFADeleteView, MFAListView
@@ -118,6 +119,8 @@ urlpatterns = [
     # ==================== CSRF Token (Frontend) ====================
     path("api/csrf", api_csrf_token, name="api_csrf"),
     path("api/delete_account/", api_delete_account, name="api_delete_account"),
+
+    path("api/delete_account/confirm/<str:token>/", confirm_delete_account, name="confirm_delete_account"),
 
     # ==================== Treasury - Analytics API ====================
     path(

@@ -18,7 +18,8 @@ function mostrar_menu(event) {
   const trigger = document.querySelector(".profile-photo");
   if (!menu) return;
 
-  const isOpen = menu.classList.toggle("hidden") === false;
+  const isOpen = !menu.classList.contains("hidden");
+  menu.classList.toggle("hidden");
   if (trigger) {
     trigger.setAttribute("aria-expanded", String(isOpen));
   }

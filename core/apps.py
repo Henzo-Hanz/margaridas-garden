@@ -104,26 +104,20 @@ class CoreConfig(AppConfig):
             self._ensure_cache_table()
 
             try:
-                from .models import SiteConfig
                 from utils.email_admin import init_admin_email
                 from utils.admin_url import _current_secret
                 from django.conf import settings
 
                 is_vercel = os.environ.get("VERCEL")
-                config, criado = SiteConfig.objects.get_or_create(
-                    chave="last_notified_admin_slug",
-                    defaults={"valor": _current_secret}
-                )
 
                 if not is_vercel:
-                    is_main = os.environ.get('RUN_MAIN') or ('runserver' in sys.argv and '--noreload' in sys.argv)
-                    if is_main:
-                        print(f"\n[Admin] URL real (secreta): {settings.BASE_URL}/{_current_secret}/")
-                        print(f"[Admin] Honeypot (fake):    {settings.BASE_URL}/admin/\n")
-                elif config.valor != _current_secret:
+                    if settings.DEBUG:
+                        is_main = os.environ.get('RUN_MAIN') or ('runserver' in sys.argv and '--noreload' in sys.argv)
+                        if is_main:
+                            print(f"\n[Admin] URL real (secreta): {settings.BASE_URL}/{_current_secret}/")
+                            print(f"[Admin] Honeypot (fake):    {settings.BASE_URL}/admin/\n")
+                else:
                     init_admin_email()
-                    config.valor = _current_secret
-                    config.save()
 
             except Exception:
                 pass

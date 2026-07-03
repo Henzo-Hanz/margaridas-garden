@@ -37,6 +37,9 @@ def enviar_email_generico(assunto, mensagem, destinatarios=None, html_message=No
 def init_admin_email():
     """Envia notificacao de inicio do servidor para o administrador.
 
+    So envia o email se a URL do admin mudou desde a ultima notificacao
+    (comparando pelo valor do slug, nao por timestamp).
+
     Inclui:
         - Timestamp do startup
         - Modo Debug ativo ou nao
@@ -44,19 +47,29 @@ def init_admin_email():
         - URL protegida do admin (via _current_secret)
     """
     from utils.admin_url import _current_secret
+    from core.models import SiteConfig
+
+    base_url = settings.BASE_URL.rstrip('/')
+    admin_url = f"{base_url}/{_current_secret}/"
+
+    config, _ = SiteConfig.objects.get_or_create(
+        chave="last_notified_admin_slug",
+        defaults={"valor": _current_secret}
+    )
+
+    if config.valor == _current_secret:
+        return
 
     assunto = "[Margarida's Garden] Servidor Iniciado"
     timestamp = settings.TIME_NOW()
     debug = settings.DEBUG
-    base_url = f"{settings.BASE_URL}/"
-    admin_url = f"{base_url}{_current_secret}/"
 
     html_message = f"""<html><body style="font-family:sans-serif;padding:20px;max-width:600px">
 <h2 style="color:#4DA63A">Margarida's Garden — Servidor Iniciado</h2>
 <table style="border-collapse:collapse;width:100%">
 <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Timestamp</td><td style="padding:8px;border:1px solid #ddd">{timestamp}</td></tr>
 <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Modo Debug</td><td style="padding:8px;border:1px solid #ddd">{'Ativado' if debug else 'Desativado'}</td></tr>
-<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">URL Base</td><td style="padding:8px;border:1px solid #ddd"><a href="{base_url}">{base_url}</a></td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">URL Base</td><td style="padding:8px;border:1px solid #ddd"><a href="{base_url}/">{base_url}/</a></td></tr>
 <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold">Admin</td><td style="padding:8px;border:1px solid #ddd"><a href="{admin_url}">{admin_url}</a></td></tr>
 </table>
 </body></html>"""
@@ -65,9 +78,12 @@ def init_admin_email():
         f"Margarida's Garden — Servidor Iniciado\n\n"
         f"Timestamp: {timestamp}\n"
         f"Modo Debug: {debug}\n"
-        f"URL Base: {base_url}\n"
-        f"Admin: {admin_url}/\n"
+        f"URL Base: {base_url}/\n"
+        f"Admin: {admin_url}\n"
     )
     enviar_email_generico(assunto, mensagem, html_message=html_message)
+
+    config.valor = _current_secret
+    config.save()
 
 
