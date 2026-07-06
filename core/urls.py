@@ -60,9 +60,9 @@ from .views import (
 from django.views.decorators.csrf import csrf_exempt
 
 mfa_patterns = [
-    path('', MFAListView.as_view(template_name='mfa/mfakey_list.html'), name='list'),
-    path('<int:pk>/delete/', MFADeleteView.as_view(), name='delete'),
-    path('create/<method>/', MFACreateView.as_view(), name='create'),
+    path('', public(MFAListView.as_view(template_name='mfa/mfakey_list.html')), name='list'),
+    path('<int:pk>/delete/', public(MFADeleteView.as_view()), name='delete'),
+    path('create/<method>/', public(MFACreateView.as_view()), name='create'),
     path('auth/<method>/', public(RateLimitedMFAAuthView.as_view()), name='auth'),
     path('checkin/', public(NoKeyCheckinView.as_view()), name='checkin'),
 ]
