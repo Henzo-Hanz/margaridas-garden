@@ -24,7 +24,8 @@ def save_discord_avatar_url(strategy, details, user, response, backend, uid, *ar
         avatar_url = response.get('avatar_url')
 
     elif backend.name == "steam":
-        avatar_url = response.get('avatarfull')
+        avatar_url= response
+        logger.error("tentando debuggar e pegar a estruct que essa coisa é "avatar_url)
 
     if avatar_url:
         try:

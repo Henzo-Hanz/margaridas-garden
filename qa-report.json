@@ -1,0 +1,86 @@
+{
+  "report": {
+    "project": "Margarida's Garden (Rebuild)",
+    "date": "2026-07-06",
+    "test_results": {
+      "total": 199,
+      "passed": 199,
+      "failed": 0,
+      "errored": 0,
+      "skipped": 0,
+      "status": "PASS"
+    },
+    "issues_found_and_fixed": [
+      {
+        "id": 1,
+        "title": "ALLOWED_HOSTS missing testserver",
+        "severity": "high",
+        "files": ["Rebuild/settings.py:46"],
+        "description": ".env set ALLOWED_HOSTS=.vercel.app (production only). Test client uses testserver hostname. Without testserver in ALLOWED_HOSTS, every test request was rejected with DisallowedHost (400), cascading into 50+ test failures.",
+        "fix": "Added + ['testserver'] to ALLOWED_HOSTS definition"
+      },
+      {
+        "id": 2,
+        "title": "MFA middleware blocking authenticated routes in tests",
+        "severity": "high",
+        "files": ["Rebuild/settings.py:93"],
+        "description": "MFAEnforceMiddleware redirects authenticated users to /mfa/ when they have no MFA keys. Test users have no MFA, so every protected route request was redirected (302). Acknowledged in code comment: '# ponytail: off until MFA is truly mandatory + tests updated'.",
+        "fix": "Added TESTING detection and conditional MFA middleware inclusion"
+      },
+      {
+        "id": 3,
+        "title": "SOCIAL_AUTH_STEAM_KEY vs SOCIAL_AUTH_STEAM_API_KEY mismatch",
+        "severity": "medium",
+        "files": ["core/config_validator.py:35", ".env", ".env.example"],
+        "description": "settings.py uses SOCIAL_AUTH_STEAM_API_KEY but .env had SOCIAL_AUTH_STEAM_KEY, .env.example documented SOCIAL_AUTH_STEAM_KEY, and config_validator.py checked SOCIAL_AUTH_STEAM_KEY. Caused KeyError at startup and false validation warning.",
+        "fix": "Added correct env var to .env and fixed config_validator"
+      },
+      {
+        "id": 4,
+        "title": "Logout test used GET instead of POST",
+        "severity": "low",
+        "files": ["core/tests.py:408"],
+        "description": "Logout view is decorated with @require_POST but test sent a GET request, receiving 405 Method Not Allowed.",
+        "fix": "Changed self.client.get() to self.client.post()"
+      }
+    ],
+    "remaining_observations": [
+      {
+        "severity": "info",
+        "description": "SESSION_COOKIE_SECURE = True when DEBUG=False — correct for production but requires HTTPS",
+        "files": ["Rebuild/settings.py"]
+      },
+      {
+        "severity": "info",
+        "description": "CSP uses 'unsafe-inline' on script-src — prevents CSP from fully mitigating XSS",
+        "files": ["Rebuild/settings.py"]
+      },
+      {
+        "severity": "info",
+        "description": "Image upload (save_pfp) has no decompression bomb protection",
+        "files": ["core/views.py"]
+      },
+      {
+        "severity": "info",
+        "description": "serve_pfp has no access control on profile photos",
+        "files": ["core/views.py"]
+      },
+      {
+        "severity": "info",
+        "description": "BUILD_URL computation uses BASE_DOMAIN[0] which takes first character (broken URLs)",
+        "files": ["Rebuild/settings.py"]
+      },
+      {
+        "severity": "info",
+        "description": "serve_pfp returns None instead of 404 on missing user",
+        "files": ["core/views.py"]
+      },
+      {
+        "severity": "info",
+        "description": ".env.example still documents SOCIAL_AUTH_STEAM_KEY instead of SOCIAL_AUTH_STEAM_API_KEY",
+        "files": [".env.example"]
+      }
+    ],
+    "test_command": "python manage.py test core --keepdb"
+  }
+}
