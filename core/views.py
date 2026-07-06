@@ -118,8 +118,8 @@ class CustomLoginView(MFALoginView):
             token, interval = TrustedDevice.trust(user, self.request, 'mfa_done')
             response = HttpResponseRedirect(self.get_success_url())
             response.set_signed_cookie('trust_token', token, salt='trust',
-                                       max_age=timedelta(days=interval).total_seconds(),
-                                       httponly=True, samesite='Lax')
+                                    max_age=timedelta(days=interval).total_seconds(),
+                                    httponly=True, samesite='Lax')
             return response
         if not user.mfakey_set.exists():
             self.request.session['mfa_user'] = {
