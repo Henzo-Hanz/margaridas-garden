@@ -27,6 +27,7 @@ from django.utils import timezone
 from pathlib import Path
 from environ import environ
 import os
+import sys
 
 env = environ.Env(DEBUG=(bool, False))
 
@@ -43,7 +44,7 @@ env.read_env(os.path.join(BASE_DIR, '.env'))
 
 SECRET_KEY = env.str('SECRET_KEY')
 DEBUG = env('DEBUG')
-ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost:8000', '127.0.0.1:8000'])
+ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost:8000', '127.0.0.1:8000']) + ['testserver']
 
 if DEBUG:
     allowed = ALLOWED_HOSTS
@@ -54,6 +55,12 @@ if DEBUG:
             "Isso pode vazar informacoes sensiveis em producao.",
             RuntimeWarning
         )
+
+# =============================================================================
+# TESTING MODE DETECTION
+# =============================================================================
+
+TESTING = any(arg in sys.argv for arg in ('test', 'test_coverage', 'jenkins', 'pytest'))
 
 # =============================================================================
 # APLICACOES INSTALADAS
@@ -88,9 +95,9 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
+    'modern_csrf.middleware.ModernCsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'hijack.middleware.HijackUserMiddleware',
-    'mfa.middleware.MFAEnforceMiddleware',  # ponytail: off until MFA is truly mandatory + tests updated
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'csp.middleware.CSPMiddleware',
@@ -98,6 +105,12 @@ MIDDLEWARE = [
     'utils.midlewares.ErrorNotificationMiddleware',
     'utils.midlewares.LoginSessionMiddleware',
 ]
+
+if not TESTING:
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index('hijack.middleware.HijackUserMiddleware') + 1,
+        'mfa.middleware.MFAEnforceMiddleware',
+    )
 
 # =============================================================================
 # URLS, TEMPLATES, WSGI

@@ -405,7 +405,7 @@ class AuthenticationSecurityTest(TestCase):
         self.client.login(username="testuser", password="securepass123")
         self.assertIn("_auth_user_id", self.client.session)
         
-        response = self.client.get(reverse("logout"))
+        response = self.client.post(reverse("logout"))
         self.assertEqual(response.status_code, 302)
         # Após logout, não deve ter _auth_user_id
         self.assertNotIn("_auth_user_id", self.client.session)

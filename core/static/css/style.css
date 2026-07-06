@@ -1210,6 +1210,7 @@ button, input[type="button"], input[type="submit"] {
   justify-content: center;
   padding: 2rem 1rem;
   position: relative;
+  /* overscroll-behavior: */
 }
 
 .dashboard-top {
@@ -4054,7 +4055,9 @@ button.edit-button:hover {
 }
 
 @media (max-width: 640px) {
-  /* ponytail: lock scroll on short pages so the body gradient doesn't show through overscroll. Excludes garden/treasury/perfil — they need real scrolling. If any of these pages grow tall on mobile, swap to overscroll-behavior: contain on the container instead. */
+  /* ponytail: lock scroll on short pages so the body gradient doesn't show through overscroll. 
+  Excludes garden/treasury/perfil — they need real scrolling.
+  If any of these pages grow tall on mobile, swap to overscroll-behavior: contain on the container instead. */
   body:has(.landing-container),
   body:has(.login-container),
   body:has(.dashboard-container),
