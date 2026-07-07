@@ -27,11 +27,9 @@ def save_avatar_url(strategy, details, user, response, backend, uid, *args, **kw
         avatar_url = response.get('avatar_url')
 
     elif backend.name == "steam":
-        # DEBUG: Vamos ver o que o 'details' trouxe da Steam!
-        logger.info("DADOS DA STEAM NO DETAILS: %s", details)
-        
-        # NA STEAM: Os dados do perfil ficam no dicionário 'details', e não no 'response'!
-        avatar_url = details.get('avatarfull')
+        # Steam OpenID: full player data is in response, not details
+        player = response.get('player', {}) if isinstance(response, dict) else response
+        avatar_url = player.get('avatarfull') if isinstance(player, dict) else None
 
     if avatar_url:
         try:

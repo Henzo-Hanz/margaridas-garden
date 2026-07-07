@@ -24,6 +24,8 @@ Meu Perfil - Margarida's Garden
                 <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
                 {%  elif social.extra_data.avatarfull  %}
                 <img class="social-img" src="{{ social.extra_data.avatarfull }}" alt="Avatar de {{user.username}}">
+                {% elif social.extra_data.player.avatarfull %}
+                <img class="social-img" src="{{ social.extra_data.player.avatarfull }}" alt="Avatar de {{user.username}}">
                 {% else %}
                 <div class="profile-menu-avatar" aria-hidden="true">
                     {{ user.username|default:"MG"|slice:":2"|upper }}
@@ -134,6 +136,8 @@ Meu Perfil - Margarida's Garden
             <img src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
             {%  elif social.extra_data.avatarfull  %}
             <img class="social-img" src="{{ social.extra_data.avatarfull }}" alt="Avatar de {{user.username}}">
+            {% elif social.extra_data.player.avatarfull %}
+            <img src="{{ social.extra_data.player.avatarfull }}" alt="Avatar de {{user.username}}">
             {% else %}
             <div class="seek-modal-fallback">{{ user.username|default:"MG"|slice:":2"|upper }}</div>
             {% endif %}
@@ -330,6 +334,8 @@ Meu Perfil - Margarida's Garden
             <img src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
             {%  elif social.extra_data.avatarfull  %}
             <img class="social-img" src="{{ social.extra_data.avatarfull }}" alt="Avatar de {{user.username}}">
+            {% elif social.extra_data.player.avatarfull %}
+            <img src="{{ social.extra_data.player.avatarfull }}" alt="Avatar de {{user.username}}">
             {% else %}
             <div class="seek-modal-fallback">{{ user.username|default:"MG"|slice:":2"|upper }}</div>
             {% endif %}
