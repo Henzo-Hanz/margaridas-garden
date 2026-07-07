@@ -324,7 +324,7 @@ SOCIAL_AUTH_PIPELINE = (
     'social_core.pipeline.social_auth.associate_user',
     'social_core.pipeline.social_auth.load_extra_data',
     'social_core.pipeline.user.user_details',
-    'utils.pipeline_pfp.save_discord_avatar_url',
+    'utils.pipeline_pfp.save_avatar_url',
 ) 
 
 # =============================================================================
