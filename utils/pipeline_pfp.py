@@ -3,7 +3,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def save_discord_avatar_url(strategy, details, user, response, backend, uid, *args, **kwargs):
+def save_avatar_url(strategy, details, user, response, backend, uid, *args, **kwargs):
     if not user:
         return
 
@@ -24,8 +24,13 @@ def save_discord_avatar_url(strategy, details, user, response, backend, uid, *ar
         avatar_url = response.get('avatar_url')
 
     elif backend.name == "steam":
-        avatar_url= response
-        logger.error("tentando debuggar e pegar a estruct que essa coisa é ",avatar_url)
+        # DEBUG: Isso vai printar no console o dicionário completo que a Steam retornou.
+        # Use isso para descobrir exatamente o que está vindo. Se não tiver 'avatarfull', 
+        # é porque a SOCIAL_AUTH_STEAM_API_KEY não está configurada no settings.py!
+        logger.info("DADOS DA STEAM NO RESPONSE: %s", response)
+        
+        # Puxando o avatarfull diretamente (ele é a URL completa da imagem)
+        avatar_url = response.get('avatarfull')
 
     if avatar_url:
         try:
@@ -35,9 +40,11 @@ def save_discord_avatar_url(strategy, details, user, response, backend, uid, *ar
             )
             if social:
                 social.extra_data['avatar_url'] = avatar_url
+                # avatar_hash só existe no Discord
                 if avatar_hash:
                     social.extra_data['avatar_hash'] = avatar_hash
                 social.save()
+                logger.info("Avatar salvo com sucesso para o user %s via %s", user, backend.name)
         except Exception as e:
             logger.error("Erro ao salvar avatar do usuario %s (%s): %s", user, backend.name, e)
 
