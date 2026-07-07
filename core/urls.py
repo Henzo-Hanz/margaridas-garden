@@ -48,13 +48,12 @@ from .views import (
     save_pfp,
     serve_pfp,
     api_delete_account,
-    confirm_delete_account,
 )
 
 from mfa.views import MFAAuthView, MFACreateView, MFADeleteView, MFAListView
 from mfa.decorators import public
 from .views import (
-    RateLimitedMFAAuthView, NoKeyCheckinView,
+    RateLimitedMFAAuthView, NoKeyCheckinView, SemiAuthMFACreateView,
     OAuth2CheckinView, revoke_all_devices, revoke_device
 )
 from django.views.decorators.csrf import csrf_exempt
@@ -65,6 +64,7 @@ mfa_patterns = [
     path('create/<method>/', public(MFACreateView.as_view()), name='create'),
     path('auth/<method>/', public(RateLimitedMFAAuthView.as_view()), name='auth'),
     path('checkin/', public(NoKeyCheckinView.as_view()), name='checkin'),
+    path('create/TOTP/semi/', SemiAuthMFACreateView.as_view(), name='semi_create_totp'),
 ]
 
 urlpatterns = [
@@ -119,8 +119,6 @@ urlpatterns = [
     # ==================== CSRF Token (Frontend) ====================
     path("api/csrf", api_csrf_token, name="api_csrf"),
     path("api/delete_account/", api_delete_account, name="api_delete_account"),
-
-    path("api/delete_account/confirm/<str:token>/", confirm_delete_account, name="confirm_delete_account"),
 
     # ==================== Treasury - Analytics API ====================
     path(

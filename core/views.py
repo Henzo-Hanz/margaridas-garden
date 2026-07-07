@@ -115,6 +115,7 @@ class CustomLoginView(MFALoginView):
         user = form.get_user()
         if TrustedDevice.is_trusted(user, self.request):
             auth_login(self.request, user)
+            self.request.session['mfa_completed'] = True
             token, interval = TrustedDevice.trust(user, self.request, 'mfa_done')
             response = HttpResponseRedirect(self.get_success_url())
             response.set_signed_cookie('trust_token', token, salt='trust',
@@ -171,6 +172,7 @@ class RateLimitedMFAAuthView(MFAAuthView):
     def form_valid(self, form):
         response = super().form_valid(form)
         if response.status_code == 302:
+            self.request.session['mfa_completed'] = True
             self._reset_failures()
             if self.request.POST.get('trust_device'):
                 token, interval = TrustedDevice.trust(self.request.user, self.request, 'mfa_done')
@@ -273,13 +275,86 @@ class NoKeyCheckinView(View):
 
         action = request.POST.get('action')
         if action == 'create':
-            if not request.user.is_authenticated:
-                auth_login(request, user, backend=mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend'))
-            request.session.pop('mfa_user', None)
-            request.session.pop('mfa_success_url', None)
-            return HttpResponseRedirect('/mfa/create/TOTP/')
+            request.session['mfa_pending_setup'] = True
+            return HttpResponseRedirect('/mfa/create/TOTP/semi/')
 
         return HttpResponseRedirect('/mfa/checkin/')
+
+
+from django.utils.functional import cached_property
+from mfa.decorators import public
+
+
+@method_decorator(public, name='dispatch')
+class SemiAuthMFACreateView(View):
+    """Criacao de chave MFA para usuarios semi-autenticados (pos-senha, pre-MFA).
+
+    Funciona como MFAAuthView: carrega o usuario de mfa_user na sessao
+    em vez de depender de request.user.is_authenticated.
+    Apos criar a chave com sucesso, completa o login e redireciona para /dashboard/.
+    """
+    template_name = 'mfa/create_TOTP.html'
+
+    @cached_property
+    def _target_user(self):
+        mfa_user = self.request.session.get('mfa_user')
+        if not mfa_user:
+            return None
+        User = get_user_model()
+        try:
+            user = User.objects.get(pk=mfa_user['pk'])
+            user.backend = mfa_user.get('backend', 'django.contrib.auth.backends.ModelBackend')
+            return user
+        except Exception:
+            return None
+
+    def dispatch(self, request, *args, **kwargs):
+        if not self._target_user or not request.session.get('mfa_pending_setup'):
+            return HttpResponseRedirect('/login/')
+        return super().dispatch(request, *args, **kwargs)
+
+    def get(self, request):
+        from mfa.methods.totp import TOTP
+        from mfa.forms import MFACreateForm
+
+        data, state = TOTP.register_begin(self._target_user)
+        request.session['mfa_challenge'] = (data, state)
+        form = MFACreateForm(validate_code=lambda code: TOTP.register_complete(state, self._target_user, code))
+        return render(request, self.template_name, {
+            'form': form,
+            'mfa_data': data,
+        })
+
+    def post(self, request):
+        from mfa.methods.totp import TOTP
+        from mfa.forms import MFACreateForm
+        from mfa.models import MFAKey
+
+        challenge = request.session.get('mfa_challenge')
+        if not challenge:
+            return HttpResponseRedirect('/mfa/create/TOTP/semi/')
+
+        data, state = challenge
+        form = MFACreateForm(request.POST, validate_code=lambda code: TOTP.register_complete(state, self._target_user, code))
+
+        if form.is_valid():
+            MFAKey.objects.create(
+                user=self._target_user,
+                method='TOTP',
+                name=form.cleaned_data['name'],
+                secret=form.cleaned_data['secret'],
+            )
+            auth_login(request, self._target_user)
+            request.session['mfa_completed'] = True
+            request.session.pop('mfa_user', None)
+            request.session.pop('mfa_pending_setup', None)
+            request.session.pop('mfa_challenge', None)
+            return HttpResponseRedirect('/dashboard/')
+
+        return render(request, self.template_name, {
+            'form': form,
+            'mfa_data': data,
+        })
 
 
 class OAuth2CheckinView(View):
@@ -294,6 +369,7 @@ class OAuth2CheckinView(View):
             return HttpResponseRedirect('/login/')
 
         if TrustedDevice.is_trusted(request.user, request):
+            request.session['mfa_completed'] = True
             token, interval = TrustedDevice.trust(request.user, request, 'mfa_done')
             response = HttpResponseRedirect('/dashboard/')
             response.set_signed_cookie('trust_token', token, salt='trust',
@@ -2169,43 +2245,19 @@ def api_delete_account(request):
         user.delete()
         return JsonResponse({"detail": "Conta deletada com sucesso"}, status=204)
 
-    if not request.user.email:
-        return JsonResponse({"detail": "Email não configurado. Entre em contato com o suporte."}, status=400)
+    username = data.get("username", "") if data else ""
+    confirmation = data.get("confirmation", "") if data else ""
 
-    from secrets import token_urlsafe
-    from django.core.cache import cache
-    from django.core.mail import send_mail
+    if username != request.user.username:
+        return JsonResponse({"detail": "Nome de usuário incorreto."}, status=400)
 
-    token = token_urlsafe(32)
-    cache.set(f'delete_account_token:{token}', request.user.pk, 3600)
-    confirm_url = request.build_absolute_uri(reverse('confirm_delete_account', kwargs={'token': token}))
+    if confirmation != "DELETAR":
+        return JsonResponse({"detail": "Confirmação incorreta. Digite 'DELETAR' para confirmar."}, status=400)
 
-    try:
-        send_mail(
-            'Confirmação de exclusão de conta - Margarida\'s Garden',
-            f'Clique no link abaixo para confirmar a exclusão da sua conta:\n\n{confirm_url}\n\nEste link expira em 1 hora.',
-            settings.DEFAULT_FROM_EMAIL,
-            [request.user.email],
-            fail_silently=False,
-        )
-    except Exception:
-        cache.delete(f'delete_account_token:{token}')
-        return JsonResponse({"detail": "Erro ao enviar email de confirmação. Tente novamente."}, status=500)
-
-    return JsonResponse({"detail": "Email de confirmação enviado. Verifique sua caixa de entrada."}, status=200)
-
-
-def confirm_delete_account(request, token):
-    from django.core.cache import cache
-    user_id = cache.get(f'delete_account_token:{token}')
-    if not user_id:
-        return render(request, "404.html", status=404)
-
-    user = get_object_or_404(User, pk=user_id)
+    user = request.user
     auth_logout(request)
     user.delete()
-    cache.delete(f'delete_account_token:{token}')
-    return redirect("index")
+    return JsonResponse({"detail": "Conta deletada com sucesso"}, status=204)
 
 
 class HoneypotedAdminSite(AdminSite):

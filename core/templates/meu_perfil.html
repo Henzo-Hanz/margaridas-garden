@@ -180,10 +180,12 @@ Meu Perfil - Margarida's Garden
             </label>
             <input id="delete-confirm-phrase" type="text" autocomplete="off" required>
 
+            {% if user.has_usable_password %}
             <label for="delete-password">
                 Digite sua <strong>senha</strong> para confirmar
             </label>
             <input id="delete-password" type="password" autocomplete="current-password" required>
+            {% endif %}
 
             <p class="error-msg" id="delete-error" style="display:none;">Preencha corretamente os campos de confirmação.</p>
             <div class="profile-modal-actions">
@@ -481,6 +483,15 @@ Meu Perfil - Margarida's Garden
             errorEl.style.display = "none";
 
             const passwordInput = document.getElementById("delete-password");
+            let body;
+            if (passwordInput) {
+                body = JSON.stringify({ password: passwordInput.value });
+            } else {
+                body = JSON.stringify({
+                    username: usernameInput.value,
+                    confirmation: phraseInput.value,
+                });
+            }
 
             try {
                 const res = await fetch("/api/delete_account/", {
@@ -489,7 +500,7 @@ Meu Perfil - Margarida's Garden
                         "Content-Type": "application/json",
                         "X-CSRFToken": getCsrfToken(),
                     },
-                    body: JSON.stringify({ password: passwordInput.value }),
+                    body: body,
                 });
 
                 if (res.ok) {

@@ -340,33 +340,43 @@ class AccountDeletionSecurityTest(TestCase):
         self.assertEqual(resp.status_code, 204)
         self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
 
-    @patch("django.core.mail.send_mail")
-    def test_social_auth_user_gets_email(self, mock_send_mail):
+    def test_social_auth_user_direct_confirmation_succeeds(self):
+        """Social user can delete account with username + 'DELETAR'."""
         User.objects.filter(pk=self.user.pk).update(password="!")
         self.user.refresh_from_db()
         self.assertFalse(self.user.has_usable_password())
         self.client.force_login(self.user)
         resp = self.client.post(
             "/api/delete_account/",
-            data=json.dumps({}), content_type="application/json", **_auth_headers()
+            data=json.dumps({"username": "deluser", "confirmation": "DELETAR"}),
+            content_type="application/json", **_auth_headers()
         )
-        self.assertEqual(resp.status_code, 200)
-        mock_send_mail.assert_called_once()
-        args, kwargs = mock_send_mail.call_args
-        self.assertIn("exclusão", args[0].lower())
-        self.assertIn(self.user.email, args[3])
-
-    def test_confirm_delete_with_valid_token(self):
-        from secrets import token_urlsafe
-        token = token_urlsafe(32)
-        cache.set(f"delete_account_token:{token}", self.user.pk, 3600)
-        resp = self.client.get(f"/api/delete_account/confirm/{token}/")
-        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.status_code, 204)
         self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
 
-    def test_confirm_delete_with_expired_token(self):
-        resp = self.client.get("/api/delete_account/confirm/invalid/")
-        self.assertEqual(resp.status_code, 404)
+    def test_social_auth_user_wrong_username_rejected(self):
+        """Social user with wrong username gets 400."""
+        User.objects.filter(pk=self.user.pk).update(password="!")
+        self.user.refresh_from_db()
+        self.client.force_login(self.user)
+        resp = self.client.post(
+            "/api/delete_account/",
+            data=json.dumps({"username": "wrong", "confirmation": "DELETAR"}),
+            content_type="application/json", **_auth_headers()
+        )
+        self.assertEqual(resp.status_code, 400)
+
+    def test_social_auth_user_wrong_confirmation_rejected(self):
+        """Social user with wrong confirmation phrase gets 400."""
+        User.objects.filter(pk=self.user.pk).update(password="!")
+        self.user.refresh_from_db()
+        self.client.force_login(self.user)
+        resp = self.client.post(
+            "/api/delete_account/",
+            data=json.dumps({"username": "deluser", "confirmation": "CANCELAR"}),
+            content_type="application/json", **_auth_headers()
+        )
+        self.assertEqual(resp.status_code, 400)
 
     def test_delete_requires_auth(self):
         resp = self.client.post(
