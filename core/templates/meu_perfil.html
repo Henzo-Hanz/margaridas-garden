@@ -21,7 +21,9 @@ Meu Perfil - Margarida's Garden
                 {% elif user.social_auth.exists %}
                 {% with social=user.social_auth.first %}
                 {% if social.extra_data.avatar_url %}
-                <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+                <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
+                {%  elif social.extra_data.avatarfull  %}
+                <img class="social-img" src="{{ social.extra_data.avatarfull }}" alt="Avatar de {{user.username}}">
                 {% else %}
                 <div class="profile-menu-avatar" aria-hidden="true">
                     {{ user.username|default:"MG"|slice:":2"|upper }}
@@ -129,7 +131,9 @@ Meu Perfil - Margarida's Garden
             {% elif user.social_auth.exists %}
             {% with social=user.social_auth.first %}
             {% if social.extra_data.avatar_url %}
-            <img src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            <img src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
+            {%  elif social.extra_data.avatarfull  %}
+            <img class="social-img" src="{{ social.extra_data.avatarfull }}" alt="Avatar de {{user.username}}">
             {% else %}
             <div class="seek-modal-fallback">{{ user.username|default:"MG"|slice:":2"|upper }}</div>
             {% endif %}
@@ -323,7 +327,9 @@ Meu Perfil - Margarida's Garden
             {% elif user.social_auth.exists %}
             {% with social=user.social_auth.first %}
             {% if social.extra_data.avatar_url %}
-            <img src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
+            <img src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
+            {%  elif social.extra_data.avatarfull  %}
+            <img class="social-img" src="{{ social.extra_data.avatarfull }}" alt="Avatar de {{user.username}}">
             {% else %}
             <div class="seek-modal-fallback">{{ user.username|default:"MG"|slice:":2"|upper }}</div>
             {% endif %}

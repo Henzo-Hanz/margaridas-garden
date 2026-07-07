@@ -11,6 +11,7 @@ def save_avatar_url(strategy, details, user, response, backend, uid, *args, **kw
     avatar_hash = None
 
     if backend.name == "discord":
+        # No Discord, o response É um dicionário
         user_id = response.get('id')
         avatar_hash = response.get('avatar')
         if user_id and avatar_hash:
@@ -18,19 +19,19 @@ def save_avatar_url(strategy, details, user, response, backend, uid, *args, **kw
             avatar_url = f"https://cdn.discordapp.com/avatars/{user_id}/{avatar_hash}.{ext}"
 
     elif backend.name == "google-oauth2":
+        # No Google, o response É um dicionário
         avatar_url = response.get('picture')
 
     elif backend.name == "github":
+        # No GitHub, o response É um dicionário
         avatar_url = response.get('avatar_url')
 
     elif backend.name == "steam":
-        # DEBUG: Isso vai printar no console o dicionário completo que a Steam retornou.
-        # Use isso para descobrir exatamente o que está vindo. Se não tiver 'avatarfull', 
-        # é porque a SOCIAL_AUTH_STEAM_API_KEY não está configurada no settings.py!
-        logger.info("DADOS DA STEAM NO RESPONSE: %s", response)
+        # DEBUG: Vamos ver o que o 'details' trouxe da Steam!
+        logger.info("DADOS DA STEAM NO DETAILS: %s", details)
         
-        # Puxando o avatarfull diretamente (ele é a URL completa da imagem)
-        avatar_url = response.get('avatarfull')
+        # NA STEAM: Os dados do perfil ficam no dicionário 'details', e não no 'response'!
+        avatar_url = details.get('avatarfull')
 
     if avatar_url:
         try:
