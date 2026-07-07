@@ -1210,6 +1210,8 @@ button, input[type="button"], input[type="submit"] {
   justify-content: center;
   padding: 2rem 1rem;
   position: relative;
+  /* overscroll-behavior: contain; 
+  overflow: auto; */
 }
 
 .dashboard-top {
@@ -2930,8 +2932,8 @@ button, input[type="button"], input[type="submit"] {
 }
 
 .meu-perfil-container .social-img {
-  width: clamp(8rem, 20vw, 12rem);
-  height: clamp(8rem, 20vw, 12rem);
+  width: min(4em, 20vw);
+  height: min(4em, 20vw);
   object-fit: cover;
 }
 
@@ -3667,7 +3669,8 @@ button.edit-button:hover {
 /* ==================== SHARED UTILITIES ==================== */
 
   .profile-menu-avatar .social-img{
-    height: 5rem;
+    width: min(5em, 12vw);
+    height: min(5em, 12vw);
   }
 
 
@@ -4054,10 +4057,12 @@ button.edit-button:hover {
 }
 
 @media (max-width: 640px) {
-  /* ponytail: lock scroll on short pages so the body gradient doesn't show through overscroll. Excludes garden/treasury/perfil — they need real scrolling. If any of these pages grow tall on mobile, swap to overscroll-behavior: contain on the container instead. */
+  /* ponytail: lock scroll on short pages so the body gradient doesn't show through overscroll. 
+  Excludes garden/treasury/perfil — they need real scrolling.
+  If any of these pages grow tall on mobile, swap to overscroll-behavior: contain on the container instead. */
   body:has(.landing-container),
   body:has(.login-container),
-  body:has(.dashboard-container),
+  /* body:has(.dashboard-container), */
   body:has(.temas-page),
   body:has(.erros-bg) {
     overflow: hidden;
