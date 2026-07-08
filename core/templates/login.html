@@ -6,7 +6,10 @@
 
 
 <div class="login-container">
-<button class="btn-back login-back" onclick="window.location.href = '/index/'">← Voltar</button>
+<form action="{% url 'logout' %}" method="post" class="btn-back-form">
+  {% csrf_token %}
+  <button type="submit" class="btn-back login-back">← Voltar</button>
+</form>
   <div class="login-card">
     <div class="login-title">
       <div class="flower-login">

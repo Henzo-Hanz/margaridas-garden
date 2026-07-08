@@ -50,10 +50,10 @@ from .views import (
     api_delete_account,
 )
 
-from mfa.views import MFAAuthView, MFACreateView, MFADeleteView, MFAListView
+from mfa.views import MFAAuthView, MFADeleteView, MFAListView
 from mfa.decorators import public
 from .views import (
-    RateLimitedMFAAuthView, NoKeyCheckinView, SemiAuthMFACreateView,
+    RateLimitedMFAAuthView, NoKeyCheckinView, SemiAuthMFACreateView, DashboardMFACreateView,
     OAuth2CheckinView, revoke_all_devices, revoke_device
 )
 from django.views.decorators.csrf import csrf_exempt
@@ -61,7 +61,7 @@ from django.views.decorators.csrf import csrf_exempt
 mfa_patterns = [
     path('', public(MFAListView.as_view(template_name='mfa/mfakey_list.html')), name='list'),
     path('<int:pk>/delete/', public(MFADeleteView.as_view()), name='delete'),
-    path('create/<method>/', public(MFACreateView.as_view()), name='create'),
+    path('create/<method>/', public(DashboardMFACreateView.as_view()), name='create'),
     path('auth/<method>/', public(RateLimitedMFAAuthView.as_view()), name='auth'),
     path('checkin/', public(NoKeyCheckinView.as_view()), name='checkin'),
     path('create/TOTP/semi/', SemiAuthMFACreateView.as_view(), name='semi_create_totp'),

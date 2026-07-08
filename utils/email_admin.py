@@ -49,7 +49,7 @@ def init_admin_email():
     from utils.admin_url import _current_secret
     from core.models import SiteConfig
 
-    base_url = settings.BASE_URL.rstrip('/')
+    base_url = f"{settings.BASE_URL}{settings.ALLOWED_HOSTS[0]}".rstrip('/')
     admin_url = f"{base_url}/{_current_secret}/"
 
     config, _ = SiteConfig.objects.get_or_create(

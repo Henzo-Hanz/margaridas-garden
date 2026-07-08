@@ -13,6 +13,7 @@ const SVG_EDIT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" st
 const SVG_DELETE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
 
 let passwordChanged = false;
+let isSubmitting = false;
 let hideTimer = null;
 
 function escapeHtml(s) {
@@ -250,6 +251,8 @@ function showStrengthBypassModal(errors, onConfirm) {
 }
 
 async function submitCredential(id, data) {
+  isSubmitting = true;
+  document.querySelectorAll('.btn-submit').forEach(b => b.disabled = true);
   try {
     if (id) {
       await updateCredential(parseInt(id), data);
@@ -260,11 +263,15 @@ async function submitCredential(id, data) {
     loadCredentials();
   } catch (e) {
     alert(e.message);
+  } finally {
+    isSubmitting = false;
+    document.querySelectorAll('.btn-submit').forEach(b => b.disabled = false);
   }
 }
 
 form.onsubmit = async (e) => {
   e.preventDefault();
+  if (isSubmitting) return;
   const id = document.getElementById('credential-id').value;
   const password = document.getElementById('password').value;
   const data = {

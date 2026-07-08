@@ -933,6 +933,17 @@ button, input[type="button"], input[type="submit"] {
   box-shadow: 0 6px 16px rgba(75, 166, 57, 0.35);
 }
 
+.btn-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-submit:disabled:hover {
+  background: var(--grass-green);
+  box-shadow: none;
+}
+
 .error-msg {
   color: #c0392b;
   font-size: 0.9rem;
@@ -949,6 +960,47 @@ button, input[type="button"], input[type="submit"] {
   margin-bottom: 1.5rem;
   line-height: 1.4;
 }
+
+.mfa-tutorial {
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.mfa-tutorial summary {
+  cursor: pointer;
+  color: var(--flower-purple);
+  font-weight: 600;
+  list-style: none;
+}
+
+.mfa-tutorial summary::-webkit-details-marker {
+  display: none;
+}
+
+.mfa-tutorial summary::before {
+  content: "\25B6";
+  display: inline-block;
+  margin-right: 0.5rem;
+  transition: transform 0.2s;
+}
+
+.mfa-tutorial[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.mfa-tutorial-content {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-top: 0.75rem;
+  line-height: 1.5;
+}
+
+.mfa-tutorial-content p { margin: 0 0 0.5rem; }
+.mfa-tutorial-content ul, .mfa-tutorial-content ol { margin: 0.5rem 0 0.5rem 1.25rem; }
+.mfa-tutorial-content li { margin-bottom: 0.25rem; }
+.mfa-tutorial-video { margin-top: 0.75rem; font-size: 0.85rem; }
 
 .mfa-code-group {
   margin-bottom: 1.25rem;
@@ -1639,6 +1691,13 @@ button, input[type="button"], input[type="submit"] {
   transform: scale(0.97);
 }
 
+.btn-small:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
 .btn-show-pwd {
   background: linear-gradient(135deg, var(--grass-green), var(--grass-dark));
   color: white;
@@ -2027,7 +2086,7 @@ button, input[type="button"], input[type="submit"] {
   gap: 2rem;
   padding-top: 1.5rem;
   padding-bottom: 1rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
   .period-dropdown-wrapper {
@@ -2263,7 +2322,7 @@ button, input[type="button"], input[type="submit"] {
 }
 
 .btn-primary {
-  padding: 0.75rem 1.5rem;
+  padding: 0.5rem 1.25rem;
   background: var(--grass-green);
   color: white;
   border: none;
@@ -2277,6 +2336,19 @@ button, input[type="button"], input[type="submit"] {
   background: var(--grass-dark);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(95, 221, 77, 0.3);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-primary:disabled:hover {
+  background: var(--grass-green);
+  transform: none;
+  box-shadow: none;
 }
 
 .btn-secondary {
@@ -2773,9 +2845,7 @@ button, input[type="button"], input[type="submit"] {
 .erros-link {
     color: white;
     position: absolute;
-    left: auto;
-    right: 45%;
-    bottom: 0;
+    margin: 3em auto;
     text-align: center;
     text-decoration: none;
     font-size: 1.2rem;
@@ -2869,6 +2939,7 @@ button, input[type="button"], input[type="submit"] {
 
 .profile-actions-group {
   display: flex;
+  width: stretch;
   flex-wrap: wrap;
   gap: 0.65rem;
   margin-top: 0.5rem;
@@ -2932,8 +3003,8 @@ button, input[type="button"], input[type="submit"] {
 }
 
 .meu-perfil-container .social-img {
-  width: min(4em, 20vw);
-  height: min(4em, 20vw);
+  width: min(12em, 35vw);
+  height: min(12em, 34vw);
   object-fit: cover;
 }
 
@@ -3336,6 +3407,7 @@ button.edit-button:hover {
 
 .profile-info-row {
   display: flex;
+  width: stretch;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
@@ -3669,8 +3741,8 @@ button.edit-button:hover {
 /* ==================== SHARED UTILITIES ==================== */
 
   .profile-menu-avatar .social-img{
-    width: min(5em, 12vw);
-    height: min(5em, 12vw);
+    width: min(4em, 12vw);
+    height: min(4em, 12vw);
   }
 
 
@@ -4063,7 +4135,7 @@ button.edit-button:hover {
   body:has(.landing-container),
   body:has(.login-container),
   /* body:has(.dashboard-container), */
-  body:has(.temas-page),
+  /* body:has(.temas-page), */
   body:has(.erros-bg) {
     overflow: hidden;
   }

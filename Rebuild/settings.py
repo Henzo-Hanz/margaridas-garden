@@ -189,7 +189,7 @@ SOCIAL_AUTH_RAISE_EXCEPTIONS = True
 RAISE_EXCEPTIONS = True
 SOCIAL_AUTH_REDIRECT_IS_HTTPS = True
 
-MFA_DOMAIN = env.str('MFA_DOMAIN', default='https://margaridas-garden.vercel.app')
+MFA_DOMAIN = env.str('MFA_DOMAIN', default='margaridas-garden.vercel.app')
 MFA_SITE_TITLE = "Margarida's Garden"
 
 # =============================================================================
@@ -410,7 +410,7 @@ CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", "https:")
 CSP_IMG_SRC = ("'self'", "data:", "https:")
 CSP_FONT_SRC = ("'self'", "https:")
 CSP_CONNECT_SRC = ("'self'",)
-CSP_FRAME_SRC = ("'self'",)
+CSP_FRAME_SRC = ("'self'","https://vercel.live/")
 CSP_OBJECT_SRC = ("'none'",)
 CSP_BASE_URI = ("'self'",)
 CSP_FORM_ACTION = ("'self'", "https://steamcommunity.com")

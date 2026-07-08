@@ -102,6 +102,7 @@ def index(request):
     context = {
         "flower_colors": ["pink", "purple", "rose", "yellow", "lavender", "peach"],
     }
+    auth_logout(request)
     return render(request, "index.html", context)
 
 
@@ -314,19 +315,19 @@ class SemiAuthMFACreateView(View):
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
-        from mfa.methods.totp import TOTP
+        from mfa.methods import totp
         from mfa.forms import MFACreateForm
 
-        data, state = TOTP.register_begin(self._target_user)
+        data, state = totp.register_begin(self._target_user)
         request.session['mfa_challenge'] = (data, state)
-        form = MFACreateForm(validate_code=lambda code: TOTP.register_complete(state, self._target_user, code))
+        form = MFACreateForm(validate_code=lambda code: totp.register_complete(state, code))
         return render(request, self.template_name, {
             'form': form,
             'mfa_data': data,
         })
 
     def post(self, request):
-        from mfa.methods.totp import TOTP
+        from mfa.methods import totp
         from mfa.forms import MFACreateForm
         from mfa.models import MFAKey
 
@@ -335,7 +336,7 @@ class SemiAuthMFACreateView(View):
             return HttpResponseRedirect('/mfa/create/TOTP/semi/')
 
         data, state = challenge
-        form = MFACreateForm(request.POST, validate_code=lambda code: TOTP.register_complete(state, self._target_user, code))
+        form = MFACreateForm(request.POST, validate_code=lambda code: totp.register_complete(state, code))
 
         if form.is_valid():
             MFAKey.objects.create(
@@ -570,7 +571,7 @@ def logout(request):
         HttpResponseRedirect para a pagina inicial ('index').
     """
     if not request.user.is_authenticated:
-        return HttpResponse(status=401)
+        return redirect("index")
 
     try:
         if is_social_logged(request.user, "github"):
@@ -1016,9 +1017,9 @@ def _parse_repeat_times(value):
     try:
         repeat_times = int(value)
     except (TypeError, ValueError):
-        raise ValidationError("repeat_times deve ser um inteiro entre 1 e 60")
-    if repeat_times < 1 or repeat_times > 60:
-        raise ValidationError("repeat_times deve ser um inteiro entre 1 e 60")
+        raise ValidationError("repeat_times deve ser um inteiro entre 1 e 48")
+    if repeat_times < 1 or repeat_times > 48:
+        raise ValidationError("repeat_times deve ser um inteiro entre 1 e 48")
     return repeat_times
 
 
@@ -1401,7 +1402,7 @@ def _get_period_end(period: str):
     return period_start + relativedelta(months=period_months)
 
 
-def _empty_months(period):
+def _empty_months(period, detailed=False):
     period_months = _get_period_months(period)
     period_start = _get_period_start(period)
     return {
@@ -1409,13 +1410,14 @@ def _empty_months(period):
             "expenses": Decimal("0.00"),
             "incomes": Decimal("0.00"),
             "balance": Decimal("0.00"),
+            **( {"expense_items": {}, "income_items": {}} if detailed else {} ),
         }
         for i in range(period_months)
     }
 
 
-def _monthly_totals(expenses, incomes, period, period_start=None, period_end=None):
-    monthly = _empty_months(period)
+def _monthly_totals(expenses, incomes, period, period_start=None, period_end=None, detailed=False):
+    monthly = _empty_months(period, detailed=detailed)
     start = period_start or _get_period_start(period)
     end = period_end or _get_period_end(period)
 
@@ -1428,6 +1430,8 @@ def _monthly_totals(expenses, incomes, period, period_start=None, period_end=Non
         month_key = installment_date.strftime("%Y-%m")
         if month_key in monthly:
             monthly[month_key]["expenses"] += _as_money(expense.value)
+            if detailed:
+                monthly[month_key]["expense_items"][expense.name] = monthly[month_key]["expense_items"].get(expense.name, Decimal("0.00")) + _as_money(expense.value)
 
     for income, installment_date, _number, _is_virtual in _iter_installments(
         incomes,
@@ -1438,6 +1442,8 @@ def _monthly_totals(expenses, incomes, period, period_start=None, period_end=Non
         month_key = installment_date.strftime("%Y-%m")
         if month_key in monthly:
             monthly[month_key]["incomes"] += _as_money(income.value)
+            if detailed:
+                monthly[month_key]["income_items"][income.name] = monthly[month_key]["income_items"].get(income.name, Decimal("0.00")) + _as_money(income.value)
 
     for month_data in monthly.values():
         month_data["balance"] = month_data["incomes"] - month_data["expenses"]
@@ -1451,6 +1457,8 @@ def _json_monthly(monthly):
             "expenses": _money_to_json(values["expenses"]),
             "incomes": _money_to_json(values["incomes"]),
             "balance": _money_to_json(values["balance"]),
+            **({"expense_items": [{"name": n, "value": _money_to_json(v)} for n, v in values["expense_items"].items()]} if "expense_items" in values else {}),
+            **({"income_items": [{"name": n, "value": _money_to_json(v)} for n, v in values["income_items"].items()]} if "income_items" in values else {}),
         }
         for month, values in sorted(monthly.items())
     }
@@ -1796,6 +1804,7 @@ def api_analytics_future(request):
 @api_rate_limit(action='analytics')
 def api_analytics_by_method(request):
     period = request.GET.get("period", "6m")
+    detailed = request.GET.get("detailed") == "true"
     period_start = _get_period_start(period)
     period_end = _get_period_end(period)
 
@@ -1806,9 +1815,23 @@ def api_analytics_by_method(request):
         period_end=period_end,
         include_projected=True,
     ):
-        by_method.setdefault(expense.method, Decimal("0.00"))
-        by_method[expense.method] += _as_money(expense.value)
+        key = expense.method
+        if detailed:
+            by_method.setdefault(key, {"total": Decimal("0.00"), "items": {}})
+            by_method[key]["total"] += _as_money(expense.value)
+            by_method[key]["items"][expense.name] = by_method[key]["items"].get(expense.name, Decimal("0.00")) + _as_money(expense.value)
+        else:
+            by_method.setdefault(key, Decimal("0.00"))
+            by_method[key] += _as_money(expense.value)
 
+    if detailed:
+        return JsonResponse({
+            m: {
+                "total": _money_to_json(d["total"]),
+                "items": [{"name": n, "value": _money_to_json(v)} for n, v in d["items"].items()]
+            }
+            for m, d in by_method.items()
+        })
     return JsonResponse({method: _money_to_json(total) for method, total in by_method.items()})
 
 
@@ -1816,7 +1839,8 @@ def api_analytics_by_method(request):
 @api_rate_limit(action='analytics')
 def api_analytics_monthly(request):
     period = request.GET.get("period", "12m")
-    monthly = _monthly_totals(_expense_parents(request.user), _income_parents(request.user), period)
+    detailed = request.GET.get("detailed") == "true"
+    monthly = _monthly_totals(_expense_parents(request.user), _income_parents(request.user), period, detailed=detailed)
     return JsonResponse(_json_monthly(monthly))
 
 @api_csrf_or_token_auth
@@ -2303,6 +2327,13 @@ def handler404(request, exception):
         HttpResponse: Renderizacao de 404.html com status 404.
     """
     return render(request, "404.html", status=404)
+
+
+from mfa.views import MFACreateView
+
+class DashboardMFACreateView(MFACreateView):
+    def get_success_url(self):
+        return '/dashboard/'
 
 
 def handler500(request):

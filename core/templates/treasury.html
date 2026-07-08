@@ -192,9 +192,10 @@
                   type="number"
                   id="expense-repeat-times"
                   min="1"
-                  max="60"
+                  max="48"
                   placeholder="Não"
                 />
+                <small class="form-hint">Máximo 48 parcelas</small>
               </div>
               
               <div class="form-group form-group-full">
@@ -270,9 +271,10 @@
                   type="number"
                   id="income-repeat-times"
                   min="1"
-                  max="60"
+                  max="48"
                   placeholder="Não"
                 />
+                <small class="form-hint">Máximo 48 parcelas</small>
               </div>
               <div class="form-group form-group-full">
                 <label for="income-notes">Notas (opcional)</label>
@@ -429,6 +431,9 @@
               <canvas id="methodChart"></canvas>
             </div>
             <div class="chart-actions" id="methodChart-actions">
+              <button class="btn-primary loading" onclick="toggleDetailed('methodChart')" disabled id="btn-detailed-methodChart">
+                Especificar mais
+              </button>
               <button class="btn-primary loading" onclick="openChartModal('methodChart')" disabled>
                 ver mais de perto
               </button>
@@ -463,6 +468,9 @@
               <canvas id="monthlyChart"></canvas>
             </div>
             <div class="chart-actions" id="monthlyChart-actions">
+              <button class="btn-primary loading" onclick="toggleDetailed('monthlyChart')" disabled id="btn-detailed-monthlyChart">
+                Especificar mais
+              </button>
               <button class="btn-primary loading" onclick="openChartModal('monthlyChart')" disabled>
                 ver mais de perto
               </button>

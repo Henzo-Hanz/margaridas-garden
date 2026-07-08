@@ -34,6 +34,26 @@
 
     <p class="mfa-subtitle">Você será solicitado a ativar o dispositivo após clicar em "Criar".</p>
 
+    <details class="mfa-tutorial">
+      <summary>O que é MFA? Como configurar?</summary>
+      <div class="mfa-tutorial-content">
+        <p><strong>Autenticação de dois fatores (MFA)</strong> adiciona uma camada extra de segurança à sua conta. Mesmo que alguém descubra sua senha, não conseguirá acessar sem o segundo fator.</p>
+        <p><strong>Métodos disponíveis:</strong></p>
+        <ul>
+          <li><strong>TOTP</strong> — Use um app como Google Authenticator ou Authy para gerar códigos temporários.</li>
+          <li><strong>FIDO2</strong> (recomendado) — Use uma chave de segurança física (YubiKey, etc.) para autenticação sem senha.</li>
+          <li><strong>Código de recuperação</strong> — Guarde em local seguro para acessar sua conta caso perca os outros métodos.</li>
+        </ul>
+        <ol>
+          <li>Conecte sua chave de segurança (YubiKey, etc.) ao computador</li>
+          <li>Clique em "Criar chave FIDO2" abaixo</li>
+          <li>Siga as instruções do navegador para ativar o dispositivo</li>
+          <li>Pronto! Sua conta está protegida</li>
+        </ol>
+        <p class="mfa-tutorial-video">Ainda ficou com dúvidas? <a href="https://youtu.be/PInb_t4CLZ4?si=3ag7rz6n83t67AOP" target="_blank">Assista ao tutorial em video</a></p>
+      </div>
+    </details>
+
     {% if form.non_field_errors %}
     <div class="error-msg">
       {% for error in form.non_field_errors %}
