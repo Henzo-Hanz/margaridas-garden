@@ -14,18 +14,6 @@
   {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
-  {% if user.is_authenticated and mfa_nudge_type == 'no_mfa' %}
-  <div class="mfa-nudge-banner mfa-nudge-banner--info" id="mfa-nudge-no-mfa">
-    <span>🔒 Sua conta não tem autenticação de dois fatores.</span>
-    <a href="{% url 'mfa:list' %}" class="mfa-nudge-link">Configurar MFA →</a>
-    <button type="button" class="mfa-nudge-close" onclick="fetch('/mfa/nudge-dismiss/').then(()=>document.getElementById('mfa-nudge-no-mfa').remove())">&times;</button>
-  </div>
-  {% elif user.is_authenticated and mfa_nudge_type == 'skipped' %}
-  <div class="mfa-nudge-banner mfa-nudge-banner--warning" id="mfa-nudge-skipped">
-    <span>⚠️ Você pulou a verificação MFA nesta sessão. Sua conta está menos protegida.</span>
-    <a href="{% url 'mfa:auth' 'TOTP' %}" class="mfa-nudge-link">Verificar agora →</a>
-  </div>
-  {% endif %}
   {% block content %}{% endblock %}
   {% block scripts %}{% endblock %}
 </body>

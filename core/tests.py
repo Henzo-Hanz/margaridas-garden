@@ -2134,20 +2134,6 @@ class QueryOptimizationTest(TestCase):
         """Login de usuario sem chave MFA."""
         self.client.force_login(self.user)
 
-    def test_mfa_nudge_caches_has_keys_in_session(self):
-        """Apos primeira consulta, mfa_nudge usa cache da sessao em vez de DB."""
-        self._login_no_mfa()
-        response = self.client.get("/dashboard/")
-        session = self.client.session
-        self.assertIn('mfa_nudge_has_keys', session)
-
-    def test_mfa_nudge_session_cache_returns_correct_type(self):
-        """Cache de sessao armazena boolean False (sem chaves)."""
-        self._login_no_mfa()
-        self.client.get("/dashboard/")
-        session = self.client.session
-        self.assertIs(session.get('mfa_nudge_has_keys'), False)
-
     def test_treasury_analytics_caches_expense_parents(self):
         """_expense_parents faz cache dos resultados."""
         self._login_no_mfa()

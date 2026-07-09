@@ -4,24 +4,6 @@
 
 {% block content %}
 <div class="dashboard-wrapper">
-{% if mfa_nudge_type == 'no_mfa' %}
-<div class="mfa-nudge-banner mfa-nudge-info">
-  <span class="mfa-nudge-icon">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-  </span>
-  <span class="mfa-nudge-text">Sua conta nao tem autenticacao de dois fatores.</span>
-  <a href="{% url 'mfa:list' %}" class="mfa-nudge-link">Configurar MFA</a>
-  <button class="mfa-nudge-close" onclick="fetch('/mfa/nudge-dismiss/').then(()=>this.closest('.mfa-nudge-banner').style.display='none')" aria-label="Fechar">&times;</button>
-</div>
-{% elif mfa_nudge_type == 'skipped' %}
-<div class="mfa-nudge-banner mfa-nudge-warning">
-  <span class="mfa-nudge-icon">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-  </span>
-  <span class="mfa-nudge-text">Voce pulou a verificacao MFA. Dispositivo confiado temporariamente. Sua conta esta menos protegida.</span>
-  <a href="{% url 'mfa:auth' 'TOTP' %}" class="mfa-nudge-link">Verificar agora</a>
-</div>
-{% endif %}
 <div class="dashboard-container">
   <div class="dashboard-content">
     <div class="dashboard-top">

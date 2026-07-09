@@ -89,7 +89,7 @@ Meu Perfil - Margarida's Garden
             <span class="info-value">
             {% if user.social_auth.exists %}
             {% for social in request.user.social_auth.all %}
-            Logado com {{social.provider}}
+            Logado com {{social.provider}}<br/>
             {% endfor %}
             {% else %}
             Logado com email

@@ -23,7 +23,6 @@ from honeypot.decorators import check_honeypot
 from .views import (
     index,
     CustomLoginView,
-    nudge_dismiss,
     cadastro,
     dashboard,
     treasury,
@@ -80,7 +79,6 @@ urlpatterns = [
     path("garden/", garden, name="garden"),
     path("logout/", logout, name="logout"),
     path("temas/", temas, name="temas"),
-    path("mfa/nudge-dismiss/", nudge_dismiss, name="mfa_nudge_dismiss"),
     path("mfa/device/revoke-all/", revoke_all_devices, name="revoke_all"),
     path("mfa/device/<int:device_id>/revoke/", revoke_device, name="revoke_device"),
     path("oauth2/checkin/", OAuth2CheckinView.as_view(), name="oauth2_checkin"),

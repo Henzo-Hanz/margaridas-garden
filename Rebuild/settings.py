@@ -108,8 +108,8 @@ MIDDLEWARE = [
 
 if not TESTING:
     MIDDLEWARE.insert(
-        MIDDLEWARE.index('hijack.middleware.HijackUserMiddleware') + 1,
-        'mfa.middleware.MFAEnforceMiddleware',
+        MIDDLEWARE.index('social_django.middleware.SocialAuthExceptionMiddleware'),
+        'core.middleware.MFAEnforceMiddleware',
     )
 
 # =============================================================================
@@ -130,7 +130,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'social_django.context_processors.backends',
                 'social_django.context_processors.login_redirect',
-                'core.context_processors.mfa_nudge',
+
             ],
         },
     },
@@ -413,7 +413,7 @@ CSP_CONNECT_SRC = ("'self'",)
 CSP_FRAME_SRC = ("'self'","https://vercel.live/")
 CSP_OBJECT_SRC = ("'none'",)
 CSP_BASE_URI = ("'self'",)
-CSP_FORM_ACTION = ("'self'", "https://steamcommunity.com")
+CSP_FORM_ACTION = ("'self'", "https://steamcommunity.com/openid/login")
 
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG

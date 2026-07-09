@@ -336,7 +336,7 @@ class SemiAuthMFACreateView(View):
             return HttpResponseRedirect('/mfa/create/TOTP/semi/')
 
         data, state = challenge
-        form = MFACreateForm(request.POST, validate_code=lambda code: totp.register_complete(state, code))
+        form = MFACreateForm(data=request.POST, validate_code=lambda code: totp.register_complete(state, code))
 
         if form.is_valid():
             MFAKey.objects.create(
@@ -475,19 +475,17 @@ def cadastro(request):
     if request.method == "POST":
         form = UserForm(request.POST)
         if form.is_valid():
-            form.save()
-            return redirect("/login/")
+            user = form.save()
+            from django.contrib.auth import login as auth_login
+            auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            return redirect("/mfa/checkin/")
         return render(request, "cadastro.html", {"form": form})
     else:
         form = UserForm()
     return render(request, "cadastro.html", {"form": form})
 
 
-@login_required(login_url="/login/")
-def nudge_dismiss(request):
-    """Marca o banner MFA como dispensado nesta sessao."""
-    request.session['mfa_nudge_dismissed'] = True
-    return JsonResponse({"dismissed": True})
+
 
 
 @login_required(login_url="/login/")

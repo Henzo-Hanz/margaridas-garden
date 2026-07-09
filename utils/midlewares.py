@@ -90,36 +90,30 @@ def notify_error(request, error_message, error_type="generic"):
         logger.error(f"Falha ao enviar notificacao de erro: {e}")
 
 
+from django.core.signals import got_request_exception
+
+
+def _capture_exception(sender, request, **kwargs):
+    import sys
+    exc = sys.exc_info()[1]
+    if exc is not None:
+        request._caught_exception = str(exc)
+
+
 class ErrorNotificationMiddleware:
-    """Middleware que notifica o admin sobre erros HTTP 500 e excecoes.
-
-    Em producao, envia um email com detalhes do erro para
-    settings.EMAIL_ADMIN sempre que uma resposta 500 ou excecao
-    nao tratada ocorrer. Delega a notificacao para notify_error().
-
-    Attributes:
-        get_response: Callable que processa a requisicao e retorna response.
-    """
-
     def __init__(self, get_response):
         self.get_response = get_response
+        got_request_exception.connect(_capture_exception, weak=False)
 
     def __call__(self, request):
         try:
             response = self.get_response(request)
             if response.status_code == 500:
-                notify_error(
-                    request,
-                    "sem excecao para a aplicacao",
-                    error_type="http_500"
-                )
+                msg = getattr(request, '_caught_exception', None) or "sem excecao para a aplicacao"
+                notify_error(request, msg, error_type="http_500")
             return response
         except Exception as exc:
-            notify_error(
-                request,
-                str(exc),
-                error_type="unhandled_exception"
-            )
+            notify_error(request, str(exc), error_type="unhandled_exception")
             raise
 
 

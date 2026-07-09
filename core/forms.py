@@ -38,8 +38,11 @@ class UserForm(forms.ModelForm):
         password: Campo de senha com widget PasswordInput (oculta digitacao).
     """
 
-    password = forms.CharField(widget=forms.PasswordInput)
-    captcha_field = CaptchaField()
+    password = forms.CharField(
+        widget=forms.PasswordInput,
+        help_text="A senha deve conter: minimo 8 caracteres, pelo menos uma letra maiuscula, uma minuscula, um numero e um caractere especial (!@#$%%^&amp;*()_+-=[]{}|;:,.<>?~)"
+    )
+    captcha_field = CaptchaField(error_messages={'invalid': 'captcha invalido'})
 
     class Meta:
         model = User
@@ -68,8 +71,8 @@ class UserForm(forms.ModelForm):
             else:
                 try:
                     validate_password_strength(password)
-                except forms.ValidationError as e:
-                    errors["password"] = "; ".join(e.messages)
+                except forms.ValidationError:
+                    errors["password"] = "A senha nao atende os requisitos minimos de seguranca."
 
         if errors:
             for field, msg in errors.items():

@@ -29,15 +29,15 @@
       return isDarkTheme() ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
     }
 
-    function saldoLegendPattern(ctx) {
+    function saldoLegendPoint() {
       var c = document.createElement("canvas");
-      c.width = 40; c.height = 20;
+      c.width = 20; c.height = 20;
       var cx = c.getContext("2d");
       cx.fillStyle = resolveCSSVar("--color-positive") || "#22c55e";
-      cx.fillRect(0, 0, 20, 20);
+      cx.fillRect(0, 0, 10, 20);
       cx.fillStyle = resolveCSSVar("--color-negative") || "#ef4444";
-      cx.fillRect(20, 0, 20, 20);
-      return ctx.createPattern(c, "repeat");
+      cx.fillRect(10, 0, 10, 20);
+      return c;
     }
 
     // Gerenciar state dos modais de gráficos
@@ -1430,19 +1430,28 @@
             legend: {
               display: true,
               labels: {
+                boxWidth: 40,
+                boxHeight: 20,
+                usePointStyle: true,
                 color: themeTextColor(),
                 font: { size: 12 },
                 generateLabels: function(chart) {
                   return chart.data.datasets.map(function(ds, i) {
-                    var fillStyle;
                     if (ds.label === "Saldo") {
-                      fillStyle = saldoLegendPattern(chart.ctx);
-                    } else {
-                      fillStyle = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : ds.backgroundColor;
+                      return {
+                        text: ds.label,
+                        fillStyle: resolveCSSVar("--color-negative") || "#ef4444",
+                        pointStyle: saldoLegendPoint(),
+                        hidden: !chart.isDatasetVisible(i),
+                        datasetIndex: i,
+                        strokeStyle: "transparent",
+                        lineWidth: 0,
+                      };
                     }
                     return {
                       text: ds.label,
-                      fillStyle: fillStyle,
+                      fillStyle: Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : ds.backgroundColor,
+                      pointStyle: "rect",
                       hidden: !chart.isDatasetVisible(i),
                       datasetIndex: i,
                       strokeStyle: Array.isArray(ds.borderColor) ? ds.borderColor[0] : ds.borderColor,
