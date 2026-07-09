@@ -189,7 +189,7 @@ SOCIAL_AUTH_RAISE_EXCEPTIONS = True
 RAISE_EXCEPTIONS = True
 SOCIAL_AUTH_REDIRECT_IS_HTTPS = True
 
-MFA_DOMAIN = env.str('MFA_DOMAIN', default='margaridas-garden.vercel.app')
+MFA_DOMAIN = env.str('MFA_DOMAIN', default='rebuild-margaridas-garden.vercel.app')
 MFA_SITE_TITLE = "Margarida's Garden"
 
 # =============================================================================

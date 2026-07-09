@@ -964,6 +964,7 @@ button, input[type="button"], input[type="submit"] {
 .mfa-tutorial {
   margin-bottom: 1.5rem;
   font-size: 0.9rem;
+  color: (var(--text-dark));
 }
 
 .mfa-tutorial summary {
