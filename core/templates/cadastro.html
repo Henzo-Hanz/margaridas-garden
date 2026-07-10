@@ -74,6 +74,15 @@
         <small class="form-hint">Minimo 8 caracteres, 1 maiuscula, 1 minuscula, 1 numero e 1 caractere especial</small>
       </div>
       <div class="form-group"><label for="captcha_field_1">Digite as letras da imagem abaixo:</label>{{ form.captcha_field }}</div>
+      <div class="form-group form-checkbox-group">
+        <label class="checkbox-label">
+          <input type="checkbox" name="accept_terms" id="accept_terms" required>
+          <span>Li e aceito a <a href="/privacidade/" target="_blank">Politica de Privacidade</a> e os <a href="/termos/" target="_blank">Termos de Uso</a></span>
+        </label>
+        {% if form.accept_terms.errors %}
+        <p class="error-msg">{{ form.accept_terms.errors.0 }}</p>
+        {% endif %}
+      </div>
       <button type="submit" class="btn-submit">Cadastrar</button>
     </form>
     <p style="text-align: center; margin-top: 1rem">

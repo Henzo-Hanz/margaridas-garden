@@ -16,6 +16,8 @@ from django.core.cache import cache
 from django.contrib.auth.signals import user_logged_in
 from django.dispatch import receiver
 import logging
+import traceback
+import sys
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +50,7 @@ def notify_error(request, error_message, error_type="generic"):
         view = request.resolver_match.view_name if request.resolver_match else "desconhecida"
 
         user_label = (
-            str(request.user)
+            f"user_id={request.user.pk}"
             if not isinstance(request.user, AnonymousUser)
             else "nao logado/desconhecido"
         )
@@ -94,10 +96,11 @@ from django.core.signals import got_request_exception
 
 
 def _capture_exception(sender, request, **kwargs):
-    import sys
-    exc = sys.exc_info()[1]
+    exc_info = sys.exc_info()
+    exc = exc_info[1] if exc_info and exc_info[1] else None
     if exc is not None:
-        request._caught_exception = str(exc)
+        tb = "".join(traceback.format_exception(*exc_info)) if exc_info[2] else str(exc)
+        request._caught_exception = tb
 
 
 class ErrorNotificationMiddleware:
@@ -109,11 +112,17 @@ class ErrorNotificationMiddleware:
         try:
             response = self.get_response(request)
             if response.status_code == 500:
-                msg = getattr(request, '_caught_exception', None) or "sem excecao para a aplicacao"
-                notify_error(request, msg, error_type="http_500")
+                exc_info = sys.exc_info()
+                exc = exc_info[1] if exc_info and exc_info[1] else None
+                if exc:
+                    msg = "".join(traceback.format_exception(*exc_info))
+                else:
+                    msg = getattr(request, '_caught_exception', None)
+                notify_error(request, msg or "sem excecao para a aplicacao", error_type="http_500")
             return response
         except Exception as exc:
-            notify_error(request, str(exc), error_type="unhandled_exception")
+            tb = traceback.format_exc()
+            notify_error(request, f"{type(exc).__name__}: {exc}\n\n{tb}", error_type="unhandled_exception")
             raise
 
 

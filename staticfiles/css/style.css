@@ -709,7 +709,6 @@ button, input[type="button"], input[type="submit"] {
   justify-content: center;
   position: relative;
   overflow-x: hidden;
-  overflow-y: auto;
   padding: clamp(1rem, 4vw, 2rem);
   background: linear-gradient(135deg, #F0F9FC 0%, rgba(255, 215, 0, 0.05) 50%, #E8F5E9 100%);
 }
@@ -996,6 +995,11 @@ button, input[type="button"], input[type="submit"] {
   padding: 1rem;
   margin-top: 0.75rem;
   line-height: 1.5;
+  color: var(--text-dark);
+}
+
+.links_mfa a{
+  color: var(--grass-green);
 }
 
 .mfa-tutorial-content p { margin: 0 0 0.5rem; }
@@ -4151,7 +4155,8 @@ button.edit-button:hover {
   /* body:has(.dashboard-container), */
   /* body:has(.temas-page), */
   body:has(.erros-bg) {
-    overflow: hidden;
+    overflow: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -5089,4 +5094,212 @@ button.edit-button:hover {
 .Close-button:hover {
   background: rgba(0, 0, 0, 0.12);
   color: var(--text-dark);
+}
+
+/* ==================== LGPD / PRIVACIDADE ==================== */
+
+.lgpd-container {
+  max-width: 800px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.lgpd-card {
+  background: var(--bg-card);
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 2px 12px var(--shadow);
+  color: var(--text-dark);
+}
+
+.lgpd-card h1 {
+  color: var(--grass-green);
+  font-size: 1.8rem;
+  margin-bottom: 0.5rem;
+}
+
+.lgpd-date, .lgpd-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+.lgpd-card section {
+  margin-bottom: 1.5rem;
+}
+
+.lgpd-card h2 {
+  color: var(--grass-dark);
+  font-size: 1.2rem;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.lgpd-card ul {
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.lgpd-card li {
+  margin-bottom: 0.3rem;
+  line-height: 1.5;
+}
+
+.lgpd-card a {
+  color: var(--grass-green);
+}
+
+.lgpd-rights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.lgpd-right-card {
+  background: var(--bg-surface);
+  border-radius: 12px;
+  padding: 1.2rem;
+  border: 1px solid var(--border-light);
+}
+
+.lgpd-right-card h3 {
+  font-size: 1rem;
+  color: var(--text-heading);
+  margin-bottom: 0.5rem;
+}
+
+.lgpd-right-card p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.8rem;
+}
+
+.lgpd-messages p {
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.lgpd-success { background: #e8f5e9; color: #2e7d32; }
+.lgpd-error { background: var(--bg-danger); color: #c0392b; }
+
+.lgpd-consent-history {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-light);
+}
+
+.lgpd-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.5rem;
+}
+
+.lgpd-table th, .lgpd-table td {
+  padding: 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 0.9rem;
+}
+
+.lgpd-table th {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* ==================== CONSENT CHECKBOX (cadastro) ==================== */
+
+.form-checkbox-group {
+  margin: 0.8rem 0;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.checkbox-label input[type="checkbox"] {
+  margin-top: 0.15rem;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--grass-green);
+}
+
+.checkbox-label a {
+  color: var(--grass-green);
+  text-decoration: underline;
+}
+
+/* ==================== COOKIE BANNER (consentimento - index) ==================== */
+
+.cookie-banner {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 540px;
+  width: calc(100% - 3rem);
+  background: #fff;
+  border-radius: 20px;
+  padding: 1.5rem 1.75rem 1.25rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.13);
+  z-index: 9999;
+}
+
+.cookie-banner-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.cookie-banner-content p {
+  font-size: 0.875rem;
+  color: var(--text-dark);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.cookie-banner-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0;
+  font-size: 0.8rem;
+}
+
+.cookie-banner-links a {
+  color: var(--text-dark);
+  opacity: 0.75;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: opacity 0.2s;
+}
+
+.cookie-banner-links a:hover {
+  opacity: 1;
+}
+
+.cookie-links-sep {
+  margin: 0 0.4rem;
+  color: var(--text-dark);
+  opacity: 0.25;
+}
+
+.cookie-banner-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.25rem;
+}
+
+.cookie-btn {
+  font-size: 0.85rem;
+  padding: 0.5rem 1.5rem;
+  white-space: nowrap;
+  border-radius: 8px;
 }

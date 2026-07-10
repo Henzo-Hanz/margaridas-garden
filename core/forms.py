@@ -33,6 +33,7 @@ class UserForm(forms.ModelForm):
     Realiza as seguintes validacoes:
         - Unicidade do email (via clean_email)
         - Comprimento minimo de senha: 8 caracteres (via clean_password)
+        - Aceitacao dos Termos e Politica de Privacidade (via clean)
 
     Attributes:
         password: Campo de senha com widget PasswordInput (oculta digitacao).
@@ -43,6 +44,10 @@ class UserForm(forms.ModelForm):
         help_text="A senha deve conter: minimo 8 caracteres, pelo menos uma letra maiuscula, uma minuscula, um numero e um caractere especial (!@#$%%^&amp;*()_+-=[]{}|;:,.<>?~)"
     )
     captcha_field = CaptchaField(error_messages={'invalid': 'captcha invalido'})
+    accept_terms = forms.BooleanField(
+        required=True,
+        error_messages={'required': 'Voce precisa aceitar os Termos de Uso e a Politica de Privacidade.'}
+    )
 
     class Meta:
         model = User
@@ -52,6 +57,7 @@ class UserForm(forms.ModelForm):
         cleaned = super().clean()
         email = cleaned.get("email")
         password = cleaned.get("password")
+        accept_terms = cleaned.get("accept_terms")
         errors = {}
 
         if not email:
@@ -73,6 +79,9 @@ class UserForm(forms.ModelForm):
                     validate_password_strength(password)
                 except forms.ValidationError:
                     errors["password"] = "A senha nao atende os requisitos minimos de seguranca."
+
+        if not accept_terms:
+            errors["accept_terms"] = "Voce precisa aceitar os Termos de Uso e a Politica de Privacidade para se cadastrar."
 
         if errors:
             for field, msg in errors.items():

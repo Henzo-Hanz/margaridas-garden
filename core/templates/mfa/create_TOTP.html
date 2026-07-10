@@ -50,7 +50,16 @@
           <li>Digite o código gerado pelo app no campo abaixo</li>
           <li>Pronto! Sua conta está protegida</li>
         </ol>
-        <p class="mfa-tutorial-video">Ainda ficou com dúvidas? <a href="https://youtu.be/PInb_t4CLZ4?si=3ag7rz6n83t67AOP" target="_blank">Assista ao tutorial em video</a></p>
+        <ul class="links_mfa">
+          <li>
+            <p class="mfa-tutorial-video">Ainda ficou com dúvidas? </p>
+          </li>
+          <li>
+            <a href="https://youtu.be/PInb_t4CLZ4?si=3ag7rz6n83t67AOP" target="_blank">Tutorial para TOTP com Google Authenticator</a>
+          </li>
+            <p><a href="https://youtu.be/0FxL_plMRls?si=_-rklb4AbqAlCjCp" target="_blank">Tutorial para FIDO2</a></p>
+          </li>
+        </ul>
       </div>
     </details>
 
@@ -60,7 +69,7 @@
 
     <div class="mfa-secret-area">
       <label>Chave secreta:</label>
-      <code class="mfa-secret-text">{{ mfa_data.secret }}</code>
+      <code class="mfa-secret-text" id="totp-secret" style="cursor:pointer;user-select:all" title="Clique para copiar">{{ mfa_data.secret }}</code>
     </div>
 
     {% if form.non_field_errors %}
@@ -91,4 +100,19 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('totp-secret').onclick = async function() {
+  try { await navigator.clipboard.writeText(this.textContent); } catch {}
+  var t = document.querySelector('.copy-toast');
+  if (t) t.remove();
+  t = document.createElement('div');
+  t.className = 'copy-toast';
+  t.textContent = 'Copiado!';
+  document.body.appendChild(t);
+  setTimeout(function(){ t.remove(); }, 2500);
+};
+</script>
 {% endblock %}

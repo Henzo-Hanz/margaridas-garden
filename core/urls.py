@@ -47,6 +47,11 @@ from .views import (
     save_pfp,
     serve_pfp,
     api_delete_account,
+    privacy,
+    terms,
+    lgpd_rights,
+    lgpd_export,
+    cookie_consent,
 )
 
 from mfa.views import MFAAuthView, MFADeleteView, MFAListView
@@ -162,6 +167,13 @@ urlpatterns = [
 
     # ==================== Social Auth (OAuth2) ====================
     path('social/', include('social_django.urls', namespace='social')),
+
+    # ==================== LGPD / Privacidade ====================
+    path("privacidade/", privacy, name="privacy"),
+    path("termos/", terms, name="terms"),
+    path("lgpd/", lgpd_rights, name="lgpd"),
+    path("lgpd/export/", lgpd_export, name="lgpd_export"),
+    path("api/cookie-consent/", cookie_consent, name="cookie_consent"),
 
     # ==================== Password Reset ====================
     path(

@@ -512,3 +512,43 @@ class LoginSession(models.Model):
         )
 
 
+class ConsentLog(models.Model):
+    """Registro de consentimento LGPD do usuario.
+
+    Armazena timestamp, IP e versao da politica aceita para
+    comprovar o consentimento conforme Art. 7, §5 da LGPD.
+
+    Attributes:
+        user: Usuario que consentiu.
+        consent_type: Tipo de consentimento (privacy, terms, cookies).
+        version: Versao do documento aceito.
+        ip_address: IP do usuario no momento do consentimento.
+        user_agent: User-Agent do navegador.
+        created_at: Timestamp do consentimento.
+    """
+
+    CONSENT_TYPES = [
+        ('privacy', 'Politica de Privacidade'),
+        ('terms', 'Termos de Uso'),
+        ('cookies', 'Cookies'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='consent_logs'
+    )
+    consent_type = models.CharField(max_length=20, choices=CONSENT_TYPES, db_index=True)
+    version = models.CharField(max_length=20, default='1.0')
+    ip_address = models.GenericIPAddressField(blank=True, null=True)
+    user_agent = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Registro de Consentimento'
+        verbose_name_plural = 'Registros de Consentimento'
+
+    def __str__(self):
+        return f'{self.user} - {self.consent_type} v{self.version} em {self.created_at:%d/%m/%Y}'
+
+

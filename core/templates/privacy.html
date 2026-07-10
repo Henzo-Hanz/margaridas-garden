@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Politica de Privacidade - Margarida's Garden{% endblock %}
+{% block content %}
+<div class="lgpd-container">
+  <div class="lgpd-card">
+    <h1>Politica de Privacidade</h1>
+    <p class="lgpd-date">Ultima atualizacao: Julho de 2026</p>
+
+    <section>
+      <h2>1. Quem somos</h2>
+      <p>Margarida's Garden e um gerenciador pessoal de senhas e financas. Esta politica explica como tratamos seus dados pessoais.</p>
+    </section>
+
+    <section>
+      <h2>2. Dados que coletamos</h2>
+      <ul>
+        <li><strong>Cadastro:</strong> nome de usuario, email, senha (hash Argon2)</li>
+        <li><strong>Perfil:</strong> foto opcional, preferencias de tema e seguranca</li>
+        <li><strong>Senhas armazenadas:</strong> credenciais de servicos externos (criptografadas via Fernet)</li>
+        <li><strong>Dados financeiros:</strong> despesas, receitas, valores, metodos de pagamento</li>
+        <li><strong>Dados de navegacao:</strong> IP, User-Agent, SO, navegador (sessoes de login)</li>
+        <li><strong>Login social:</strong> nome, email, avatar (quando usa Google, GitHub, Steam ou Discord)</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. Finalidades do tratamento</h2>
+      <p>Seus dados sao utilizados exclusivamente para:</p>
+      <ul>
+        <li>Autenticacao e seguranca da conta (Art. 7, II LGPD)</li>
+        <li>Gerenciamento de senhas e financas pessoais (execucao do servico)</li>
+        <li>Auditoria de acesso para deteccao de atividades suspeitas (legitimo interesse, Art. 7, IX)</li>
+        <li>Notificacoes de erro ao administrador para manutencao do servico</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Base legal</h2>
+      <p>Tratamos seus dados com base nas seguintes hipoteses da LGPD:</p>
+      <ul>
+        <li><strong>Consentimento (Art. 7, I):</strong> cadastro, cookies</li>
+        <li><strong>Execucao do servico (Art. 7, V):</strong> operacao da plataforma</li>
+        <li><strong>Legitimo interesse (Art. 7, IX):</strong> auditoria de seguranca</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>5. Compartilhamento com terceiros</h2>
+      <p>Compartilhamos dados apenas com provedores de autenticacao que voce escolhe usar:</p>
+      <ul>
+        <li><strong>Google LLC</strong> (EUA) — login OAuth2</li>
+        <li><strong>GitHub, Inc.</strong> (EUA) — login OAuth2</li>
+        <li><strong>Valve Corporation</strong> (EUA) — login Steam OpenID</li>
+        <li><strong>Discord Inc.</strong> (EUA) — login OAuth2</li>
+      </ul>
+      <p>Nao vendemos, alugamos ou compartilhamos seus dados com terceiros para marketing.</p>
+    </section>
+
+    <section>
+      <h2>6. Seus direitos (Art. 18 LGPD)</h2>
+      <p>Voce pode, a qualquer momento:</p>
+      <ul>
+        <li>Confirmar a existencia de tratamento</li>
+        <li>Acessar seus dados</li>
+        <li>Corrigir dados incompletos, inexatos ou desatualizados</li>
+        <li>Anonimizar, bloquear ou eliminar dados desnecessarios</li>
+        <li>Exportar seus dados para outro fornecedor (portabilidade)</li>
+        <li>Eliminar dados tratados com seu consentimento</li>
+        <li>Revogar o consentimento a qualquer momento</li>
+      </ul>
+      <p>Para exercer seus direitos, acesse <a href="/lgpd/">nossa pagina de Direitos LGPD</a> ou envie email para <a href="mailto:dpo@margaridasgarden.com">dpo@margaridasgarden.com</a>.</p>
+    </section>
+
+    <section>
+      <h2>7. Retencao e eliminacao</h2>
+      <ul>
+        <li>Dados da conta: mantidos enquanto a conta estiver ativa</li>
+        <li>Sessoes de login: 90 dias apos o ultimo login</li>
+        <li>Logs de auditoria: 365 dias</li>
+        <li>Logs de rate limit: 180 dias</li>
+        <li>Ao excluir sua conta, todos os dados associados sao removidos permanentemente</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>8. Seguranca</h2>
+      <p>Adotamos medidas tecnicas e organizacionais para proteger seus dados:</p>
+      <ul>
+        <li>Criptografia Fernet para senhas armazenadas</li>
+        <li>Hash Argon2 para senhas de acesso</li>
+        <li>Autenticacao multifator (MFA)</li>
+        <li>Rate limiting contra ataques de forca bruta</li>
+        <li>HTTPS obrigatorio em producao</li>
+        <li>Politica de seguranca de conteudo (CSP)</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>9. Transferencia internacional</h2>
+      <p>Seus dados podem ser processados em servidores nos Estados Unidos (Vercel, provedores OAuth2). Nos utilizamos clausulas contratuais padrao e garantimos nivel adequado de protecao conforme Art. 33 da LGPD.</p>
+    </section>
+
+    <section>
+      <h2>10. Encarregado (DPO)</h2>
+      <p>Para qualquer questao relacionada a privacidade, contate nosso Encarregado:</p>
+      <ul>
+        <li>Email: <a href="mailto:dpo@margaridasgarden.com">dpo@margaridasgarden.com</a></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>11. Alteracoes nesta politica</h2>
+      <p>Notificaremos os usuarios sobre alteracoes significativas por email ou aviso no painel. O consentimento sera renovado quando necessario.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

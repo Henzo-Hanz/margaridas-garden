@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Direitos LGPD - Margarida's Garden{% endblock %}
+{% block content %}
+<div class="lgpd-container">
+  <div class="lgpd-card">
+    <h1>Seus Direitos LGPD</h1>
+    <p class="lgpd-subtitle">A Lei Geral de Protecao de Dados (Lei 13.709/2018) garante a voce os direitos abaixo. Escolha como exercer cada um.</p>
+
+    {% if messages %}
+    <div class="lgpd-messages">
+      {% for message in messages %}
+      <p class="{% if message.tags %}lgpd-{{ message.tags }}{% endif %}">{{ message }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="lgpd-rights-grid">
+      <div class="lgpd-right-card">
+        <h3>Acessar meus dados</h3>
+        <p>Baixe todos os seus dados armazenados na plataforma em formato JSON.</p>
+        <form method="post" action="{% url 'lgpd_export' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-submit">Exportar meus dados</button>
+        </form>
+      </div>
+
+      <div class="lgpd-right-card">
+        <h3>Corrigir dados</h3>
+        <p>Atualize suas informacoes de perfil.</p>
+        <a href="/meu_perfil/" class="btn-submit" style="display:inline-block;text-decoration:none;text-align:center;">Ir para perfil</a>
+      </div>
+
+      <div class="lgpd-right-card">
+        <h3>Revogar consentimento</h3>
+        <p>Veja seus registros de consentimento e revogue quando desejar.</p>
+        <button class="btn-submit" onclick="document.getElementById('consent-history').classList.toggle('hidden')">Ver consentimentos</button>
+      </div>
+
+      <div class="lgpd-right-card">
+        <h3>Excluir conta</h3>
+        <p>Remova permanentemente sua conta e todos os dados associados.</p>
+        <a href="/meu_perfil/" class="btn-submit" style="display:inline-block;text-decoration:none;text-align:center;">Ir para perfil</a>
+      </div>
+
+      <div class="lgpd-right-card">
+        <h3>Falar com o DPO</h3>
+        <p>Entre em contato com nosso Encarregado de Protecao de Dados.</p>
+        <a href="mailto:dpo@margaridasgarden.com" class="btn-submit" style="display:inline-block;text-decoration:none;text-align:center;">Enviar email</a>
+      </div>
+
+      <div class="lgpd-right-card">
+        <h3>Oposicao ao tratamento</h3>
+        <p>Solicite a limitacao ou oposicao ao tratamento de seus dados.</p>
+        <a href="mailto:dpo@margaridasgarden.com" class="btn-submit" style="display:inline-block;text-decoration:none;text-align:center;">Enviar email</a>
+      </div>
+    </div>
+
+    <div id="consent-history" class="lgpd-consent-history hidden">
+      <h2>Historico de Consentimentos</h2>
+      {% if consents %}
+      <table class="lgpd-table">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Versao</th>
+            <th>Data</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in consents %}
+          <tr>
+            <td>{{ c.get_consent_type_display }}</td>
+            <td>{{ c.version }}</td>
+            <td>{{ c.created_at|date:"d/m/Y H:i" }}</td>
+            <td>{{ c.ip_address }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>Nenhum consentimento registrado ainda.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

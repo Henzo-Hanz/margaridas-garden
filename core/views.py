@@ -32,7 +32,7 @@ Seguranca
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from .forms import UserForm, LoginForm,EditNameForm
-from .models import User, Expense, Income, Credential, CredentialAccessLog, TrustedDevice, LoginSession
+from .models import User, Expense, Income, Credential, CredentialAccessLog, TrustedDevice, LoginSession, ConsentLog
 from .security import encrypt_password, decrypt_password
 from django.contrib.auth import login as auth_login, logout as auth_logout, BACKEND_SESSION_KEY
 from django.contrib.auth.decorators import login_required
@@ -476,6 +476,20 @@ def cadastro(request):
         form = UserForm(request.POST)
         if form.is_valid():
             user = form.save()
+            ConsentLog.objects.create(
+                user=user,
+                consent_type='privacy',
+                version='1.0',
+                ip_address=get_client_ip(request),
+                user_agent=request.META.get('HTTP_USER_AGENT', '')[:500],
+            )
+            ConsentLog.objects.create(
+                user=user,
+                consent_type='terms',
+                version='1.0',
+                ip_address=get_client_ip(request),
+                user_agent=request.META.get('HTTP_USER_AGENT', '')[:500],
+            )
             from django.contrib.auth import login as auth_login
             auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             return redirect("/mfa/checkin/")
@@ -2357,3 +2371,115 @@ def handler403(request, exception):
         HttpResponse: Renderizacao de 403.html com status 403.
     """
     return render(request, "403.html", status=403)
+
+
+def privacy(request):
+    """Pagina estatica da Politica de Privacidade."""
+    return render(request, "privacy.html")
+
+
+def terms(request):
+    """Pagina estatica dos Termos de Uso."""
+    return render(request, "terms.html")
+
+
+@login_required(login_url="/login/")
+def lgpd_rights(request):
+    """Pagina de direitos do titular LGPD com historico de consentimentos."""
+    user = request.user
+    consents = ConsentLog.objects.filter(user=user).order_by('-created_at')
+    return render(request, "lgpd.html", {"consents": consents})
+
+
+@require_POST
+def cookie_consent(request):
+    """Registra o consentimento de cookies."""
+    if request.user.is_authenticated:
+        ConsentLog.objects.create(
+            user=request.user,
+            consent_type='cookies',
+            version='1.0',
+            ip_address=get_client_ip(request) if request.user.is_authenticated else None,
+        )
+    return JsonResponse({"status": "ok"})
+
+
+@login_required(login_url="/login/")
+@require_POST
+def lgpd_export(request):
+    """Exporta todos os dados do usuario em formato JSON (Art. 18, V LGPD)."""
+    user = request.user
+
+    data = {
+        "usuario": {
+            "username": user.username,
+            "email": user.email,
+            "data_criacao": user.date_joined.isoformat(),
+            "ultimo_login": user.last_login.isoformat() if user.last_login else None,
+            "mfa_trust_days": user.mfa_trust_days,
+            "tem_foto": user.pfp is not None,
+        },
+        "autenticacao_social": [
+            {
+                "provedor": sa.provider,
+                "uid": sa.uid,
+                "data_conexao": sa.created.isoformat() if hasattr(sa, 'created') and sa.created else None,
+            }
+            for sa in user.social_auth.all()
+        ],
+        "credenciais": [
+            {
+                "servico": c.service_name,
+                "usuario": c.username,
+                "observacoes": c.notes,
+                "criada_em": c.created_at.isoformat(),
+            }
+            for c in Credential.objects.filter(user=user)
+        ],
+        "despesas": [
+            {
+                "nome": e.name,
+                "valor": str(e.value),
+                "data": e.date.isoformat(),
+                "metodo": e.method,
+                "observacoes": e.notes,
+                "parcelas": e.repeat_times,
+            }
+            for e in Expense.objects.filter(user=user)
+        ],
+        "receitas": [
+            {
+                "nome": i.name,
+                "valor": str(i.value),
+                "data": i.date.isoformat(),
+                "observacoes": i.notes,
+                "parcelas": i.repeat_times,
+            }
+            for i in Income.objects.filter(user=user)
+        ],
+        "sessoes_login": [
+            {
+                "navegador": s.browser,
+                "so": s.os,
+                "dispositivo": s.device_name,
+                "ip": s.ip_address,
+                "login_em": s.logged_in_at.isoformat(),
+            }
+            for s in LoginSession.objects.filter(user=user)
+        ],
+        "consentimentos": [
+            {
+                "tipo": c.get_consent_type_display(),
+                "versao": c.version,
+                "ip": c.ip_address,
+                "data": c.created_at.isoformat(),
+            }
+            for c in ConsentLog.objects.filter(user=user)
+        ],
+    }
+
+    import json
+    json_str = json.dumps(data, ensure_ascii=False, indent=2, default=str)
+    response = HttpResponse(json_str, content_type='application/json')
+    response['Content-Disposition'] = f'attachment; filename="margaridas-garden-dados-{user.username}.json"'
+    return response
