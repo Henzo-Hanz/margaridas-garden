@@ -1,0 +1,41 @@
+{% load static %}
+<div class="profile-menu hidden" id="profile-menu" role="menu">
+  <div class="profile-menu-header">
+    {% if user.pfp %}
+    <div class="profile-menu-avatar">
+    <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}">
+    </div>
+    {% elif user.social_auth.exists %}
+    {% with social=user.social_auth.first %}
+    {% if social.extra_data.avatar_url %}
+    <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
+    {% elif social.extra_data.player.avatarfull %}
+    <img class="social-img" src="{{ social.extra_data.player.avatarfull }}" alt="Avatar de {{user.username}}">
+    {% elif social.extra_data.avatarfull %}
+    <img class="social-img" src="{{ social.extra_data.avatarfull }}" alt="Avatar de {{user.username}}">
+    {% else %}
+    <div class="profile-menu-avatar" aria-hidden="true">
+        {{ user.username|default:"MG"|slice:":2"|upper }}
+    </div>
+    {% endif %}
+    {% endwith %}
+    {% else %}
+    <div class="profile-menu-avatar" aria-hidden="true">
+        {{ user.username|default:"MG"|slice:":2"|upper }}
+    </div>
+    {% endif %}
+    <div class="profile-menu-user">
+      <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>
+      <span>{{ user.email|default:"email não informado" }}</span>
+    </div>
+  </div>
+  <div class="profile-menu-section">
+    <a href="/meu_perfil/" class="profile-menu-item" role="menuitem" tabindex="0">Meu perfil</a>
+    <a href="/garden/" class="profile-menu-item" role="menuitem" tabindex="0">Margarida's Garden</a>
+    <a href="/treasury/" class="profile-menu-item" role="menuitem" tabindex="0">Margarida's Treasury</a>
+    <a href="/temas/" class="profile-menu-item" role="menuitem" tabindex="0">Temas</a>
+  </div>
+  <div class="profile-menu-section">
+    <div class="profile-menu-item profile-menu-item-danger" role="menuitem" tabindex="0" id="logout-btn">Sair</div>
+  </div>
+</div>

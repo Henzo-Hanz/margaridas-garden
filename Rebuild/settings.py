@@ -126,6 +126,7 @@ TEMPLATES = [
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.request',
+                'django.template.context_processors.csrf',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'social_django.context_processors.backends',
@@ -397,7 +398,7 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 CSRF_COOKIE_SECURE = not DEBUG
-CSRF_COOKIE_HTTPONLY = False
+CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SAMESITE = 'Lax'
 # Removed in Django 6.0 — X-XSS-Protection header no longer supported by browsers
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -414,6 +415,7 @@ CSP_FRAME_SRC = ("'self'","https://vercel.live/")
 CSP_OBJECT_SRC = ("'none'",)
 CSP_BASE_URI = ("'self'",)
 CSP_FORM_ACTION = ("'self'", "https://steamcommunity.com/openid/login")
+CSP_INCLUDE_NONCE_IN = ('script-src',)  # ponytail: nonces for inline <script>, unsafe-inline kept for event handlers
 
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG

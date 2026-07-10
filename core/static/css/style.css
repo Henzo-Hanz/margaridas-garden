@@ -1309,6 +1309,9 @@ button, input[type="button"], input[type="submit"] {
 }
 
 .app-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
   background: var(--bg-card);
   border-radius: 15px;
   padding: 2rem;
@@ -2717,6 +2720,7 @@ button, input[type="button"], input[type="submit"] {
 
 
 .btn-back {
+  text-decoration: none;
   padding: 0.5rem 1rem;
   background: transparent;
   border: 1px solid var(--grass-green);
@@ -2731,7 +2735,6 @@ button, input[type="button"], input[type="submit"] {
   gap: 0.4rem;
   min-height: 44px;
   white-space: nowrap;
-
 }
 
 

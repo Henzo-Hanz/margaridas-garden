@@ -4,10 +4,10 @@
 {% block content %}
 <div class="treasury-container">
   <div class="treasury-top-nav">
-    <button class="btn-back treasury-back" onclick="window.location.href = '/dashboard/'">
+    <a href="/dashboard/" class="btn-back treasury-back">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
       <span>Voltar</span>
-    </button>
+    </a>
     <h1 class="treasury-brand">
       <span>Margarida's Treasury</span>
     </h1>
@@ -16,7 +16,7 @@
         <button
           class="profile-photo"
           type="button"
-          onclick="mostrar_menu(event)"
+          data-toggle="profile-menu"
           aria-haspopup="true"
           aria-expanded="false"
           aria-controls="profile-menu"
@@ -44,56 +44,7 @@
             {% endif %}
         </button>
 
-        <div class="profile-menu hidden" id="profile-menu" role="menu">
-          <div class="profile-menu-header">
-            {% if user.pfp != None %}
-            <div class="profile-menu-avatar">
-            <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
-            </div>
-            {% elif user.social_auth.exists %}
-            {% with social=user.social_auth.first %}
-            {% if social.extra_data.avatar_url %}
-            <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar do Discord">
-            {%  elif social.extra_data.player.avatarfull  %}
-            <img class="social-img" src="{{ social.extra_data.player.avatarfull }}" alt="Avatar de {{user.username}}">
-            {%  elif social.extra_data.avatarfull  %}
-            <img class="social-img" src="{{ social.extra_data.avatarfull }}" alt="Avatar de {{user.username}}">
-            {% else %}
-            <div class="profile-menu-avatar" aria-hidden="true">
-                {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-            {% endif %}
-            {% endwith %}
-            {% else %}
-            <div class="profile-menu-avatar" aria-hidden="true">
-                {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-            {% endif %}
-            <div class="profile-menu-user">
-              <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>
-              <span>{{ user.email|default:"email não informado" }}</span>
-            </div>
-          </div>
-          <div class="profile-menu-section">
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/meu_perfil/'">
-              Meu perfil
-            </div>
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/dashboard/'">
-              Meu dashboard
-            </div>
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/garden/'">
-              Margarida's Garden
-            </div>
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/temas/'">
-              Temas
-            </div>
-          </div>
-          <div class="profile-menu-section">
-            <div class="profile-menu-item profile-menu-item-danger" role="menuitem" tabindex="0" onclick="logout()">
-              Sair
-            </div>
-          </div>
-        </div>
+        {% include "includes/profile_menu.html" %}
       </div>
     </div>
   </div>
@@ -108,19 +59,19 @@
     <div class="treasury-main">
       <!-- Summary Section -->
       <div class="summary-cards" id="summary-cards-container">
-        <div class="summary-card" onclick="switchTab('expenses', event)">
+        <div class="summary-card" data-tab="expenses">
           <h3>
             Despesas <span id="header-period-label">(últimos 6 meses)</span>
           </h3>
           <div class="value" id="expenses-total">Carregando...</div>
         </div>
-        <div class="summary-card incomes" onclick="switchTab('incomes', event)">
+        <div class="summary-card incomes" data-tab="incomes">
           <h3>
             Receitas <span id="header-period-label-2">(últimos 6 meses)</span>
           </h3>
           <div class="value" id="incomes-total">Carregando...</div>
         </div>
-        <div class="summary-card balance" onclick="switchTab('analytics', event)">
+        <div class="summary-card balance" data-tab="analytics">
           <h3>
             Balanço <span id="header-period-label-3">(últimos 6 meses)</span>
           </h3>
@@ -131,15 +82,15 @@
       <!-- Tabs Container -->
       <div class="tab-container">
         <div class="tab-buttons">
-          <button class="tab-btn active" onclick="switchTab('expenses', event)">
+          <button class="tab-btn active" data-tab="expenses">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
             Despesas
           </button>
-          <button class="tab-btn" onclick="switchTab('incomes', event)">
+          <button class="tab-btn" data-tab="incomes">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             Receitas
           </button>
-          <button class="tab-btn" onclick="switchTab('analytics', event)">
+          <button class="tab-btn" data-tab="analytics">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
             Analises
           </button>
@@ -208,10 +159,10 @@
               </div>
             </div>
             <div class="form-buttons">
-              <button class="btn-secondary" onclick="clearExpenseForm()">
+              <button class="btn-secondary" data-action="clear-expense">
                 Limpar
               </button>
-              <button class="btn-primary" onclick="saveExpense()">
+              <button class="btn-primary" data-action="save-expense">
                 Registrar Despesa
               </button>
             </div>
@@ -222,19 +173,19 @@
           </h3>
           <div class="list-period-selector">
             <div class="period-dropdown-wrapper">
-              <button class="period-dropdown-btn" id="expenses-period-dropdown-btn" onclick="togglePeriodDropdown('expenses')" aria-haspopup="listbox" aria-expanded="false">
+              <button class="period-dropdown-btn" id="expenses-period-dropdown-btn" data-toggle-period="expenses" aria-haspopup="listbox" aria-expanded="false">
                 <span id="expenses-period-label">Todos</span>
                 <span class="period-dropdown-arrow">▾</span>
               </button>
               <ul class="period-dropdown-menu hidden" id="expenses-period-menu" role="listbox">
-                <li class="period-dropdown-item active" data-period="all" onclick="setListPeriod('all', 'expenses')" role="option">Todos</li>
-                <li class="period-dropdown-item" data-period="1m" onclick="setListPeriod('1m', 'expenses')" role="option">Mês atual</li>
-                <li class="period-dropdown-item" data-period="3m" onclick="setListPeriod('3m', 'expenses')" role="option">3 meses</li>
-                <li class="period-dropdown-item" data-period="6m" onclick="setListPeriod('6m', 'expenses')" role="option">6 meses</li>
-                <li class="period-dropdown-item" data-period="12m" onclick="setListPeriod('12m', 'expenses')" role="option">12 meses</li>
+                <li class="period-dropdown-item active" data-period="all" role="option">Todos</li>
+                <li class="period-dropdown-item" data-period="1m" role="option">Mês atual</li>
+                <li class="period-dropdown-item" data-period="3m" role="option">3 meses</li>
+                <li class="period-dropdown-item" data-period="6m" role="option">6 meses</li>
+                <li class="period-dropdown-item" data-period="12m" role="option">12 meses</li>
               </ul>
             </div>
-            <input type="text" class="garden-search" id="expenses-search" placeholder="Buscar despesa..." autocomplete="off" oninput="renderExpenses()">
+            <input type="text" class="garden-search" id="expenses-search" placeholder="Buscar despesa..." autocomplete="off">
           </div>
           <div id="expenses-loading" class="loading-spinner">Carregando despesas...</div>
           <div id="expenses-list" class="items-list"></div>
@@ -286,10 +237,10 @@
               </div>
             </div>
             <div class="form-buttons">
-              <button class="btn-secondary" onclick="clearIncomeForm()">
+              <button class="btn-secondary" data-action="clear-income">
                 Limpar
               </button>
-              <button class="btn-primary" onclick="saveIncome()">
+              <button class="btn-primary" data-action="save-income">
                 Registrar Receita
               </button>
             </div>
@@ -300,19 +251,19 @@
           </h3>
           <div class="list-period-selector">
             <div class="period-dropdown-wrapper">
-              <button class="period-dropdown-btn" id="incomes-period-dropdown-btn" onclick="togglePeriodDropdown('incomes')" aria-haspopup="listbox" aria-expanded="false">
+              <button class="period-dropdown-btn" id="incomes-period-dropdown-btn" data-toggle-period="incomes" aria-haspopup="listbox" aria-expanded="false">
                 <span id="incomes-period-label">Todos</span>
                 <span class="period-dropdown-arrow">▾</span>
               </button>
               <ul class="period-dropdown-menu hidden" id="incomes-period-menu" role="listbox">
-                <li class="period-dropdown-item active" data-period="all" onclick="setListPeriod('all', 'incomes')" role="option">Todos</li>
-                <li class="period-dropdown-item" data-period="1m" onclick="setListPeriod('1m', 'incomes')" role="option">Mês atual</li>
-                <li class="period-dropdown-item" data-period="3m" onclick="setListPeriod('3m', 'incomes')" role="option">3 meses</li>
-                <li class="period-dropdown-item" data-period="6m" onclick="setListPeriod('6m', 'incomes')" role="option">6 meses</li>
-                <li class="period-dropdown-item" data-period="12m" onclick="setListPeriod('12m', 'incomes')" role="option">12 meses</li>
+                <li class="period-dropdown-item active" data-period="all" role="option">Todos</li>
+                <li class="period-dropdown-item" data-period="1m" role="option">Mês atual</li>
+                <li class="period-dropdown-item" data-period="3m" role="option">3 meses</li>
+                <li class="period-dropdown-item" data-period="6m" role="option">6 meses</li>
+                <li class="period-dropdown-item" data-period="12m" role="option">12 meses</li>
               </ul>
             </div>
-            <input type="text" class="garden-search" id="incomes-search" placeholder="Buscar receita..." autocomplete="off" oninput="renderIncomes()">
+            <input type="text" class="garden-search" id="incomes-search" placeholder="Buscar receita..." autocomplete="off">
           </div>
           <div id="incomes-loading" class="loading-spinner">Carregando receitas...</div>
           <div id="incomes-list" class="items-list"></div>
@@ -330,7 +281,7 @@
             <div class="period-selector-grid" role="group" aria-label="Período de análise">
               <button
                 class="tab-btn loading"
-                onclick="setPeriod('1m')"
+                data-period="1m"
                 id="btn-1m"
                 aria-pressed="false"
                 disabled
@@ -339,7 +290,7 @@
               </button>
               <button
                 class="tab-btn loading"
-                onclick="setPeriod('3m')"
+                data-period="3m"
                 id="btn-3m"
                 aria-pressed="false"
                 disabled
@@ -348,7 +299,7 @@
               </button>
               <button
                 class="tab-btn loading"
-                onclick="setPeriod('6m')"
+                data-period="6m"
                 id="btn-6m"
                 aria-pressed="false"
                 disabled
@@ -357,7 +308,7 @@
               </button>
               <button
                 class="tab-btn loading"
-                onclick="setPeriod('12m')"
+                data-period="12m"
                 id="btn-12m"
                 aria-pressed="false"
                 disabled
@@ -369,7 +320,7 @@
             <div class="period-selector-grid future-row" role="group" aria-label="Período de projeções futuras">
               <button
                 class="tab-btn future-btn loading"
-                onclick="setFuturePeriod('1m')"
+                data-future-period="1m"
                 id="btn-future-1m"
                 aria-pressed="false"
                 disabled
@@ -378,7 +329,7 @@
               </button>
               <button
                 class="tab-btn future-btn loading"
-                onclick="setFuturePeriod('3m')"
+                data-future-period="3m"
                 id="btn-future-3m"
                 aria-pressed="false"
                 disabled
@@ -387,7 +338,7 @@
               </button>
               <button
                 class="tab-btn future-btn loading"
-                onclick="setFuturePeriod('6m')"
+                data-future-period="6m"
                 id="btn-future-6m"
                 aria-pressed="false"
                 disabled
@@ -396,7 +347,7 @@
               </button>
               <button
                 class="tab-btn future-btn loading"
-                onclick="setFuturePeriod('12m')"
+                data-future-period="12m"
                 id="btn-future-12m"
                 aria-pressed="false"
                 disabled
@@ -416,28 +367,28 @@
                 <p>Este gráfico mostra as despesas divididas por método de pagamento.<br><br>
                   Ele ajuda a entender como você gasta seu dinheiro e qual método de pagamento você mais utiliza.</p>
               </div>
-              <button class="info_chart" onclick="toggleAboutChart('about-chart-method')">
+              <button class="info_chart" data-toggle-about="about-chart-method">
                 Sobre o que esse gráfico está falando?
               </button>
               <p id="methodChart-empty-msg" class="chart-empty-msg hidden">Inalterado, sem valores novos neste período</p>
             <div class="chart-container">
               <div class="chart-loading" id="methodChart-loading">Carregando grafico...</div>
-              <div id="methodChartModal" class="modal-overlay hidden clickable" onclick="if(event.target === this) closeModal('methodChartModal', event)">
+              <div id="methodChartModal" class="modal-overlay hidden clickable" data-backdrop="methodChartModal">
                 <div class="modal-overlay-content"></div>
-                <button class="Close-button clickable" onclick="closeModal('methodChartModal', event)">
+                <button class="Close-button clickable" data-close-modal="methodChartModal">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
                 </button>
               </div>
               <canvas id="methodChart"></canvas>
             </div>
             <div class="chart-actions" id="methodChart-actions">
-              <button class="btn-primary loading" onclick="toggleDetailed('methodChart')" disabled id="btn-detailed-methodChart">
+              <button class="btn-primary loading" data-toggle-detailed="methodChart" disabled id="btn-detailed-methodChart">
                 Especificar mais
               </button>
-              <button class="btn-primary loading" onclick="openChartModal('methodChart')" disabled>
+              <button class="btn-primary loading" data-open-chart="methodChart" disabled>
                 ver mais de perto
               </button>
-              <button class="btn-primary loading" onclick="downloadChart(methodChart)" disabled>
+              <button class="btn-primary loading" data-download-chart="methodChart" disabled>
                 Baixar Gráfico
               </button>
             </div>
@@ -454,27 +405,27 @@
                   mais ou menos do que recebeu naquele mês.<br><br>
                   Ele ajuda a entender como você gasta seu dinheiro e a planejar seus gastos futuros.</p>
               </div>
-              <button class="info_chart" onclick="toggleAboutChart('about-chart-monthly')">
+              <button class="info_chart" data-toggle-about="about-chart-monthly">
                 Sobre o que esse gráfico está falando?
               </button>
             <div class="chart-container">
               <div class="chart-loading" id="monthlyChart-loading">Carregando grafico...</div>
-              <div id="monthlyChartModal" class="modal-overlay hidden clickable" onclick="if(event.target === this) closeModal('monthlyChartModal', event)">
+              <div id="monthlyChartModal" class="modal-overlay hidden clickable" data-backdrop="monthlyChartModal">
                 <div class="modal-overlay-content"></div>
-                <button class="Close-button clickable" onclick="closeModal('monthlyChartModal', event)">
+                <button class="Close-button clickable" data-close-modal="monthlyChartModal">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
                 </button>
               </div>
               <canvas id="monthlyChart"></canvas>
             </div>
             <div class="chart-actions" id="monthlyChart-actions">
-              <button class="btn-primary loading" onclick="toggleDetailed('monthlyChart')" disabled id="btn-detailed-monthlyChart">
+              <button class="btn-primary loading" data-toggle-detailed="monthlyChart" disabled id="btn-detailed-monthlyChart">
                 Especificar mais
               </button>
-              <button class="btn-primary loading" onclick="openChartModal('monthlyChart')" disabled>
+              <button class="btn-primary loading" data-open-chart="monthlyChart" disabled>
                 ver mais de perto
               </button>
-              <button class="btn-primary loading" onclick="downloadChart(monthlyChart)" disabled>
+              <button class="btn-primary loading" data-download-chart="monthlyChart" disabled>
                 Baixar Gráfico
               </button>
             </div>
@@ -491,24 +442,24 @@
                   tomar decisões financeiras,como saber se ate o final de um ano você irá conseguir 
                   comprar algo que deseja. </p>
               </div>
-              <button class="info_chart" onclick="toggleAboutChart('about-chart-patrimony')">
+              <button class="info_chart" data-toggle-about="about-chart-patrimony">
                 Sobre o que esse gráfico está falando?
               </button>
             <div class="chart-container">
               <div class="chart-loading" id="patrimonyChart-loading">Carregando grafico...</div>
-              <div id="patrimonyChartModal" class="modal-overlay hidden clickable" onclick="if(event.target === this) closeModal('patrimonyChartModal', event)">
+              <div id="patrimonyChartModal" class="modal-overlay hidden clickable" data-backdrop="patrimonyChartModal">
                 <div class="modal-overlay-content"></div>
-                <button class="Close-button clickable" onclick="closeModal('patrimonyChartModal', event)">
+                <button class="Close-button clickable" data-close-modal="patrimonyChartModal">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
                 </button>
               </div>
               <canvas id="patrimonyChart"></canvas>
             </div>
             <div class="chart-actions" id="patrimonyChart-actions">
-              <button class="btn-primary loading" onclick="openChartModal('patrimonyChart')" disabled>
+              <button class="btn-primary loading" data-open-chart="patrimonyChart" disabled>
                 ver mais de perto
               </button>
-              <button class="btn-primary loading" onclick="downloadChart(patrimonyChart)" disabled>
+              <button class="btn-primary loading" data-download-chart="patrimonyChart" disabled>
                 Baixar Gráfico
               </button>
             </div> 

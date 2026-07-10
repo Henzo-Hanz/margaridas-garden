@@ -38,6 +38,10 @@ captcha_field = CaptchaField(
 
 This overrides only the invalid CAPTCHA message while keeping all other default behavior intact.
 
+## Status
+
+✅ **Fixed** — `captcha_field = CaptchaField(error_messages={'invalid': 'captcha inválido'})` confirmado em `forms.py:46`.
+
 ## Out of scope
 - CAPTCHA image customization
 - CAPTCHA audio alternatives

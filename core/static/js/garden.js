@@ -49,29 +49,17 @@ function renderCredentials(creds) {
         <code class="pwd-display">${escapeHtml(c.password) || '••••••••'}</code>
       </div>
       <div class="credential-actions">
-        <button class="btn-small btn-edit" data-id="${c.id}">${SVG_EDIT} Editar</button>
-        <button class="btn-small btn-delete" data-id="${c.id}">${SVG_DELETE} Excluir</button>
+        <button class="btn-small btn-edit cred-edit" data-cred-id="${c.id}">${SVG_EDIT} Editar</button>
+        <button class="btn-small btn-delete cred-delete" data-cred-id="${c.id}">${SVG_DELETE} Excluir</button>
         <div class="credential-pwd-actions">
-          <button class="btn-small btn-show-pwd" data-id="${c.id}">${SVG_EYE} Ver</button>
-          <button class="btn-small btn-copy-pwd" data-id="${c.id}">${SVG_COPY} Copiar</button>
+          <button class="btn-small btn-show-pwd cred-toggle" data-cred-id="${c.id}">${SVG_EYE} Ver</button>
+          <button class="btn-small btn-copy-pwd cred-copy" data-cred-id="${c.id}">${SVG_COPY} Copiar</button>
         </div>
       </div>
     `;
     listEl.appendChild(card);
   });
 
-  listEl.querySelectorAll('.btn-edit').forEach(btn => {
-    btn.onclick = () => openEditModal(parseInt(btn.dataset.id));
-  });
-  listEl.querySelectorAll('.btn-delete').forEach(btn => {
-    btn.onclick = () => deleteCred(parseInt(btn.dataset.id));
-  });
-  listEl.querySelectorAll('.btn-show-pwd').forEach(btn => {
-    btn.onclick = () => togglePassword(btn);
-  });
-  listEl.querySelectorAll('.btn-copy-pwd').forEach(btn => {
-    btn.onclick = () => copyPassword(btn);
-  });
 }
 
 async function togglePassword(btn) {
@@ -79,7 +67,7 @@ async function togglePassword(btn) {
   const pwdEl = card.querySelector('.pwd-display');
   if (pwdEl.textContent === '••••••••') {
     try {
-      const res = await apiRequest(`/passwords/${btn.dataset.id}/reveal`);
+      const res = await apiRequest(`/passwords/${btn.getAttribute('data-cred-id')}/reveal`);
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || 'Erro ao carregar senha');
@@ -98,7 +86,7 @@ async function togglePassword(btn) {
 
 async function copyPassword(btn) {
   try {
-    const res = await apiRequest(`/passwords/${btn.dataset.id}/reveal?action=copy`);
+    const res = await apiRequest(`/passwords/${btn.getAttribute('data-cred-id')}/reveal?action=copy`);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.detail || 'Erro ao carregar senha');
@@ -191,6 +179,21 @@ async function loadCredentials() {
 
 searchInput.addEventListener('input', filterAndRender);
 
+document.getElementById('credentials-list').addEventListener('click', function(e) {
+  var btn = e.target.closest('[data-cred-id]');
+  if (!btn) return;
+  var id = parseInt(btn.getAttribute('data-cred-id'));
+  if (btn.classList.contains('cred-edit')) {
+    openEditModal(id);
+  } else if (btn.classList.contains('cred-delete')) {
+    deleteCred(id);
+  } else if (btn.classList.contains('cred-toggle')) {
+    togglePassword(btn);
+  } else if (btn.classList.contains('cred-copy')) {
+    copyPassword(btn);
+  }
+});
+
 function openAddModal() {
   document.getElementById('modal-title').textContent = 'Nova Senha';
   document.getElementById('credential-id').value = '';
@@ -240,14 +243,14 @@ function showStrengthBypassModal(errors, onConfirm) {
   list.innerHTML = errors.map(e => `<li>${escapeHtml(e)}</li>`).join('');
   modal.classList.remove('hidden');
 
-  document.getElementById('bypass-confirm').onclick = () => {
+  document.getElementById('bypass-confirm').addEventListener('click', function() {
     modal.classList.add('hidden');
     onConfirm();
-  };
-  document.getElementById('bypass-cancel').onclick = () => {
+  });
+  document.getElementById('bypass-cancel').addEventListener('click', function() {
     modal.classList.add('hidden');
     document.getElementById('password').focus();
-  };
+  });
 }
 
 async function submitCredential(id, data) {
@@ -269,7 +272,7 @@ async function submitCredential(id, data) {
   }
 }
 
-form.onsubmit = async (e) => {
+form.addEventListener('submit', async function(e) {
   e.preventDefault();
   if (isSubmitting) return;
   const id = document.getElementById('credential-id').value;
@@ -294,10 +297,10 @@ form.onsubmit = async (e) => {
     data.bypass_validation = true;
     submitCredential(id, data);
   });
-};
+});
 
-document.getElementById('btn-add').onclick = openAddModal;
-document.getElementById('btn-cancel').onclick = closeModal;
+document.getElementById('btn-add').addEventListener('click', openAddModal);
+document.getElementById('btn-cancel').addEventListener('click', closeModal);
 document.getElementById('password').addEventListener('change', () => {
   passwordChanged = true;
 });

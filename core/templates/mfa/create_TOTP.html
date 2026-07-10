@@ -4,7 +4,7 @@
 {% block content %}
 
 <div class="login-container">
-<button class="btn-back login-back" onclick="window.location.href = '{% url 'mfa:list' %}'">← Voltar</button>
+<a href="{% url 'mfa:list' %}" class="btn-back login-back">← Voltar</a>
   <div class="login-card">
     <div class="login-title">
       <div class="flower-login">

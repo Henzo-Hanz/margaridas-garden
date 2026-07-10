@@ -33,7 +33,7 @@
       <div class="lgpd-right-card">
         <h3>Revogar consentimento</h3>
         <p>Veja seus registros de consentimento e revogue quando desejar.</p>
-        <button class="btn-submit" onclick="document.getElementById('consent-history').classList.toggle('hidden')">Ver consentimentos</button>
+        <button class="btn-submit" id="toggle-consent">Ver consentimentos</button>
       </div>
 
       <div class="lgpd-right-card">
@@ -84,4 +84,12 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('toggle-consent').addEventListener('click', function() {
+  document.getElementById('consent-history').classList.toggle('hidden');
+});
+</script>
 {% endblock %}

@@ -4,7 +4,7 @@
 {% block content %}
 
 <div class="login-container">
-<button class="btn-back login-back" onclick="window.location.href = '{% url 'mfa:list' %}'">← Voltar</button>
+<a href="{% url 'mfa:list' %}" class="btn-back login-back">← Voltar</a>
   <div class="login-card">
     <div class="login-title">
       <div class="flower-login">
@@ -83,7 +83,7 @@
         <label>Código de recuperação</label>
         <div class="mfa-recovery-code-display">
           <code class="mfa-recovery-code-value">{{ mfa_data.code }}</code>
-          <button type="button" class="mfa-copy-btn" onclick="navigator.clipboard.writeText('{{ mfa_data.code }}'); this.textContent='Copiado!'; setTimeout(()=>this.textContent='Copiar', 2000)">Copiar</button>
+          <button type="button" class="mfa-copy-btn" data-copy-code="{{ mfa_data.code }}">Copiar</button>
         </div>
         <input type="hidden" name="code" value="{{ mfa_data.code }}">
       </div>
@@ -104,6 +104,19 @@
       <a href="{% url 'mfa:create' 'FIDO2' %}" class="mfa-alt-link">Usar chave de segurança (FIDO2)</a>
     </div>
   </div>
-</div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('[data-copy-code]').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    navigator.clipboard.writeText(this.getAttribute('data-copy-code'));
+    this.textContent = 'Copiado!';
+    var self = this;
+    setTimeout(function() { self.textContent = 'Copiar'; }, 2000);
+  });
+});
+</script>
 {% endblock %}
 

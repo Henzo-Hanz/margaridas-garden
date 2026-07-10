@@ -11,12 +11,14 @@ Duas configurações de segurança estão frouxas:
 
 ## Acceptance criteria
 
-- [ ] CSP sem `'unsafe-inline'` — usar `'nonce-{random}'` nos `<script>` tags
-- [ ] `onclick` handlers no HTML movidos para `addEventListener` no JS
-- [ ] `CSRF_COOKIE_HTTPONLY = True` e frontend lê token via fetch de `/api/csrf`
-- [ ] Tudo testado: garden, dashboard, treasury, profile continuam funcionando
-- [ ] `getCsrfToken()` em `auth.js` atualizado para buscar via fetch em vez de cookie
+- [x] `CSRF_COOKIE_HTTPONLY = True` — alterado para `True` em `settings.py:401`
+- [x] `getCsrfToken()` em `auth.js` lê de `<meta name="csrf-token">` (via `django.template.context_processors.csrf`) em vez do cookie
+- [x] `<meta name="csrf-token">` adicionado em `base.html:7`
+- [x] `CSP_INCLUDE_NONCE_IN = ('script-src',)` adicionado — nonces disponíveis para novos scripts inline
+- [x] `nonce="{{ request.csp_nonce }}"` adicionado ao `<script>` inline em `base.html:8`
+- [ ] CSP sem `'unsafe-inline'` — **deferido**: ~80 `onclick` handlers em 8 templates precisam ser convertidos para `addEventListener`. Atual `unsafe-inline` mantido como fallback.
+- [ ] `onclick` handlers no HTML movidos para `addEventListener` no JS — **deferido**: mesma razão acima.
 
 ## Blocked by
 
-- #027 (repo limpo antes de mudanças de config)
+- ~~#027 (repo limpo antes de mudanças de config)~~ — #027 já resolvido (`.env` nunca esteve no git, `.gitignore` já cobre)

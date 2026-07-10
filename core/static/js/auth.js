@@ -5,18 +5,11 @@
 const API_BASE = '/api';
 
 /**
- * Obtém o CSRF token do cookie do Django.
+ * Obtém o CSRF token do meta tag (HttpOnly cookie, token via DOM).
  */
 function getCsrfToken() {
-  const name = 'csrftoken';
-  const cookies = document.cookie.split(';');
-  for (let cookie of cookies) {
-    cookie = cookie.trim();
-    if (cookie.startsWith(name + '=')) {
-      return cookie.substring(name.length + 1);
-    }
-  }
-  return '';
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  return meta ? meta.getAttribute('content') : '';
 }
 
 /**

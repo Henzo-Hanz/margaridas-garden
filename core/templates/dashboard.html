@@ -12,7 +12,7 @@
         <button
           class="profile-photo"
           type="button"
-          onclick="mostrar_menu(event)"
+          data-toggle="profile-menu"
           aria-haspopup="true"
           aria-expanded="false"
           aria-controls="profile-menu"
@@ -39,56 +39,7 @@
             </div>
             {% endif %}
         </button>
-        <div class="profile-menu hidden" id="profile-menu" role="menu">
-          <div class="profile-menu-header">
-            {% if user.pfp != None %}
-            <div class="profile-menu-avatar">
-            <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
-            </div>
-            {% elif user.social_auth.exists %}
-            {% with social=user.social_auth.first %}
-            {% if social.extra_data.avatar_url %}
-            <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
-            {%  elif social.extra_data.player.avatarfull  %}
-            <img class="social-img" src="{{ social.extra_data.player.avatarfull }}" alt="Avatar de {{user.username}}">
-            {%  elif social.extra_data.avatarfull  %}
-            <img class="social-img" src="{{ social.extra_data.avatarfull }}" alt="Avatar de {{user.username}}">
-            {% else %}
-            <div class="profile-menu-avatar" aria-hidden="true">
-                {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-            {% endif %}
-            {% endwith %}
-            {% else %}
-            <div class="profile-menu-avatar" aria-hidden="true">
-                {{ user.username|default:"MG"|slice:":2"|upper }}
-            </div>
-            {% endif %}
-            <div class="profile-menu-user">
-              <strong>{{ user.get_full_name|default:user.username|default:"Usuário" }}</strong>
-              <span>{{ user.email|default:"email não informado" }}</span>
-            </div>
-          </div>
-          <div class="profile-menu-section">
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/meu_perfil/'">
-              Meu perfil
-            </div>
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/garden/'">
-              Margarida's Garden
-            </div>
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/treasury/'">
-              Margarida's Treasury
-            </div>
-            <div class="profile-menu-item" role="menuitem" tabindex="0" onclick="window.location.href = '/temas/'">
-              Temas
-            </div>
-          </div>
-          <div class="profile-menu-section">
-            <div class="profile-menu-item profile-menu-item-danger" role="menuitem" tabindex="0" onclick="logout()">
-              Sair
-            </div>
-          </div>
-        </div>
+        {% include "includes/profile_menu.html" %}
       </div>
     </div>
     {% if user.is_authenticated %}
@@ -100,7 +51,7 @@
     
     <div class="apps-grid">
       <!-- Margarida's Garden -->
-      <div class="app-card garden-card" onclick="navigateTo('/garden/')">
+      <a href="/garden/" class="app-card garden-card">
         <div class="app-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </div>
@@ -111,11 +62,10 @@
           • Organize por serviço<br>
           • Acesso rápido e seguro
         </p>
-        <button class="app-button garden-btn">Acessar Jardim</button>
-      </div>
+        <span class="app-button garden-btn">Acessar Jardim</span>
+      </a>
 
-      <!-- Margarida's Treasury -->
-      <div class="app-card treasury-card" onclick="navigateTo('/treasury/')">
+      <a href="/treasury/" class="app-card treasury-card">
         <div class="app-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
         </div>
@@ -126,8 +76,8 @@
           • Análise mensal detalhada<br>
           • Gráficos e relatórios
         </p>
-        <button class="app-button treasury-btn">Acessar Tesouro</button>
-      </div>
+        <span class="app-button treasury-btn">Acessar Tesouro</span>
+      </a>
     </div>
 
     <!-- Quick Stats -->

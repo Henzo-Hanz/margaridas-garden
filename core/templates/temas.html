@@ -7,13 +7,13 @@
     <p>Personalize a aparência do Margarida's Garden</p>
   </div>
   <div style="text-align: center;margin-bottom:2em;">
-    <button class="btn-back" onclick="window.location.href = '/dashboard/'">
+    <a href="/dashboard/" class="btn-back">
       <span aria-hidden="true">←</span>
       <span>Voltar ao dashboard</span>
-    </button>
+    </a>
   </div>
   <div class="temas-grid">
-    <div class="tema-card" data-theme-name="jardim" onclick="selectTheme('jardim')">
+    <div class="tema-card" data-theme-name="jardim" >
       <div class="tema-swatch">
         <span style="background: #a8d8ea"></span>
         <span style="background: #6BBF5A"></span>
@@ -27,7 +27,7 @@
       </div>
     </div>
 
-    <div class="tema-card" data-theme-name="noturno" onclick="selectTheme('noturno')">
+    <div class="tema-card" data-theme-name="noturno" >
       <div class="tema-swatch">
         <span style="background: #0f1a16"></span>
         <span style="background: #3a8a5a"></span>
@@ -41,7 +41,7 @@
       </div>
     </div>
 
-    <div class="tema-card" data-theme-name="herbario" onclick="selectTheme('herbario')">
+    <div class="tema-card" data-theme-name="herbario" >
       <div class="tema-swatch">
         <span style="background: #efe6d4"></span>
         <span style="background: #7d8d5e"></span>
@@ -55,7 +55,7 @@
       </div>
     </div>
 
-    <div class="tema-card" data-theme-name="cafe" onclick="selectTheme('cafe')">
+    <div class="tema-card" data-theme-name="cafe" >
       <div class="tema-swatch">
         <span style="background: #3a3024"></span>
         <span style="background: #8a7a5a"></span>
@@ -69,7 +69,7 @@
       </div>
     </div>
 
-    <div class="tema-card" data-theme-name="abismo" onclick="selectTheme('abismo')">
+    <div class="tema-card" data-theme-name="abismo" >
       <div class="tema-swatch">
         <span style="background: #0e2030"></span>
         <span style="background: #2a7a7a"></span>
@@ -83,7 +83,7 @@
       </div>
     </div>
 
-    <div class="tema-card" data-theme-name="vulcao" onclick="selectTheme('vulcao')">
+    <div class="tema-card" data-theme-name="vulcao" >
       <div class="tema-swatch">
         <span style="background: #1a1210"></span>
         <span style="background: #6a3a2a"></span>
@@ -97,7 +97,7 @@
       </div>
     </div>
 
-    <div class="tema-card" data-theme-name="lavanda" onclick="selectTheme('lavanda')">
+    <div class="tema-card" data-theme-name="lavanda" >
       <div class="tema-swatch">
         <span style="background: #d4c0e0"></span>
         <span style="background: #8ab07a"></span>
@@ -111,7 +111,7 @@
       </div>
     </div>
 
-    <div class="tema-card" data-theme-name="por-do-sol" onclick="selectTheme('por-do-sol')">
+    <div class="tema-card" data-theme-name="por-do-sol" >
       <div class="tema-swatch">
         <span style="background: #f0c8a0"></span>
         <span style="background: #b09850"></span>
@@ -125,7 +125,7 @@
       </div>
     </div>
 
-    <div class="tema-card" data-theme-name="inverno" onclick="selectTheme('inverno')">
+    <div class="tema-card" data-theme-name="inverno" >
       <div class="tema-swatch">
         <span style="background: #c0d8e8"></span>
         <span style="background: #6a9a8a"></span>
@@ -146,21 +146,5 @@
 {% block scripts %}
 {% load static %}
 <script src="{% static 'js/profile-menu.js' %}"></script>
-<script>
-function selectTheme(theme) {
-  applyTheme(theme);
-  document.querySelectorAll(".tema-card").forEach(c => c.classList.remove("active"));
-  document.querySelector(`.tema-card[data-theme-name="${theme}"]`).classList.add("active");
-  document.querySelectorAll(".tema-btn").forEach(b => {
-    b.className = "tema-btn tema-btn-aplicar";
-    b.textContent = "Aplicar";
-  });
-  const btn = document.getElementById(`btn-${theme}`);
-  btn.className = "tema-btn tema-btn-ativo";
-  btn.textContent = "Ativo";
-}
-
-const currentTheme = getTheme();
-selectTheme(currentTheme);
-</script>
+<script src="{% static 'js/themes.js' %}"></script>
 {% endblock %}
