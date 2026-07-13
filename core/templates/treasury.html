@@ -102,30 +102,20 @@
             <h3 class="section-title">
               Registrar Nova Despesa
             </h3>
-            <div class="form-grid form-grid--5col">
+            <div class="form-grid form-grid--4col">
               <div class="form-group">
                 <label for="expense-value">Valor</label>
-                <input
-                  type="number"
-                  id="expense-value"
-                  placeholder="0,00"
-                  step="0.01"
-                  min="0.1"
-                />
+                <input type="number" id="expense-value" placeholder="0,00" step="0.01" min="0.1" />
               </div>
               <div class="form-group">
                 <label for="expense-name">Nome/descrição</label>
-                <input
-                  type="text"
-                  id="expense-name"
-                  placeholder="Ex: Supermercado"
-                />
+                <input type="text" id="expense-name" placeholder="Ex: Supermercado" />
               </div>
               <div class="form-group">
                 <label for="expense-date">Data</label>
                 <input type="date" id="expense-date" />
               </div>
-                <div class="form-group">
+              <div class="form-group">
                 <label for="expense-method">Método</label>
                 <select id="expense-method" required>
                   <option value="credit">Crédito</option>
@@ -136,26 +126,38 @@
                   <option value="bill">Boleto</option>
                 </select>
               </div>
+            </div>
 
+            <div class="form-grid form-grid__installment" id="expense-repeat-installment-row">
               <div class="form-group">
-                <label for="expense-repeat-times" title="Repetir nos próximos meses? (Parcelamento, financiamento, etc.)">Repetir? (meses)</label>
-                <input
-                  type="number"
-                  id="expense-repeat-times"
-                  min="1"
-                  max="48"
-                  placeholder="Não"
-                />
+                <label for="expense-repeat-times" title="Repetir nos próximos meses?">Repetir? (meses)</label>
+                <input type="number" id="expense-repeat-times" min="1" max="48" placeholder="Não" />
                 <small class="form-hint">Máximo 48 parcelas</small>
               </div>
-              
+              <div class="form-group" id="expense-installment-group">
+                <label for="expense-installments" title="Parcelar no crédito ou pix">Parcelar em (x vezes)</label>
+                <input type="number" id="expense-installments" min="2" max="48" placeholder="Não" />
+                <small class="form-hint">Máximo 48 parcelas</small>
+              </div>
+            </div>
+
+            <div class="form-grid form-grid__pix-schedule hidden" id="expense-pix-row">
+              <div class="form-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="expense-pix-scheduled" />
+                  Foi agendado?
+                </label>
+              </div>
+              <div class="form-group">
+                <label for="expense-pix-date">Data do agendamento</label>
+                <input type="date" id="expense-pix-date" />
+              </div>
+            </div>
+
+            <div class="form-grid">
               <div class="form-group form-group-full">
                 <label for="expense-notes">Notas (opcional)</label>
-                <textarea
-                  id="expense-notes"
-                  placeholder="Adicione notas..."
-                  maxlength="350"
-                ></textarea>
+                <textarea id="expense-notes" placeholder="Adicione notas..." maxlength="350"></textarea>
               </div>
             </div>
             <div class="form-buttons">
@@ -474,8 +476,7 @@
   {% block scripts %}
   {% load static %}
   <script src="{% static 'js/profile-menu.js' %}"></script>
-  <script>initProfileMenu()</script>
-  {% comment %} importa a biblioteca de gráficos {% endcomment %}
+    {% comment %} importa a biblioteca de gráficos {% endcomment %}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
   {% comment %} importa as funções de autenticação {% endcomment %}
   <script src="{% static 'js/auth.js' %}"></script>

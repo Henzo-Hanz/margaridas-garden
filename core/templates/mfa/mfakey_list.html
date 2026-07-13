@@ -41,7 +41,7 @@
     {% if object_list|length == 1 %}
     <div class="mfa-recovery-warning">
       <p><strong>Atenção:</strong> você tem apenas uma chave cadastrada. Se perder o acesso a ela, não conseguirá entrar na sua conta.</p>
-      <a href="{% url 'mfa:create' 'recovery' %}" class="mfa-alt-link" style="margin-top: 0.5rem;">Criar código de recuperação</a>
+      <a href="{% url 'mfa:create' 'recovery' %}" class="mfa-alt-link mt-1">Criar código de recuperação</a>
     </div>
     {% endif %}
 

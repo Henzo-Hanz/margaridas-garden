@@ -56,26 +56,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-  (function() {
-    var banner = document.getElementById('cookie-banner');
-    var acceptBtn = document.getElementById('cookie-accept');
-    var stored = localStorage.getItem('mg-cookie-consent');
-    if (!stored && banner) {
-      banner.classList.remove('hidden');
-    }
-    if (acceptBtn) {
-      acceptBtn.addEventListener('click', function() {
-        localStorage.setItem('mg-cookie-consent', 'accepted');
-        banner.classList.add('hidden');
-        try {
-          var csrf = '';
-          var m = document.cookie.match(/csrftoken=([^;]+)/);
-          if (m) csrf = m[1];
-          fetch('/api/cookie-consent/', { method: 'POST', headers: { 'X-CSRFToken': csrf } });
-        } catch(e) {}
-      });
-    }
-  })();
-</script>
+{% load static %}
+<script src="{% static 'js/cookie.js' %}"></script>
 {% endblock %}

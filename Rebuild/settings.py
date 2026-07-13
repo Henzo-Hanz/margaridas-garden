@@ -404,18 +404,20 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'same-origin'
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
+SECURE_CROSS_ORIGIN_RESOURCE_POLICY = 'same-origin'
+SECURE_PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=()"
 
 CSP_DEFAULT_SRC = ("'self'",)
-CSP_SCRIPT_SRC = ("'self'", "'unsafe-inline'", "https:")
-CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", "https:")
-CSP_IMG_SRC = ("'self'", "data:", "https:")
-CSP_FONT_SRC = ("'self'", "https:")
+CSP_SCRIPT_SRC = ("'self'", "https://cdn.jsdelivr.net")
+CSP_STYLE_SRC = ("'self'", "https://fonts.googleapis.com")
+CSP_IMG_SRC = ("'self'", "data:", "https://cdn.simpleicons.org", "https://developers.google.com", "https://store.steampowered.com")
+CSP_FONT_SRC = ("'self'", "https://fonts.gstatic.com")
 CSP_CONNECT_SRC = ("'self'",)
-CSP_FRAME_SRC = ("'self'","https://vercel.live/")
+CSP_FRAME_SRC = ("'self'",)
 CSP_OBJECT_SRC = ("'none'",)
 CSP_BASE_URI = ("'self'",)
 CSP_FORM_ACTION = ("'self'", "https://steamcommunity.com/openid/login")
-CSP_INCLUDE_NONCE_IN = ('script-src',)  # ponytail: nonces for inline <script>, unsafe-inline kept for event handlers
+CSP_INCLUDE_NONCE_IN = ('script-src',)  # nonces for inline <script> blocks
 
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG

@@ -37,11 +37,11 @@
 
     <form method="POST">
       {% csrf_token %}
-      <button type="submit" class="btn-submit" style="background: var(--flower-rose); box-shadow: 0 4px 12px rgba(201, 123, 132, 0.3);">Confirmar remoção</button>
+      <button type="submit" class="btn-submit btn-danger">Confirmar remoção</button>
     </form>
 
-    <p style="text-align: center; margin-top: 1rem;">
-      <a href="{% url 'mfa:list' %}" style="color: var(--text-secondary);">Cancelar</a>
+    <p class="login-help">
+      <a href="{% url 'mfa:list' %}">Cancelar</a>
     </p>
   </div>
 </div>

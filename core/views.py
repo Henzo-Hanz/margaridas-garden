@@ -2271,24 +2271,22 @@ def api_delete_account(request):
         return JsonResponse({"detail": "Método não permitido"}, status=405)
 
     data = parse_json_body_safe(request)
+    if not data:
+        return JsonResponse({"detail": "JSON inválido"}, status=400)
 
-    if request.user.has_usable_password():
-        password = data.get("password", "") if data else ""
-        if not request.user.check_password(password):
-            return JsonResponse({"detail": "Senha incorreta. A exclusão requer confirmação da senha."}, status=403)
-        user = request.user
-        auth_logout(request)
-        user.delete()
-        return JsonResponse({"detail": "Conta deletada com sucesso"}, status=204)
-
-    username = data.get("username", "") if data else ""
-    confirmation = data.get("confirmation", "") if data else ""
+    username = data.get("username", "")
+    confirmation = data.get("confirmation", "")
 
     if username != request.user.username:
         return JsonResponse({"detail": "Nome de usuário incorreto."}, status=400)
 
     if confirmation != "DELETAR":
         return JsonResponse({"detail": "Confirmação incorreta. Digite 'DELETAR' para confirmar."}, status=400)
+
+    if request.user.has_usable_password():
+        password = data.get("password", "")
+        if not request.user.check_password(password):
+            return JsonResponse({"detail": "Senha incorreta."}, status=403)
 
     user = request.user
     auth_logout(request)

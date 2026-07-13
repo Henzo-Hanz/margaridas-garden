@@ -67,3 +67,5 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   localStorage.setItem("mg-theme", theme);
 }
+
+initProfileMenu();

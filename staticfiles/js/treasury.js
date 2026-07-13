@@ -46,6 +46,7 @@
       monthlyChart: { clonedCanvas: null },
       patrimonyChart: { clonedCanvas: null }
     };
+    var chartRegistry = {};
     //função que abre o modal e clona o gráfico
     function openChartModal(chartId) {
       const chartElement = document.getElementById(chartId);
@@ -774,6 +775,201 @@
           }
         });
       });
+
+      // Tab switching
+      document.querySelectorAll('[data-tab]').forEach(function(el) {
+        el.addEventListener('click', function(e) {
+          switchTab(this.getAttribute('data-tab'), e);
+        });
+      });
+
+      // Expense/Income actions
+      document.getElementById('expenses-tab').addEventListener('click', function(e) {
+        var btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        if (btn.getAttribute('data-action') === 'save-expense') saveExpense();
+        else if (btn.getAttribute('data-action') === 'clear-expense') clearExpenseForm();
+      });
+      document.getElementById('incomes-tab').addEventListener('click', function(e) {
+        var btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        if (btn.getAttribute('data-action') === 'save-income') saveIncome();
+        else if (btn.getAttribute('data-action') === 'clear-income') clearIncomeForm();
+      });
+
+      // Period dropdown toggle
+      document.querySelectorAll('[data-toggle-period]').forEach(function(el) {
+        el.addEventListener('click', function(e) {
+          e.stopPropagation();
+          togglePeriodDropdown(this.getAttribute('data-toggle-period'));
+        });
+      });
+
+      // Period menu items (event delegation on the menus)
+      document.getElementById('expenses-period-menu').addEventListener('click', function(e) {
+        var item = e.target.closest('[data-period]');
+        if (!item) return;
+        setListPeriod(item.getAttribute('data-period'), 'expenses');
+      });
+      document.getElementById('incomes-period-menu').addEventListener('click', function(e) {
+        var item = e.target.closest('[data-period]');
+        if (!item) return;
+        setListPeriod(item.getAttribute('data-period'), 'incomes');
+      });
+
+      // Search inputs
+      var expensesSearch = document.getElementById('expenses-search');
+      if (expensesSearch) expensesSearch.addEventListener('input', renderExpenses);
+      var incomesSearch = document.getElementById('incomes-search');
+      if (incomesSearch) incomesSearch.addEventListener('input', renderIncomes);
+
+      // Analytics period buttons (only in analytics tab)
+      document.querySelectorAll('#analytics-tab button[data-period]').forEach(function(el) {
+        el.addEventListener('click', function() {
+          setPeriod(this.getAttribute('data-period'));
+        });
+      });
+      document.querySelectorAll('#analytics-tab button[data-future-period]').forEach(function(el) {
+        el.addEventListener('click', function() {
+          setFuturePeriod(this.getAttribute('data-future-period'));
+        });
+      });
+
+      // About chart toggles
+      document.querySelectorAll('[data-toggle-about]').forEach(function(el) {
+        el.addEventListener('click', function() {
+          toggleAboutChart(this.getAttribute('data-toggle-about'));
+        });
+      });
+
+      // Chart modal: open
+      document.querySelectorAll('[data-open-chart]').forEach(function(el) {
+        el.addEventListener('click', function() {
+          openChartModal(this.getAttribute('data-open-chart'));
+        });
+      });
+
+      // Chart modal: close button
+      document.querySelectorAll('[data-close-modal]').forEach(function(el) {
+        el.addEventListener('click', function() {
+          closeModal(this.getAttribute('data-close-modal'));
+        });
+      });
+
+      // Chart modal: backdrop click
+      document.querySelectorAll('[data-backdrop]').forEach(function(el) {
+        el.addEventListener('click', function(e) {
+          if (e.target === this) closeModal(this.getAttribute('data-backdrop'), e);
+        });
+      });
+
+      // Chart toggle detailed
+      document.querySelectorAll('[data-toggle-detailed]').forEach(function(el) {
+        el.addEventListener('click', function() {
+          toggleDetailed(this.getAttribute('data-toggle-detailed'));
+        });
+      });
+
+      // Chart download
+      document.querySelectorAll('[data-download-chart]').forEach(function(el) {
+        el.addEventListener('click', function() {
+          downloadChart(this.getAttribute('data-download-chart'));
+        });
+      });
+
+      // Dynamic list actions (edit/delete) via event delegation
+      document.getElementById('expenses-list').addEventListener('click', function(e) {
+        var btn = e.target.closest('[data-id]');
+        if (!btn) return;
+        var id = parseInt(btn.getAttribute('data-id'));
+        if (btn.classList.contains('cred-edit')) editExpense(id);
+        else if (btn.classList.contains('cred-delete')) deleteExpense(id);
+      });
+      document.getElementById('incomes-list').addEventListener('click', function(e) {
+        var btn = e.target.closest('[data-id]');
+        if (!btn) return;
+        var id = parseInt(btn.getAttribute('data-id'));
+        if (btn.classList.contains('cred-edit')) editIncome(id);
+        else if (btn.classList.contains('cred-delete')) deleteIncome(id);
+      });
+
+      // Expense method change → show/hide conditional fields
+      document.getElementById('expense-method').addEventListener('change', updateExpenseFormFields);
+
+      // Mutual exclusion: repeat ↔ installment ↔ pix scheduling
+      document.getElementById('expense-repeat-times').addEventListener('input', enforceMutualExclusion);
+      document.getElementById('expense-installments').addEventListener('input', enforceMutualExclusion);
+      document.getElementById('expense-pix-scheduled').addEventListener('change', enforceMutualExclusion);
+
+      updateExpenseFormFields();
+    }
+
+    // ============================================================
+    // EXPENSE FORM: conditional fields (installment, pix schedule)
+    // ============================================================
+
+    function updateExpenseFormFields() {
+      var method = document.getElementById('expense-method').value;
+      var installmentGroup = document.getElementById('expense-installment-group');
+      var pixRow = document.getElementById('expense-pix-row');
+
+      var showInstallment = (method === 'credit' || method === 'pix');
+      installmentGroup.classList.toggle('hidden', !showInstallment);
+      if (!showInstallment) {
+        document.getElementById('expense-installments').value = '';
+        document.getElementById('expense-installments').disabled = true;
+      }
+
+      var showPix = (method === 'pix');
+      pixRow.classList.toggle('hidden', !showPix);
+      if (!showPix) {
+        document.getElementById('expense-pix-scheduled').checked = false;
+        document.getElementById('expense-pix-scheduled').disabled = true;
+        document.getElementById('expense-pix-date').value = '';
+        document.getElementById('expense-pix-date').disabled = true;
+      }
+
+      if (showInstallment || showPix) enforceMutualExclusion();
+    }
+
+    function enforceMutualExclusion() {
+      var repeatVal = parseInt(document.getElementById('expense-repeat-times').value) || 0;
+      var installmentVal = parseInt(document.getElementById('expense-installments').value) || 0;
+      var pixChecked = document.getElementById('expense-pix-scheduled').checked;
+
+      var repeatHas = repeatVal > 0;
+      var installmentHas = installmentVal > 0;
+
+      var repeatEl = document.getElementById('expense-repeat-times');
+      var installmentEl = document.getElementById('expense-installments');
+      var pixCheckEl = document.getElementById('expense-pix-scheduled');
+      var pixDateEl = document.getElementById('expense-pix-date');
+
+      var method = document.getElementById('expense-method').value;
+      var showInstallment = (method === 'credit' || method === 'pix');
+      var showPix = (method === 'pix');
+
+      // Clear pix date when unchecked
+      if (!pixChecked) pixDateEl.value = '';
+
+      if (repeatHas) {
+        if (showInstallment) { installmentEl.disabled = true; }
+        if (showPix) { pixCheckEl.disabled = true; pixDateEl.disabled = true; }
+        repeatEl.disabled = false;
+      } else if (installmentHas) {
+        repeatEl.disabled = true;
+        if (showPix) { pixCheckEl.disabled = true; pixDateEl.disabled = true; }
+        if (showInstallment) { installmentEl.disabled = false; }
+      } else if (pixChecked) {
+        repeatEl.disabled = true;
+        if (showInstallment) { installmentEl.disabled = true; }
+        pixCheckEl.disabled = false;
+        pixDateEl.disabled = false;
+      } else {
+        repeatEl.disabled = false;
+        if (showInstallment) { installmentEl.disabled = false; }
+        if (showPix) { pixCheckEl.disabled = false; pixDateEl.disabled = true; }
+      }
     }
 
     // Mudar abas
@@ -787,8 +983,7 @@
       document.getElementById(tabName + "-tab").classList.add("active");
 
       const tabButton = Array.from(document.querySelectorAll(".tab-buttons .tab-btn")).find((button) => {
-        const action = button.getAttribute("onclick") || "";
-        return action.includes(`'${tabName}'`) || action.includes(`"${tabName}"`);
+        return button.getAttribute("data-tab") === tabName;
       });
 
       if (tabButton) {
@@ -855,6 +1050,13 @@
       
       filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 
+      function installmentDisplayName(exp) {
+        if (exp.repeat_times > 1 && (exp.method === 'credit' || exp.method === 'pix')) {
+          return 'Parcela ' + exp.installment_number + ' de ' + exp.name;
+        }
+        return exp.name;
+      }
+
       list.innerHTML = filtered
         .map(
           (exp) => {
@@ -862,11 +1064,12 @@
             const isVirtual = exp.is_virtual;
             const projectionClass = isProjection ? 'installment-projection' : '';
             const projectionBadge = isProjection ? ' <span class="projection-badge">(projeção)</span>' : '';
-            
+            const displayName = installmentDisplayName(exp);
+
             return `
       <div class="item-card expense-card ${projectionClass}">
         <div class="item-info">
-          <h4>${exp.name}${exp.repeat_times > 1 ? ` <span class="installment-badge">${exp.installment_number}/${exp.repeat_times}</span>` : ""}${projectionBadge}</h4>
+          <h4>${displayName}${exp.repeat_times > 1 ? ` <span class="installment-badge">${exp.installment_number}/${exp.repeat_times}</span>` : ""}${projectionBadge}</h4>
           <p class="item-detail">📅 ${formatDate(exp.date)}${isProjection ? ' <span style="color: #999; font-style: italic;">(futuro)</span>' : ''}</p>
           <p class="item-detail">💳 ${getMethodLabel(exp.method)}</p>
           ${exp.notes ? `<p class="item-detail item-notes">📝 ${exp.notes}</p>` : exp.installment_number === 1 && exp.series_total > 1 ? `<p class="item-detail item-notes" style="color: var(--flower-rose); font-size: .8rem;">⚠️ Mãe de ${exp.series_total} — apagar esta remove as futuras</p>` : ""}
@@ -874,8 +1077,8 @@
         <div class="item-controls">
           <div class="item-value expense-value">${formatCurrency(exp.value)}</div>
           <div class="item-actions">
-            ${!isVirtual ? `<button class="btn-icon" onclick="editExpense(${exp.real_id})">✏️</button>` : ''}
-            ${!isVirtual ? `<button class="btn-icon delete" onclick="deleteExpense(${exp.real_id})">🗑️</button>` : ''}
+            ${!isVirtual ? `<button class="btn-icon cred-edit" data-id="${exp.real_id}">✏️</button>` : ''}
+            ${!isVirtual ? `<button class="btn-icon cred-delete" data-id="${exp.real_id}">🗑️</button>` : ''}
           </div>
         </div>
       </div>
@@ -892,18 +1095,37 @@
       document.getElementById("expense-method").value = "debit";
       document.getElementById("expense-notes").value = "";
       document.getElementById("expense-repeat-times").value = "1";
+      document.getElementById("expense-installments").value = "";
+      document.getElementById("expense-pix-scheduled").checked = false;
+      document.getElementById("expense-pix-date").value = "";
       editingExpenseId = null;
       document.querySelector("#expenses-tab .btn-primary").textContent =
         "Registrar Despesa";
+      updateExpenseFormFields();
     }
 
     async function saveExpense() {
-      const name = document.getElementById("expense-name").value.trim();
-      const value = parseFloat(document.getElementById("expense-value").value);
-      const date = document.getElementById("expense-date").value;
-      const method = document.getElementById("expense-method").value;
-      const notes = document.getElementById("expense-notes").value.trim();
-      const repeatTimes = parseInt(document.getElementById("expense-repeat-times").value) || 1;
+      var name = document.getElementById("expense-name").value.trim();
+      var value = parseFloat(document.getElementById("expense-value").value);
+      var date = document.getElementById("expense-date").value;
+      var method = document.getElementById("expense-method").value;
+      var notes = document.getElementById("expense-notes").value.trim();
+
+      var installmentVal = parseInt(document.getElementById("expense-installments").value) || 0;
+      var repeatVal = parseInt(document.getElementById("expense-repeat-times").value) || 0;
+      var pixChecked = document.getElementById("expense-pix-scheduled").checked;
+      var pixDate = document.getElementById("expense-pix-date").value;
+
+      // Determine repeat_times: parcelar takes priority over repeat
+      var repeatTimes = repeatVal > 0 ? repeatVal : (installmentVal > 0 ? installmentVal : 1);
+      // If installment, divide value
+      if (installmentVal > 0 && (method === 'credit' || method === 'pix')) {
+        value = value / installmentVal;
+      }
+      // If pix scheduled, use scheduled date
+      if (pixChecked && pixDate) {
+        date = pixDate;
+      }
 
       if (!name || !value || !date || value <= 0) {
         alert("Preencha todos os campos obrigatórios");
@@ -1025,8 +1247,8 @@
         <div class="item-controls">
           <div class="item-value income-value">${formatCurrency(inc.value)}</div>
           <div class="item-actions">
-            ${!isVirtual ? `<button class="btn-icon" onclick="editIncome(${inc.real_id})">✏️</button>` : ''}
-            ${!isVirtual ? `<button class="btn-icon delete" onclick="deleteIncome(${inc.real_id})">🗑️</button>` : ''}
+            ${!isVirtual ? `<button class="btn-icon cred-edit" data-id="${inc.real_id}">✏️</button>` : ''}
+            ${!isVirtual ? `<button class="btn-icon cred-delete" data-id="${inc.real_id}">🗑️</button>` : ''}
           </div>
         </div>
       </div>
@@ -1199,6 +1421,7 @@
         },
         plugins: [dataLabelsPlugin],
       });
+      chartRegistry.methodChart = methodChart;
     }
 
     async function loadMethodChart() {
@@ -1281,7 +1504,9 @@
       }
     }
 
-    async function downloadChart(chart_to_download) {
+    async function downloadChart(chartName) {
+      var chart_to_download = chartRegistry[chartName];
+      if (!chart_to_download) return;
       // Exporta o gráfico como data URL
       const chartDataUrl = chart_to_download.toBase64Image();
 
@@ -1377,6 +1602,7 @@
           },
         },
       });
+      chartRegistry.monthlyChart = monthlyChart;
     }
 
     function updateMonthlyChart(labels, expenses, incomes, balance) {
@@ -1479,14 +1705,15 @@
               ticks: {
                 color: themeTextColor(),
                 callback: function (value) {
-                  return "R$ " + value.toLocaleString("pt-BR");
+                    return "R$ " + value.toLocaleString("pt-BR");
+                  },
                 },
               },
             },
           },
         },
-      });
-    }
+      )};
+    
 
     function parseMonths(monthsData) {
       const months = Object.keys(monthsData).sort();
@@ -1639,10 +1866,21 @@
         document.getElementById("expense-date").value = exp.date.split("T")[0];
         document.getElementById("expense-method").value = exp.method;
         document.getElementById("expense-notes").value = exp.notes || "";
-        document.getElementById("expense-repeat-times").value = exp.repeat_times || 1;
+        document.getElementById("expense-repeat-times").value = "1";
+        document.getElementById("expense-installments").value = "";
+        document.getElementById("expense-pix-scheduled").checked = false;
+        document.getElementById("expense-pix-date").value = "";
+        var rt = exp.repeat_times || 1;
+        if (rt > 1 && (exp.method === 'credit' || exp.method === 'pix')) {
+          document.getElementById("expense-installments").value = rt;
+        } else {
+          document.getElementById("expense-repeat-times").value = rt;
+        }
         document.querySelector("#expenses-tab .btn-primary").textContent =
           "Atualizar Despesa";
         window.scrollTo({ top: 0, behavior: "smooth" });
+        updateExpenseFormFields();
+        enforceMutualExclusion();
       }
     }
 
@@ -1776,6 +2014,7 @@
               },
             },
           });
+          chartRegistry.patrimonyChart = patrimonyChart;
         }
       } catch (err) {
         console.error("Erro ao carregar gráfico de patrimônio:", err);

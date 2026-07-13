@@ -15,7 +15,7 @@ Meu Perfil - Margarida's Garden
     <div class="profile-info">
         <div class="collumn">
             <div class="pfp-actions">
-            <div class="seek-foto" onclick="openProfileModal('seek-photo')" >
+            <div class="seek-foto" data-modal="seek-photo" >
                 {% if user.pfp != None %}
                 <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
                 {% elif user.social_auth.exists %}
@@ -38,7 +38,7 @@ Meu Perfil - Margarida's Garden
                 </div>
                 {% endif %}
             </div>
-                <button class="edit-button photo-edit-button" type="button" aria-label="Editar foto" onclick="openProfileModal('photo-modal')">
+                <button class="edit-button photo-edit-button" type="button" aria-label="Editar foto" data-modal="photo-modal">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                 </button>
             </div>
@@ -47,7 +47,7 @@ Meu Perfil - Margarida's Garden
             {% endfor %}
             <div class="name-actions">
                 <h3 id="profile-display-name">{{ user.username }} </h3>
-                <button class="edit-button name-edit-button" type="button" aria-label="Editar nome" onclick="openProfileModal('name-modal')">
+                <button class="edit-button name-edit-button" type="button" aria-label="Editar nome" data-modal="name-modal">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                 </button>    
             </div>
@@ -98,35 +98,35 @@ Meu Perfil - Margarida's Garden
         </div>
         <div class="profile-actions-group">
             <a href="{% url 'password_reset' %}" class="profile-action-btn">Mudar minha senha</a>
-            <button class="profile-action-btn profile-action-btn--secondary" type="button" onclick="openProfileModal('security-modal')">Meus padroes de seguranca</button>
-            <button class="profile-action-btn profile-action-btn--danger" onclick="openProfileModal('delete-modal')">Apagar minha conta</button>
+            <button class="profile-action-btn profile-action-btn--secondary" type="button" data-modal="security-modal">Meus padroes de seguranca</button>
+            <button class="profile-action-btn profile-action-btn--danger" data-modal="delete-modal">Apagar minha conta</button>
         </div>
     </div>
 </div>
 </div>
-<div class="profile-modal-overlay hidden" id="name-modal" onclick="closeProfileModalOnBackdrop(event, 'name-modal')">
+<div class="profile-modal-overlay hidden" id="name-modal" data-backdrop="name-modal">
     <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
         <div class="profile-modal-header">
             <h2 id="name-modal-title">Editar nome</h2>
-            <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('name-modal')">&times;</button>
+            <button class="profile-modal-close" type="button" aria-label="Fechar modal" data-close-modal="name-modal">&times;</button>
         </div>
         <form class="profile-modal-form" id="name-form" method="post" action="">
             {% csrf_token %}
             <label for="profile-username">Nome de usuário</label>
             <input id="profile-username" name="username" type="text" value="{{ user.username }}" maxlength="150" autocomplete="username" required>
             <div class="profile-modal-actions">
-                <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('name-modal')">Cancelar</button>
+                <button class="profile-modal-secondary" type="button" data-close-modal="name-modal">Cancelar</button>
                 <button class="profile-modal-primary" type="submit">Salvar nome</button>
             </div>
         </form>
     </div>
 </div>
 <!-- EDIT PHOTO MODAL -->
-<div class="profile-modal-overlay hidden" id="photo-modal" onclick="closeProfileModalOnBackdrop(event, 'photo-modal')">
+<div class="profile-modal-overlay hidden" id="photo-modal" data-backdrop="photo-modal">
     <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
         <div class="profile-modal-header">
             <h2 id="photo-modal-title">Editar foto</h2>
-            <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('photo-modal')">&times;</button>
+            <button class="profile-modal-close" type="button" aria-label="Fechar modal" data-close-modal="photo-modal">&times;</button>
         </div>
         {% if user.pfp %}
             <img src="{% url 'serve_pfp' user.id %}" alt="Foto de perfil de {{user.username}}">
@@ -150,7 +150,7 @@ Meu Perfil - Margarida's Garden
             <label for="profile-photo">Nova foto</label>
             <input id="profile-photo" name="photo" type="file" accept="image/*" onchange="checkSize(this)">
             <div class="profile-modal-actions">
-                <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('photo-modal')">Cancelar</button>
+                <button class="profile-modal-secondary" type="button" data-close-modal="photo-modal">Cancelar</button>
                 <button class="profile-modal-primary" type="submit">Salvar foto</button>
             </div>
         </form>
@@ -158,11 +158,11 @@ Meu Perfil - Margarida's Garden
 </div>
 
 <!-- DELETE MODAL -->
-<div class="profile-modal-overlay hidden" id="delete-modal" onclick="closeProfileModalOnBackdrop(event, 'delete-modal')">
+<div class="profile-modal-overlay hidden" id="delete-modal" data-backdrop="delete-modal">
     <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
         <div class="profile-modal-header">
             <h2 id="delete-modal-title">Apagar minha conta</h2>
-            <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('delete-modal')">&times;</button>
+            <button class="profile-modal-close" type="button" aria-label="Fechar modal" data-close-modal="delete-modal">&times;</button>
         </div>
         <form class="profile-modal-form" id="delete-form">
             {% csrf_token %}
@@ -187,9 +187,9 @@ Meu Perfil - Margarida's Garden
             <input id="delete-password" type="password" autocomplete="current-password" required>
             {% endif %}
 
-            <p class="error-msg" id="delete-error" style="display:none;">Preencha corretamente os campos de confirmação.</p>
+            <p class="error-msg" id="delete-error">Preencha corretamente os campos de confirmação.</p>
             <div class="profile-modal-actions">
-                <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('delete-modal')">Cancelar</button>
+                <button class="profile-modal-secondary" type="button" data-close-modal="delete-modal">Cancelar</button>
                 <button class="profile-action-btn profile-action-btn--danger" type="submit" id="delete-confirm-btn">Apagar minha conta</button>
             </div>
         </form>
@@ -197,11 +197,11 @@ Meu Perfil - Margarida's Garden
 </div>
 
 <!-- SECURITY MODAL -->
-<div class="profile-modal-overlay hidden" id="security-modal" onclick="closeProfileModalOnBackdrop(event, 'security-modal')">
+<div class="profile-modal-overlay hidden" id="security-modal" data-backdrop="security-modal">
     <div class="profile-modal profile-modal--wide" role="dialog" aria-modal="true" aria-labelledby="security-modal-title">
         <div class="profile-modal-header">
             <h2 id="security-modal-title">Meus padroes de seguranca</h2>
-            <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('security-modal')">&times;</button>
+            <button class="profile-modal-close" type="button" aria-label="Fechar modal" data-close-modal="security-modal">&times;</button>
         </div>
         <div class="profile-modal-form">
             <div class="profile-security-section">
@@ -313,7 +313,7 @@ Meu Perfil - Margarida's Garden
                 {% endif %}
             </div>
             <div class="profile-modal-actions">
-                <button class="profile-modal-secondary" type="button" onclick="closeProfileModal('security-modal')">Fechar</button>
+                <button class="profile-modal-secondary" type="button" data-close-modal="security-modal">Fechar</button>
             </div>
 
         </div>
@@ -321,11 +321,11 @@ Meu Perfil - Margarida's Garden
 </div>
 
 <!-- SEEK PHOTO MODAL -->
-<div class="profile-modal-overlay hidden" id="seek-photo" onclick="closeProfileModalOnBackdrop(event, 'seek-photo')">
+<div class="profile-modal-overlay hidden" id="seek-photo" data-backdrop="seek-photo">
     <div class="profile-modal seek-modal" role="dialog" aria-modal="true" aria-labelledby="seek-photo-title">
         <div class="profile-modal-header">
             <h2 id="seek-photo-title">Foto de perfil</h2>
-            <button class="profile-modal-close" type="button" aria-label="Fechar modal" onclick="closeProfileModal('seek-photo')">&times;</button>
+            <button class="profile-modal-close" type="button" aria-label="Fechar modal" data-close-modal="seek-photo">&times;</button>
         </div>
         <div class="seek-modal-body">
             {% if user.pfp %}
@@ -356,168 +356,5 @@ Meu Perfil - Margarida's Garden
 {% block scripts %}
 {% load static %}
 <script src="{% static 'js/auth.js' %}"></script>
-<script>
-    const themeLabels = {"jardim": "Jardim", "noturno": "Noturno", "herbario": "Herbario"};
-    function updateProfileTheme() {
-        const el = document.getElementById("profile-active-theme");
-        if (!el) return;
-        const theme = localStorage.getItem("mg-theme") || "jardim";
-        el.textContent = themeLabels[theme] || "Jardim";
-    }
-    updateProfileTheme();
-    window.addEventListener("storage", updateProfileTheme);
-
-    function checkSize(input) {
-        if (input.files[0].size > 2 * 1024 * 1024) {
-        alert("Tamanho máximo de foto de perfil em 2MB.");
-        input.value = "";
-        }
-    }
-
-
-
-    function openProfileModal(modalId) {
-        console.log("openProfileModal called with:", modalId);
-        const modal = document.getElementById(modalId);
-        if (!modal) {
-            console.warn("Modal element not found:", modalId);
-            return;
-        }
-        modal.classList.remove("hidden");
-        console.log("Classes after remove:", modal.className);
-        console.log("Computed display:", getComputedStyle(modal).display);
-        console.log("Computed visibility:", getComputedStyle(modal).visibility);
-        console.log("Computed opacity:", getComputedStyle(modal).opacity);
-        document.body.classList.add("modal-open");
-        const firstField = modal.querySelector("input") || modal.querySelector(
-            ".profile-modal-secondary, .profile-modal-primary, .profile-action-btn--danger"
-        );
-        if (firstField) firstField.focus();
-    }
-
-    function closeProfileModal(modalId) {
-        const modal = document.getElementById(modalId);
-        if (!modal) return;
-        modal.classList.add("hidden");
-        document.body.classList.remove("modal-open");
-    }
-
-    function closeProfileModalOnBackdrop(event, modalId) {
-        if (event.target === event.currentTarget) {
-            closeProfileModal(modalId);
-        }
-    }
-
-    document.addEventListener("keydown", function(event) {
-        if (event.key !== "Escape") return;
-        document.querySelectorAll(".profile-modal-overlay:not(.hidden)").forEach(function(modal) {
-            closeProfileModal(modal.id);
-        });
-    });
-
-    const nameForm = document.getElementById("name-form");
-    if (nameForm) {
-        nameForm.addEventListener("submit", function(event) {
-            const nameInput = document.getElementById("profile-username");
-            const displayName = document.getElementById("profile-display-name");
-            if (nameInput && displayName && nameInput.value.trim()) {
-                displayName.textContent = nameInput.value.trim();
-            }
-            closeProfileModal("name-modal");
-        });
-    }
-
-    const photoForm = document.getElementById("photo-form");
-    if (photoForm) {
-        photoForm.addEventListener("submit", function(event) {
-            const photoInput = document.getElementById("profile-photo");
-            const file = photoInput && photoInput.files ? photoInput.files[0] : null;
-            if (!file) {
-                closeProfileModal("photo-modal");
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = function(loadEvent) {
-                const currentAvatar = document.querySelector(".pfp-actions .social-img, .pfp-actions .profile-menu-avatar");
-                if (!currentAvatar) return;
-
-                if (currentAvatar.tagName.toLowerCase() === "img") {
-                    currentAvatar.src = loadEvent.target.result;
-                } else {
-                    const image = document.createElement("img");
-                    image.className = "social-img";
-                    image.alt = "Foto de perfil";
-                    image.src = loadEvent.target.result;
-                    currentAvatar.replaceWith(image);
-                }
-            };
-            reader.readAsDataURL(file);
-            closeProfileModal("photo-modal");
-        });
-    }
-
-    const deleteForm = document.getElementById("delete-form");
-    if (deleteForm) {
-        deleteForm.addEventListener("submit", async function(event) {
-            event.preventDefault();
-            const btn = document.getElementById("delete-confirm-btn");
-            const errorEl = document.getElementById("delete-error");
-            const usernameInput = document.getElementById("delete-confirm-username");
-            const phraseInput = document.getElementById("delete-confirm-phrase");
-
-            if (usernameInput.value.trim() !== "{{ user.username|escapejs }}") {
-                errorEl.textContent = "Nome de usuário não corresponde.";
-                errorEl.style.display = "block";
-                return;
-            }
-
-            if (phraseInput.value.trim() !== "DELETAR") {
-                errorEl.textContent = "Digite DELETAR no campo de confirmação.";
-                errorEl.style.display = "block";
-                return;
-            }
-
-            btn.disabled = true;
-            btn.textContent = "Apagando...";
-            errorEl.style.display = "none";
-
-            const passwordInput = document.getElementById("delete-password");
-            let body;
-            if (passwordInput) {
-                body = JSON.stringify({ password: passwordInput.value });
-            } else {
-                body = JSON.stringify({
-                    username: usernameInput.value,
-                    confirmation: phraseInput.value,
-                });
-            }
-
-            try {
-                const res = await fetch("/api/delete_account/", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRFToken": getCsrfToken(),
-                    },
-                    body: body,
-                });
-
-                if (res.ok) {
-                    window.location.href = "/";
-                } else {
-                    const data = await res.json();
-                    errorEl.textContent = data.detail || "Erro ao deletar conta. Tente novamente.";
-                    errorEl.style.display = "block";
-                }
-            } catch {
-                errorEl.textContent = "Erro de conexão. Tente novamente.";
-                errorEl.style.display = "block";
-            }
-
-            btn.disabled = false;
-            btn.textContent = "Apagar minha conta";
-        });
-    }
-</script>
+<script src="{% static 'js/profile.js' %}"></script>
 {% endblock %}

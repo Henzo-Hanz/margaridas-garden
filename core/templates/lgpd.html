@@ -27,7 +27,7 @@
       <div class="lgpd-right-card">
         <h3>Corrigir dados</h3>
         <p>Atualize suas informacoes de perfil.</p>
-        <a href="/meu_perfil/" class="btn-submit" style="display:inline-block;text-decoration:none;text-align:center;">Ir para perfil</a>
+        <a href="/meu_perfil/" class="btn-submit btn-submit--block">Ir para perfil</a>
       </div>
 
       <div class="lgpd-right-card">
@@ -39,19 +39,19 @@
       <div class="lgpd-right-card">
         <h3>Excluir conta</h3>
         <p>Remova permanentemente sua conta e todos os dados associados.</p>
-        <a href="/meu_perfil/" class="btn-submit" style="display:inline-block;text-decoration:none;text-align:center;">Ir para perfil</a>
+        <a href="/meu_perfil/" class="btn-submit btn-submit--block">Ir para perfil</a>
       </div>
 
       <div class="lgpd-right-card">
         <h3>Falar com o DPO</h3>
         <p>Entre em contato com nosso Encarregado de Protecao de Dados.</p>
-        <a href="mailto:dpo@margaridasgarden.com" class="btn-submit" style="display:inline-block;text-decoration:none;text-align:center;">Enviar email</a>
+        <a href="mailto:dpo@margaridasgarden.com" class="btn-submit btn-submit--block">Enviar email</a>
       </div>
 
       <div class="lgpd-right-card">
         <h3>Oposicao ao tratamento</h3>
         <p>Solicite a limitacao ou oposicao ao tratamento de seus dados.</p>
-        <a href="mailto:dpo@margaridasgarden.com" class="btn-submit" style="display:inline-block;text-decoration:none;text-align:center;">Enviar email</a>
+        <a href="mailto:dpo@margaridasgarden.com" class="btn-submit btn-submit--block">Enviar email</a>
       </div>
     </div>
 
@@ -87,9 +87,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-document.getElementById('toggle-consent').addEventListener('click', function() {
-  document.getElementById('consent-history').classList.toggle('hidden');
-});
-</script>
+<script src="{% static 'js/lgpd.js' %}"></script>
 {% endblock %}

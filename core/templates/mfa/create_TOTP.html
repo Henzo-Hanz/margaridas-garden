@@ -69,7 +69,7 @@
 
     <div class="mfa-secret-area">
       <label>Chave secreta:</label>
-      <code class="mfa-secret-text" id="totp-secret" style="cursor:pointer;user-select:all" title="Clique para copiar">{{ mfa_data.secret }}</code>
+      <code class="mfa-secret-text" id="totp-secret" title="Clique para copiar">{{ mfa_data.secret }}</code>
     </div>
 
     {% if form.non_field_errors %}
@@ -103,16 +103,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-document.getElementById('totp-secret').onclick = async function() {
-  try { await navigator.clipboard.writeText(this.textContent); } catch {}
-  var t = document.querySelector('.copy-toast');
-  if (t) t.remove();
-  t = document.createElement('div');
-  t.className = 'copy-toast';
-  t.textContent = 'Copiado!';
-  document.body.appendChild(t);
-  setTimeout(function(){ t.remove(); }, 2500);
-};
-</script>
+<script src="{% static 'js/clipboard.js' %}"></script>
 {% endblock %}

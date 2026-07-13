@@ -61,7 +61,7 @@
 
     <div class="mfa-recovery-warning">
       <p>Um código de recuperação pode ser usado quando você perder o acesso aos seus outros métodos de autenticação. Cada código só pode ser usado uma vez.</p>
-      <p style="margin-top: 0.5rem;"><strong>Guarde-o em um local seguro!</strong> Se perder suas chaves e o código de recuperação, você perderá o acesso à sua conta.</p>
+      <p class="mt-1"><strong>Guarde-o em um local seguro!</strong> Se perder suas chaves e o código de recuperação, você perderá o acesso à sua conta.</p>
     </div>
 
     {% if form.non_field_errors %}
@@ -108,15 +108,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-document.querySelectorAll('[data-copy-code]').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    navigator.clipboard.writeText(this.getAttribute('data-copy-code'));
-    this.textContent = 'Copiado!';
-    var self = this;
-    setTimeout(function() { self.textContent = 'Copiar'; }, 2000);
-  });
-});
-</script>
+<script src="{% static 'js/clipboard.js' %}"></script>
 {% endblock %}
 

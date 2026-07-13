@@ -28,6 +28,10 @@ function mostrar_menu(event) {
 function initProfileMenu() {
   applyTheme(getTheme());
 
+  document.querySelectorAll('[data-toggle="profile-menu"]').forEach(function(el) {
+    el.addEventListener('click', mostrar_menu);
+  });
+
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element) || !event.target.closest(".profile-actions")) {
       closeProfileMenu();
@@ -48,6 +52,11 @@ function initProfileMenu() {
       }
     });
   });
+
+  var logoutBtn = document.getElementById("logout-btn");
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", function () { logout(); });
+  }
 }
 
 function getTheme() {
@@ -58,3 +67,5 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   localStorage.setItem("mg-theme", theme);
 }
+
+initProfileMenu();
