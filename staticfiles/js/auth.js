@@ -1,43 +1,51 @@
-/**
- * Margarida's Garden - Autenticação e API (Django Session-Based)
- */
-// import { logout } from './redirect.js';
 const API_BASE = '/api';
+let csrfRefreshing = null;
 
-/**
- * Obtém o CSRF token do meta tag (HttpOnly cookie, token via DOM).
- */
 function getCsrfToken() {
   const meta = document.querySelector('meta[name="csrf-token"]');
   return meta ? meta.getAttribute('content') : '';
 }
 
-/**
- * Faz uma requisição à API usando a sessão Django (cookies).
- * Inclui automaticamente o CSRF token para métodos que modificam dados.
- */
-async function apiRequest(path, options = {}) {
+async function refreshCsrfToken() {
+  if (csrfRefreshing) return csrfRefreshing;
+  csrfRefreshing = fetch('/api/csrf', { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(data => {
+      const meta = document.querySelector('meta[name="csrf-token"]');
+      if (meta && data.csrfToken) meta.setAttribute('content', data.csrfToken);
+    })
+    .finally(() => { csrfRefreshing = null; });
+  return csrfRefreshing;
+}
+
+async function apiRequest(path, options = {}, retried = false) {
   const method = (options.method || 'GET').toUpperCase();
-  
   const headers = {
     'Content-Type': 'application/json',
     ...options.headers,
   };
 
-  // Incluir CSRF token para métodos que modificam dados
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
     headers['X-CSRFToken'] = getCsrfToken();
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { 
-    ...options, 
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
     headers,
-    credentials: 'same-origin', // Envia cookies de sessão automaticamente
+    credentials: 'same-origin',
   });
 
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401) {
     window.location.href = '/login/';
     throw new Error('Sessão expirada');
+  }
+
+  if (res.status === 403 && !retried) {
+    const body = await res.json().catch(() => ({}));
+    if (body.detail && body.detail.includes('CSRF')) {
+      await refreshCsrfToken();
+      return apiRequest(path, options, true);
+    }
   }
 
   return {
@@ -46,5 +54,3 @@ async function apiRequest(path, options = {}) {
     json: () => res.json(),
   };
 }
-
-

@@ -122,15 +122,11 @@ if (deleteForm) {
         errorEl.style.display = "none";
 
         const passwordInput = document.getElementById("delete-password");
-        let body;
-        if (passwordInput) {
-            body = JSON.stringify({ password: passwordInput.value });
-        } else {
-            body = JSON.stringify({
-                username: usernameInput.value,
-                confirmation: phraseInput.value,
-            });
-        }
+        const body = JSON.stringify({
+            username: usernameInput.value,
+            confirmation: phraseInput.value,
+            ...(passwordInput && { password: passwordInput.value }),
+        });
 
         try {
             const res = await fetch("/api/delete_account/", {
@@ -160,6 +156,12 @@ if (deleteForm) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('profile-photo')?.addEventListener('change', function() {
+        checkSize(this);
+    });
+    document.getElementById('mfa-trust-days')?.addEventListener('change', function() {
+        this.form.submit();
+    });
     document.querySelectorAll('[data-modal]').forEach(function(el) {
         el.addEventListener('click', function() {
             openProfileModal(this.getAttribute('data-modal'));

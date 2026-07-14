@@ -42,7 +42,7 @@ from datetime import date as date_cls, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
-from django.middleware.csrf import get_token
+from django.middleware.csrf import get_token, rotate_token
 import time
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = 50_000_000
@@ -661,6 +661,7 @@ def api_csrf_token(request):
     Returns:
         JsonResponse contendo {"csrfToken": "..."}.
     """
+    rotate_token(request)
     token = get_token(request)
     return JsonResponse({"csrfToken": token})
 
@@ -2406,7 +2407,15 @@ def cookie_consent(request):
 @require_POST
 def lgpd_export(request):
     """Exporta todos os dados do usuario em formato JSON (Art. 18, V LGPD)."""
-    user = request.user
+    from django.db.models import Prefetch
+    user = User.objects.prefetch_related(
+        'social_auth',
+        Prefetch('credential_set', queryset=Credential.objects.only('service_name', 'username', 'notes', 'created_at')),
+        Prefetch('expense_set', queryset=Expense.objects.only('name', 'value', 'date', 'method', 'notes', 'repeat_times')),
+        Prefetch('income_set', queryset=Income.objects.only('name', 'value', 'date', 'notes', 'repeat_times')),
+        Prefetch('login_session_set', queryset=LoginSession.objects.only('browser', 'os', 'device_name', 'ip_address', 'logged_in_at')),
+        Prefetch('consent_logs', queryset=ConsentLog.objects.only('consent_type', 'version', 'ip_address', 'created_at')),
+    ).get(pk=request.user.pk)
 
     data = {
         "usuario": {
@@ -2432,7 +2441,7 @@ def lgpd_export(request):
                 "observacoes": c.notes,
                 "criada_em": c.created_at.isoformat(),
             }
-            for c in Credential.objects.filter(user=user)
+            for c in user.credential_set.all()
         ],
         "despesas": [
             {
@@ -2443,7 +2452,7 @@ def lgpd_export(request):
                 "observacoes": e.notes,
                 "parcelas": e.repeat_times,
             }
-            for e in Expense.objects.filter(user=user)
+            for e in user.expense_set.all()
         ],
         "receitas": [
             {
@@ -2453,7 +2462,7 @@ def lgpd_export(request):
                 "observacoes": i.notes,
                 "parcelas": i.repeat_times,
             }
-            for i in Income.objects.filter(user=user)
+            for i in user.income_set.all()
         ],
         "sessoes_login": [
             {
@@ -2463,7 +2472,7 @@ def lgpd_export(request):
                 "ip": s.ip_address,
                 "login_em": s.logged_in_at.isoformat(),
             }
-            for s in LoginSession.objects.filter(user=user)
+            for s in user.login_session_set.all()
         ],
         "consentimentos": [
             {
@@ -2472,7 +2481,7 @@ def lgpd_export(request):
                 "ip": c.ip_address,
                 "data": c.created_at.isoformat(),
             }
-            for c in ConsentLog.objects.filter(user=user)
+            for c in user.consent_logs.all()
         ],
     }
 
@@ -2481,3 +2490,17 @@ def lgpd_export(request):
     response = HttpResponse(json_str, content_type='application/json')
     response['Content-Disposition'] = f'attachment; filename="margaridas-garden-dados-{user.username}.json"'
     return response
+
+
+import logging
+logger = logging.getLogger(__name__)
+
+@csrf_exempt
+def csp_report(request):
+    if request.method == "POST":
+        try:
+            import json
+            logger.warning("CSP violation: %s", json.loads(request.body))
+        except Exception:
+            pass
+    return HttpResponse(status=204)

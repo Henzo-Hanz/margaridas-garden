@@ -52,6 +52,7 @@ from .views import (
     lgpd_rights,
     lgpd_export,
     cookie_consent,
+    csp_report,
 )
 
 from mfa.views import MFAAuthView, MFADeleteView, MFAListView
@@ -174,6 +175,7 @@ urlpatterns = [
     path("lgpd/", lgpd_rights, name="lgpd"),
     path("lgpd/export/", lgpd_export, name="lgpd_export"),
     path("api/cookie-consent/", cookie_consent, name="cookie_consent"),
+    path("csp-report/", csp_report, name="csp_report"),
 
     # ==================== Password Reset ====================
     path(

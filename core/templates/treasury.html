@@ -23,8 +23,8 @@
         >
             {% if user.pfp != None %}
             <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
-            {% elif user.social_auth.exists %}
-            {% with social=user.social_auth.first %}
+            {% elif has_social_auth %}
+            {% with social=social_accounts.0 %}
             {% if social.extra_data.avatar_url %}
             <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
             {%  elif social.extra_data.player.avatarfull  %}
@@ -477,7 +477,7 @@
   {% load static %}
   <script src="{% static 'js/profile-menu.js' %}"></script>
     {% comment %} importa a biblioteca de gráficos {% endcomment %}
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js" integrity="sha384-9MhbyIRcBVQiiC7FSd7T38oJNj2Zh+EfxS7/vjhBi4OOT78NlHSnzM31EZRWR1LZ" crossorigin="anonymous"></script>
   {% comment %} importa as funções de autenticação {% endcomment %}
   <script src="{% static 'js/auth.js' %}"></script>
   {% comment %} importa as funções de redirecionamento {% endcomment %}

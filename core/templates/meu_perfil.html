@@ -18,8 +18,8 @@ Meu Perfil - Margarida's Garden
             <div class="seek-foto" data-modal="seek-photo" >
                 {% if user.pfp != None %}
                 <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}" >
-                {% elif user.social_auth.exists %}
-                {% with social=user.social_auth.first %}
+                {% elif has_social_auth %}
+                {% with social=social_accounts.0 %}
                 {% if social.extra_data.avatar_url %}
                 <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
                 {%  elif social.extra_data.player.avatarfull  %}
@@ -87,8 +87,8 @@ Meu Perfil - Margarida's Garden
         <div class="profile-info-row">
             <span class="info-label">Metodo de login</span>
             <span class="info-value">
-            {% if user.social_auth.exists %}
-            {% for social in request.user.social_auth.all %}
+            {% if has_social_auth %}
+            {% for social in social_accounts %}
             Logado com {{social.provider}}<br/>
             {% endfor %}
             {% else %}
@@ -130,8 +130,8 @@ Meu Perfil - Margarida's Garden
         </div>
         {% if user.pfp %}
             <img src="{% url 'serve_pfp' user.id %}" alt="Foto de perfil de {{user.username}}">
-            {% elif user.social_auth.exists %}
-            {% with social=user.social_auth.first %}
+            {% elif has_social_auth %}
+            {% with social=social_accounts.0 %}
             {% if social.extra_data.avatar_url %}
             <img src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
             {%  elif social.extra_data.player.avatarfull  %}
@@ -148,7 +148,7 @@ Meu Perfil - Margarida's Garden
         <form class="profile-modal-form" id="photo-form" method="post" action="/save_pfp/" enctype="multipart/form-data">
             {% csrf_token %}
             <label for="profile-photo">Nova foto</label>
-            <input id="profile-photo" name="photo" type="file" accept="image/*" onchange="checkSize(this)">
+            <input id="profile-photo" name="photo" type="file" accept="image/*">
             <div class="profile-modal-actions">
                 <button class="profile-modal-secondary" type="button" data-close-modal="photo-modal">Cancelar</button>
                 <button class="profile-modal-primary" type="submit">Salvar foto</button>
@@ -212,7 +212,7 @@ Meu Perfil - Margarida's Garden
                     </div>
                     <form method="post" class="mfa-inline-form">
                         {% csrf_token %}
-                        <select name="mfa_trust_days" id="mfa-trust-days" onchange="this.form.submit()">
+                        <select name="mfa_trust_days" id="mfa-trust-days">
                             <option value="7" {% if mfa_trust_days == 7 %}selected{% endif %}>7 dias</option>
                             <option value="14" {% if mfa_trust_days == 14 %}selected{% endif %}>14 dias</option>
                             <option value="30" {% if mfa_trust_days == 30 %}selected{% endif %}>30 dias</option>
@@ -330,8 +330,8 @@ Meu Perfil - Margarida's Garden
         <div class="seek-modal-body">
             {% if user.pfp %}
             <img src="{% url 'serve_pfp' user.id %}" alt="Foto de perfil de {{user.username}}">
-            {% elif user.social_auth.exists %}
-            {% with social=user.social_auth.first %}
+            {% elif has_social_auth %}
+            {% with social=social_accounts.0 %}
             {% if social.extra_data.avatar_url %}
             <img src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
             {%  elif social.extra_data.player.avatarfull  %}

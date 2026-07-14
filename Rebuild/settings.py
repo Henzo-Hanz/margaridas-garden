@@ -28,6 +28,7 @@ from pathlib import Path
 from environ import environ
 import os
 import sys
+import tempfile
 
 env = environ.Env(DEBUG=(bool, False))
 
@@ -131,7 +132,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'social_django.context_processors.backends',
                 'social_django.context_processors.login_redirect',
-
+                'core.context_processors.social_accounts',
             ],
         },
     },
@@ -157,6 +158,9 @@ WSGI_APPLICATION = 'Rebuild.wsgi.application'
 DATABASES = {
     'default': env.db('DATABASE_URL', default='sqlite:///db.sqlite3')
 }
+# ponytail: Supavisor / PgBouncer mode transaction = no prepared statements
+DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+DATABASES['default']['CONN_MAX_AGE'] = 0
 
 # =============================================================================
 # AUTENTICACAO
@@ -215,10 +219,16 @@ HIJACK_LOGOUT_REDIRECT_URL = LOGIN_URL
 
 CACHES = {
     'default': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': os.path.join(tempfile.gettempdir(), 'django_cache'),
+    },
+    'rate_limit': {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'django_cache_table',
-    }
+    },
 }
+# ponytail: default = FileBasedCache em /tmp. rate_limit = DatabaseCache (persiste
+# entre cold starts e compartilha entre multiplas instancias Vercel).
 
 # =============================================================================
 # SEGURANCA AVANCADA
@@ -417,7 +427,15 @@ CSP_FRAME_SRC = ("'self'",)
 CSP_OBJECT_SRC = ("'none'",)
 CSP_BASE_URI = ("'self'",)
 CSP_FORM_ACTION = ("'self'", "https://steamcommunity.com/openid/login")
-CSP_INCLUDE_NONCE_IN = ('script-src',)  # nonces for inline <script> blocks
+# =============================================================================
+# CSP — Report-Only mode (watching violations via /csp-report/)
+# To enforce: comment CSP_REPORT_ONLY below and set CSP_REPORT_ONLY = False
+# =============================================================================
+# Remove (or set False) to enforce CSP:
+CSP_REPORT_ONLY = True
+# After collecting reports for a few days with zero unexpected violations,
+# switch to enforcement by removing the CSP_REPORT_ONLY line above.
+CSP_REPORT_URI = "/csp-report/"
 
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG

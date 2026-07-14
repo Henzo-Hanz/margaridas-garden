@@ -1070,9 +1070,9 @@
       <div class="item-card expense-card ${projectionClass}">
         <div class="item-info">
           <h4>${displayName}${exp.repeat_times > 1 ? ` <span class="installment-badge">${exp.installment_number}/${exp.repeat_times}</span>` : ""}${projectionBadge}</h4>
-          <p class="item-detail">📅 ${formatDate(exp.date)}${isProjection ? ' <span style="color: #999; font-style: italic;">(futuro)</span>' : ''}</p>
+          <p class="item-detail">📅 ${formatDate(exp.date)}${isProjection ? ' <span class="future-label">(futuro)</span>' : ''}</p>
           <p class="item-detail">💳 ${getMethodLabel(exp.method)}</p>
-          ${exp.notes ? `<p class="item-detail item-notes">📝 ${exp.notes}</p>` : exp.installment_number === 1 && exp.series_total > 1 ? `<p class="item-detail item-notes" style="color: var(--flower-rose); font-size: .8rem;">⚠️ Mãe de ${exp.series_total} — apagar esta remove as futuras</p>` : ""}
+          ${exp.notes ? `<p class="item-detail item-notes">📝 ${exp.notes}</p>` : exp.installment_number === 1 && exp.series_total > 1 ? `<p class="item-detail item-notes series-warning">⚠️ Mãe de ${exp.series_total} — apagar esta remove as futuras</p>` : ""}
         </div>
         <div class="item-controls">
           <div class="item-value expense-value">${formatCurrency(exp.value)}</div>
@@ -1241,8 +1241,8 @@
       <div class="item-card income-card ${isProjection ? 'installment-projection' : ''}">
         <div class="item-info">
           <h4>${inc.name}${inc.repeat_times > 1 ? ` <span class="installment-badge">${inc.installment_number}/${inc.repeat_times}</span>` : ""}${projectionBadge}</h4>
-          <p class="item-detail">📅 ${formatDate(inc.date)}${isProjection ? ' <span style="color: #999; font-style: italic;">(futuro)</span>' : ''}</p>
-          ${inc.notes ? `<p class="item-detail item-notes">📝 ${inc.notes}</p>` : inc.installment_number === 1 && inc.series_total > 1 ? `<p class="item-detail item-notes" style="color: var(--flower-rose); font-size: .8rem;">⚠️ Mãe de ${inc.series_total} — apagar esta remove as futuras</p>` : ""}
+          <p class="item-detail">📅 ${formatDate(inc.date)}${isProjection ? ' <span class="future-label">(futuro)</span>' : ''}</p>
+          ${inc.notes ? `<p class="item-detail item-notes">📝 ${inc.notes}</p>` : inc.installment_number === 1 && inc.series_total > 1 ? `<p class="item-detail item-notes series-warning">⚠️ Mãe de ${inc.series_total} — apagar esta remove as futuras</p>` : ""}
         </div>
         <div class="item-controls">
           <div class="item-value income-value">${formatCurrency(inc.value)}</div>

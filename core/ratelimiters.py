@@ -20,7 +20,8 @@ Nota sobre deployment:
 import hashlib
 import ipaddress
 import logging
-from django.core.cache import cache
+from django.core.cache import caches
+cache = caches['rate_limit']
 from django.conf import settings
 from utils.midlewares import notify_error
 

@@ -5,8 +5,8 @@
     <div class="profile-menu-avatar">
     <img class="social-img" src="{% url 'serve_pfp' user.id %}" alt="pfp de {{user.username}}">
     </div>
-    {% elif user.social_auth.exists %}
-    {% with social=user.social_auth.first %}
+    {% elif has_social_auth %}
+    {% with social=social_accounts.0 %}
     {% if social.extra_data.avatar_url %}
     <img class="social-img" src="{{ social.extra_data.avatar_url }}" alt="Avatar de {{user.username}}">
     {% elif social.extra_data.player.avatarfull %}
