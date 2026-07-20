@@ -2410,10 +2410,10 @@ def lgpd_export(request):
     from django.db.models import Prefetch
     user = User.objects.prefetch_related(
         'social_auth',
-        Prefetch('credential_set', queryset=Credential.objects.only('service_name', 'username', 'notes', 'created_at')),
-        Prefetch('expense_set', queryset=Expense.objects.only('name', 'value', 'date', 'method', 'notes', 'repeat_times')),
-        Prefetch('income_set', queryset=Income.objects.only('name', 'value', 'date', 'notes', 'repeat_times')),
-        Prefetch('login_session_set', queryset=LoginSession.objects.only('browser', 'os', 'device_name', 'ip_address', 'logged_in_at')),
+        Prefetch('credentials', queryset=Credential.objects.only('service_name', 'username', 'notes', 'created_at')),
+        Prefetch('expenses', queryset=Expense.objects.only('name', 'value', 'date', 'method', 'notes', 'repeat_times')),
+        Prefetch('incomes', queryset=Income.objects.only('name', 'value', 'date', 'notes', 'repeat_times')),
+        Prefetch('login_sessions', queryset=LoginSession.objects.only('browser', 'os', 'device_name', 'ip_address', 'logged_in_at')),
         Prefetch('consent_logs', queryset=ConsentLog.objects.only('consent_type', 'version', 'ip_address', 'created_at')),
     ).get(pk=request.user.pk)
 
@@ -2441,7 +2441,7 @@ def lgpd_export(request):
                 "observacoes": c.notes,
                 "criada_em": c.created_at.isoformat(),
             }
-            for c in user.credential_set.all()
+            for c in user.credentials.all()
         ],
         "despesas": [
             {
@@ -2452,7 +2452,7 @@ def lgpd_export(request):
                 "observacoes": e.notes,
                 "parcelas": e.repeat_times,
             }
-            for e in user.expense_set.all()
+            for e in user.expenses.all()
         ],
         "receitas": [
             {
@@ -2462,7 +2462,7 @@ def lgpd_export(request):
                 "observacoes": i.notes,
                 "parcelas": i.repeat_times,
             }
-            for i in user.income_set.all()
+            for i in user.incomes.all()
         ],
         "sessoes_login": [
             {
@@ -2472,7 +2472,7 @@ def lgpd_export(request):
                 "ip": s.ip_address,
                 "login_em": s.logged_in_at.isoformat(),
             }
-            for s in user.login_session_set.all()
+            for s in user.login_sessions.all()
         ],
         "consentimentos": [
             {

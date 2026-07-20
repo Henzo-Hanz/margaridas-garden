@@ -20,6 +20,7 @@ import logging
 import secrets
 from django.http import JsonResponse
 from django.conf import settings
+from django.middleware.csrf import _does_token_match
 from django.utils.deprecation import MiddlewareMixin
 from django.views.decorators.csrf import csrf_exempt
 from django.core.cache import cache
@@ -257,6 +258,7 @@ def api_csrf_or_token_auth(view_func):
     @functools.wraps(view_func)
     @csrf_exempt
     def wrapper(request, *args, **kwargs):
+        request.csrf_processing_done = True
         # Se nao estiver autenticado, nao ha risco de CSRF
         if not request.user.is_authenticated:
             return JsonResponse(
@@ -299,7 +301,7 @@ def api_csrf_or_token_auth(view_func):
                 status=403
             )
 
-        if not secrets.compare_digest(cookie_token, header_token):
+        if not _does_token_match(header_token, cookie_token):
             return JsonResponse(
                 {"detail": "CSRF token invalido"},
                 status=403

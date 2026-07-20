@@ -40,109 +40,79 @@
       return c;
     }
 
+    // ponytail: responsive:false avoids Chart.js <style> injection, CSP-compliant
+    Chart.defaults.responsive = false;
+    var resizeObservers = {};
+
     // Gerenciar state dos modais de gráficos
     let chartModalState = {
-      methodChart: { clonedCanvas: null },
-      monthlyChart: { clonedCanvas: null },
-      patrimonyChart: { clonedCanvas: null }
+      methodChart: { modalInstance: null },
+      monthlyChart: { modalInstance: null },
+      patrimonyChart: { modalInstance: null }
     };
     var chartRegistry = {};
-    //função que abre o modal e clona o gráfico
-    function openChartModal(chartId) {
-      const chartElement = document.getElementById(chartId);
-      if (!chartElement) return;
 
-      // Obter informações do modal correspondente para não pegar o id do original e fazer ele "sumir"
-      let modalId = '';
-      if (chartId === 'methodChart') modalId = 'methodChartModal';
-      else if (chartId === 'monthlyChart') modalId = 'monthlyChartModal';
-      else if (chartId === 'patrimonyChart') modalId = 'patrimonyChartModal';
-
-      const modal = document.getElementById(modalId);
-      if (!modal) return;
-
-      // O canvas original permanece SEMPRE em seu lugar, nunca é movido
-      
-      // Remover clone anterior se existir
-      if (chartModalState[chartId].clonedCanvas) {
-        chartModalState[chartId].clonedCanvas.remove();
+    function copyOpts(o) {
+      if (typeof o !== 'object' || o === null) return o;
+      if (Array.isArray(o)) return o.map(copyOpts);
+      var c = {};
+      for (var k in o) {
+        if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = copyOpts(o[k]);
       }
-
-      // Criar novo canvas para clonar no modal
-      const clonedCanvas = document.createElement('canvas');
-      const cloneId = `${chartId}-modal-clone`;
-      clonedCanvas.id = cloneId;
-      clonedCanvas.className = 'chart-modal-clone';
-      
-      // Copiar dimensões exatas do original
-      clonedCanvas.width = chartElement.width;
-      clonedCanvas.height = chartElement.height;
-      
-      // Copiar a renderização visual do canvas original para o clonado
-      const ctx = clonedCanvas.getContext('2d');
-      ctx.drawImage(chartElement, 0, 0);
-      
-      // Aplicar dimensões responsivas para o modal
-      const maxWidth = window.innerWidth - 40; // Subtrair padding
-      const maxHeight = window.innerHeight - 80; // Subtrair espaço topo/bottom
-      const aspectRatio = chartElement.width / chartElement.height;
-      
-      let finalWidth = Math.min(maxWidth, 1000);
-      let finalHeight = finalWidth / aspectRatio;
-      
-      if (finalHeight > maxHeight) {
-        finalHeight = maxHeight;
-        finalWidth = finalHeight * aspectRatio;
-      }
-      
-      clonedCanvas.style.maxWidth = 'calc(100vw - 40px)';
-      clonedCanvas.style.maxHeight = '70vh';
-      clonedCanvas.style.width = finalWidth + 'px';
-      clonedCanvas.style.height = finalHeight + 'px';
-      clonedCanvas.style.display = 'block';
-      clonedCanvas.style.margin = '0 auto';
-      
-      // Limpar modal e adicionar canvas clonado
-      const modalContent = modal.querySelector('.modal-overlay-content') || modal;
-      modalContent.innerHTML = '';
-      modalContent.appendChild(clonedCanvas);
-      
-      // Guardar referência do canvas clonado
-      chartModalState[chartId].clonedCanvas = clonedCanvas;
-
-      // Mostra o modal
-      modal.classList.remove('hidden');
-      modal.style.display = 'flex';
-
-      // Desabilitar scroll da página
-      document.body.style.overflow = 'hidden';
+      return c;
     }
-    //função que fecha o modal e remove o canvas clonado
-    function closeModal(modalId, event) {
-      if (event) {
-        event.stopPropagation();
+
+    function openChartModal(chartId) {
+      const chart = chartRegistry[chartId];
+      if (!chart) return;
+
+      const modal = document.getElementById(chartId + 'Modal');
+      if (!modal) return;
+
+      if (chartModalState[chartId].modalInstance) {
+        chartModalState[chartId].modalInstance.destroy();
+        chartModalState[chartId].modalInstance = null;
       }
+
+      const modalContent = modal.querySelector('.modal-overlay-content') || modal;
+      modalContent.innerHTML = '<canvas id="' + chartId + '-modal-canvas" class="chart-modal-clone"></canvas>';
+
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      requestAnimationFrame(function () {
+        const canvas = document.getElementById(chartId + '-modal-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const data = JSON.parse(JSON.stringify(chart.config.data));
+        const options = copyOpts(chart.config.options);
+        options.responsive = false;
+        options.maintainAspectRatio = false;
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+        chartModalState[chartId].modalInstance = new Chart(ctx, {
+          type: chart.config.type,
+          data: data,
+          options: options,
+          plugins: chart.config.plugins || []
+        });
+      });
+    }
+
+    function closeModal(modalId, event) {
+      if (event) event.stopPropagation();
 
       const modal = document.getElementById(modalId);
       if (!modal) return;
 
-      // Descobrir qual chart está neste modal
-      let chartId = '';
-      if (modalId === 'methodChartModal') chartId = 'methodChart';
-      else if (modalId === 'monthlyChartModal') chartId = 'monthlyChart';
-      else if (modalId === 'patrimonyChartModal') chartId = 'patrimonyChart';
+      const chartId = modalId.replace('Modal', '');
 
-      // Remover APENAS o canvas clonado (o original nunca foi tocado)
-      if (chartModalState[chartId].clonedCanvas) {
-        chartModalState[chartId].clonedCanvas.remove();
-        chartModalState[chartId].clonedCanvas = null;
+      if (chartModalState[chartId].modalInstance) {
+        chartModalState[chartId].modalInstance.destroy();
+        chartModalState[chartId].modalInstance = null;
       }
 
-      // Esconder modal
       modal.classList.add('hidden');
-      modal.style.display = 'none';
-
-      // Reabilitar scroll
       document.body.style.overflow = 'auto';
     }
     let expenses = [];
@@ -563,9 +533,29 @@
         if (existingChart) existingChart.destroy();
       }
 
+      if (resizeObservers[canvasId]) {
+        resizeObservers[canvasId].disconnect();
+        delete resizeObservers[canvasId];
+      }
+
       if (canvasId === "methodChart") methodChart = null;
       else if (canvasId === "monthlyChart") monthlyChart = null;
       else if (canvasId === "patrimonyChart") patrimonyChart = null;
+
+      const parent = canvas.parentElement;
+      if (parent) {
+        canvas.width = parent.clientWidth || 300;
+        canvas.height = parent.clientHeight || 150;
+        var ro = new ResizeObserver(function () {
+          if (!canvas.parentElement) return;
+          canvas.width = canvas.parentElement.clientWidth || 300;
+          canvas.height = canvas.parentElement.clientHeight || 150;
+          var c = Chart.getChart(canvas);
+          if (c) c.resize();
+        });
+        ro.observe(parent);
+        resizeObservers[canvasId] = ro;
+      }
 
       return canvas.getContext("2d");
     }
@@ -748,33 +738,11 @@
       await loadExpenses();
       await loadIncomes();
       await loadPatrimonyChart();
-      setPeriod("12m"); // Define período padrão e carrega análises
-
-      // Listener para recalcular canvas ao redimensionar janela
-      window.addEventListener('resize', function() {
-        Object.keys(chartModalState).forEach(chartId => {
-          if (chartModalState[chartId].clonedCanvas) {
-            const clonedCanvas = chartModalState[chartId].clonedCanvas;
-            const originalCanvas = document.getElementById(chartId);
-            if (originalCanvas && clonedCanvas.parentElement) {
-              const maxWidth = window.innerWidth - 40;
-              const maxHeight = window.innerHeight - 80;
-              const aspectRatio = originalCanvas.width / originalCanvas.height;
-              
-              let finalWidth = Math.min(maxWidth, 1000);
-              let finalHeight = finalWidth / aspectRatio;
-              
-              if (finalHeight > maxHeight) {
-                finalHeight = maxHeight;
-                finalWidth = finalHeight * aspectRatio;
-              }
-              
-              clonedCanvas.style.width = finalWidth + 'px';
-              clonedCanvas.style.height = finalHeight + 'px';
-            }
-          }
-        });
+      document.querySelectorAll(".tab-buttons .tab-btn").forEach(btn => {
+        btn.classList.remove("loading");
+        btn.disabled = false;
       });
+      setPeriod("12m"); // Define período padrão e carrega análises
 
       // Tab switching
       document.querySelectorAll('[data-tab]').forEach(function(el) {
@@ -1362,12 +1330,10 @@
 
     function updateMethodChart(labels, values, itemColors) {
       if (methodChart) {
-        methodChart.data.labels = labels;
-        methodChart.data.datasets[0].data = values;
-        if (itemColors) methodChart.data.datasets[0].backgroundColor = itemColors;
-        methodChart.update();
-        return;
+        methodChart.destroy();
+        methodChart = null;
       }
+      chartRegistry.methodChart = null;
       const ctx = resetCanvas("methodChart");
       if (!ctx) return;
       methodChart = new Chart(ctx, {
@@ -1392,7 +1358,6 @@
           ],
         },
         options: {
-          responsive: true,
           maintainAspectRatio: false,
           plugins: {
             legend: {
@@ -1571,7 +1536,6 @@
         type: "bar",
         data: { labels, datasets },
         options: {
-          responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: "x" },
           plugins: {
@@ -1607,14 +1571,8 @@
 
     function updateMonthlyChart(labels, expenses, incomes, balance) {
       if (monthlyChart) {
-        monthlyChart.data.labels = labels;
-        monthlyChart.data.datasets[0].data = expenses;
-        monthlyChart.data.datasets[1].data = incomes;
-        monthlyChart.data.datasets[2].data = balance;
-        monthlyChart.data.datasets[2].backgroundColor = balance.map((v) => colorBalance(v));
-        monthlyChart.data.datasets[2].borderColor = balance.map((v) => colorBalance(v));
-        monthlyChart.update();
-        return;
+        monthlyChart.destroy();
+        monthlyChart = null;
       }
       const ctx = resetCanvas("monthlyChart");
       if (!ctx) return;
@@ -1647,7 +1605,6 @@
           ],
         },
         options: {
-          responsive: true,
           maintainAspectRatio: false,
           plugins: {
             customCanvasBackgroundColor: {
@@ -1711,8 +1668,9 @@
               },
             },
           },
-        },
-      )};
+        });
+        chartRegistry.monthlyChart = monthlyChart;
+      }
     
 
     function parseMonths(monthsData) {
@@ -1976,7 +1934,6 @@
               ],
             },
             options: {
-              responsive: true,
               maintainAspectRatio: false,
               plugins: {
                 customCanvasBackgroundColor: {

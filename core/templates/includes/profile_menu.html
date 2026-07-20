@@ -31,11 +31,23 @@
   </div>
   <div class="profile-menu-section">
     <a href="/meu_perfil/" class="profile-menu-item" role="menuitem" tabindex="0">Meu perfil</a>
+    {% if request.path != '/dashboard/' %}
+    <a href="/dashboard/" class="profile-menu-item" role="menuitem" tabindex="0">Dashboard</a>
+    {% endif %}
+    {% if request.path != '/garden/' %}
     <a href="/garden/" class="profile-menu-item" role="menuitem" tabindex="0">Margarida's Garden</a>
+    {% endif %}
+    {% if request.path != '/treasury/' %}
     <a href="/treasury/" class="profile-menu-item" role="menuitem" tabindex="0">Margarida's Treasury</a>
+    {% endif %}
+    {% if request.path != '/temas/' %}
     <a href="/temas/" class="profile-menu-item" role="menuitem" tabindex="0">Temas</a>
+    {% endif %}
   </div>
   <div class="profile-menu-section">
     <div class="profile-menu-item profile-menu-item-danger" role="menuitem" tabindex="0" id="logout-btn">Sair</div>
+  </div>
+  <div class="profile-menu-section">
+    <a href="/lgpd/" class="profile-menu-item" role="menuitem" tabindex="0">LGPD — Seus direitos</a>
   </div>
 </div>

@@ -2632,6 +2632,12 @@ button, input[type="button"], input[type="submit"] {
   box-sizing: border-box;
 }
 
+.modal-overlay-content {
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
 .modal-overlay.hidden {
   display: none;
   pointer-events: none;
@@ -2711,10 +2717,8 @@ button, input[type="button"], input[type="submit"] {
 
 /* Canvas responsivo dentro de modais */
 .chart-modal-clone {
-  max-width: 100%;
-  max-height: 70vh;
-  width: auto;
-  height: auto;
+  width: 30rem !important;
+  height: 30rem !important;
   display: block !important;
   margin: 0 auto;
 }
@@ -5189,28 +5193,6 @@ button.edit-button:hover {
   flex-shrink: 0;
 }
 
-/* Close buttons */
-.Close-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--text-secondary);
-  font-size: 1rem;
-  line-height: 1;
-  transition: background 0.15s, color 0.15s;
-}
-
-.Close-button:hover {
-  background: rgba(0, 0, 0, 0.12);
-  color: var(--text-dark);
-}
-
 /* ==================== LGPD / PRIVACIDADE ==================== */
 
 .lgpd-container {
@@ -5277,6 +5259,14 @@ button.edit-button:hover {
   border-radius: 12px;
   padding: 1.2rem;
   border: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+}
+.lgpd-right-card > :last-child {
+  margin-top: auto;
+}
+.lgpd-right-card .btn-submit {
+  color: var(--text-on-primary);
 }
 
 .lgpd-right-card h3 {
