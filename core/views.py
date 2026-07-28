@@ -1023,6 +1023,8 @@ def _parse_money_value(value):
     if not amount.is_finite():
         raise ValidationError("O valor deve ser um numero.")
     validate_positive_value(amount)
+    if amount > Decimal("9999999999.99"):
+        raise ValidationError("Valor muito alto.")
     return amount
 
 
@@ -2401,6 +2403,59 @@ def cookie_consent(request):
             ip_address=get_client_ip(request) if request.user.is_authenticated else None,
         )
     return JsonResponse({"status": "ok"})
+
+
+@login_required(login_url="/login/")
+@require_POST
+def accept_consent(request):
+    """Registra consentimento de privacidade e termos para usuario logado."""
+    user = request.user
+    if not ConsentLog.objects.filter(user=user, consent_type='privacy').exists():
+        ConsentLog.objects.create(
+            user=user,
+            consent_type='privacy',
+            version='1.0',
+            ip_address=get_client_ip(request),
+            user_agent=request.META.get('HTTP_USER_AGENT', '')[:500],
+        )
+    if not ConsentLog.objects.filter(user=user, consent_type='terms').exists():
+        ConsentLog.objects.create(
+            user=user,
+            consent_type='terms',
+            version='1.0',
+            ip_address=get_client_ip(request),
+            user_agent=request.META.get('HTTP_USER_AGENT', '')[:500],
+        )
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({"status": "ok"})
+    return redirect("lgpd")
+
+
+@login_required(login_url="/login/")
+@require_POST
+def revoke_consent(request, consent_type):
+    """Revoga um tipo de consentimento do usuario."""
+    user = request.user
+    ConsentLog.objects.filter(user=user, consent_type=consent_type).delete()
+    return redirect("lgpd")
+
+
+@login_required(login_url="/login/")
+@require_POST
+def dpo_contact(request):
+    """Envia mensagem de contato para o DPO via email."""
+    from utils.email_admin import enviar_email_generico
+    motivo = request.POST.get("motivo", "").strip()
+    mensagem = request.POST.get("mensagem", "").strip()
+    if not motivo or not mensagem:
+        return JsonResponse({"status": "error", "detail": "Preencha todos os campos."}, status=400)
+    user = request.user
+    corpo = f"Motivo: {motivo}\n\nMensagem:\n{mensagem}\n\n---\nEnviado por: {user.get_full_name() or user.username} <{user.email}>"
+    enviar_email_generico(
+        assunto=f"[LGPD - DPO] {motivo}",
+        mensagem=corpo,
+    )
+    return JsonResponse({"status": "ok", "detail": "Mensagem enviada com sucesso. Responderemos em breve."})
 
 
 @login_required(login_url="/login/")

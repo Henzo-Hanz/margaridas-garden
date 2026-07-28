@@ -51,7 +51,10 @@ from .views import (
     terms,
     lgpd_rights,
     lgpd_export,
+    dpo_contact,
     cookie_consent,
+    accept_consent,
+    revoke_consent,
     csp_report,
 )
 
@@ -174,7 +177,10 @@ urlpatterns = [
     path("termos/", terms, name="terms"),
     path("lgpd/", lgpd_rights, name="lgpd"),
     path("lgpd/export/", lgpd_export, name="lgpd_export"),
+    path("api/dpo-contact/", dpo_contact, name="dpo_contact"),
     path("api/cookie-consent/", cookie_consent, name="cookie_consent"),
+    path("api/accept-consent/", accept_consent, name="accept_consent"),
+    path("api/revoke-consent/<str:consent_type>/", revoke_consent, name="revoke_consent"),
     path("csp-report/", csp_report, name="csp_report"),
 
     # ==================== Password Reset ====================

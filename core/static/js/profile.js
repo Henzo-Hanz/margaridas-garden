@@ -104,8 +104,9 @@ if (deleteForm) {
         const errorEl = document.getElementById("delete-error");
         const usernameInput = document.getElementById("delete-confirm-username");
         const phraseInput = document.getElementById("delete-confirm-phrase");
+        const expectedUsername = deleteForm.dataset.username;
 
-        if (usernameInput.value.trim() !== "{{ user.username|escapejs }}") {
+        if (usernameInput.value.trim() !== expectedUsername) {
             errorEl.textContent = "Nome de usuário não corresponde.";
             errorEl.style.display = "block";
             return;

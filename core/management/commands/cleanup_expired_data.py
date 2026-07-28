@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from datetime import timedelta
-from core.models import LoginSession, RateLimitAuditLog, CredentialAccessLog
+from core.models import LoginSession, RateLimitAuditLog, CredentialAccessLog, RateLimitCounter
 
 
 class Command(BaseCommand):
@@ -11,8 +11,8 @@ class Command(BaseCommand):
         now = timezone.now()
 
         login_deleted, _ = LoginSession.objects.filter(
-            last_activity__lt=now - timedelta(days=90)
-        ).exclude(last_activity=None).delete()
+            logged_in_at__lt=now - timedelta(days=30)
+        ).delete()
         self.stdout.write(f"Sessoes de login expiradas removidas: {login_deleted}")
 
         rate_deleted, _ = RateLimitAuditLog.objects.filter(
@@ -24,5 +24,10 @@ class Command(BaseCommand):
             timestamp__lt=now - timedelta(days=365)
         ).delete()
         self.stdout.write(f"Logs de acesso a credenciais expirados removidos: {access_deleted}")
+
+        counter_deleted, _ = RateLimitCounter.objects.filter(
+            expires_at__lt=now
+        ).delete()
+        self.stdout.write(f"Contadores de rate limit expirados removidos: {counter_deleted}")
 
         self.stdout.write(self.style.SUCCESS("Limpeza de dados expirados concluida."))

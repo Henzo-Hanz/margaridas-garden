@@ -14,8 +14,37 @@
 <link href="https://fonts.googleapis.com/css2?family=Domine:wght@400..700&family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
   {% block extra_css %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}" data-consent-pending="{{ consent_pending|yesno:'true,' }}">
   {% block content %}{% endblock %}
+
+  <div id="consent-bar" class="consent-bar hidden">
+    <div class="consent-bar-body">
+      <span>Para usar o Margarida's Garden, você precisa aceitar nossa <a href="/privacidade/">Política de Privacidade</a> e <a href="/termos/">Termos de Uso</a>.</span>
+      <div class="consent-bar-actions">
+        <button id="consent-accept" class="btn-submit cookie-btn">Aceitar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cookie-banner" class="cookie-banner hidden">
+    <div class="cookie-banner-content">
+      <p>Ao utilizar o Margarida's Garden, você concorda com o tratamento de dados pessoais conforme nossa Política de Privacidade. Utilizamos cookies essenciais para o funcionamento da plataforma.</p>
+      <div class="cookie-banner-links">
+        <a href="/privacidade/">Política de Privacidade</a>
+        <span class="cookie-links-sep">|</span>
+        <a href="/termos/">Termos de Uso</a>
+        <span class="cookie-links-sep">|</span>
+        <a href="/lgpd/">Direitos LGPD</a>
+        <span class="cookie-links-sep">|</span>
+      </div>
+      <div class="cookie-banner-actions">
+        <button id="cookie-accept" class="btn-submit cookie-btn">Aceitar e continuar</button>
+      </div>
+    </div>
+  </div>
+
   {% block scripts %}{% endblock %}
+  <script src="{% static 'js/cookie.js' %}"></script>
+  <script src="{% static 'js/consent.js' %}"></script>
 </body>
 </html>

@@ -285,6 +285,31 @@ class RateLimitAuditLog(models.Model):
         return f"[{self.event_type}] {self.ip_address} em {self.timestamp}"
 
 
+class RateLimitCounter(models.Model):
+    """Contador de rate limiting persistido em banco.
+
+    Substitui o DatabaseCache para evitar culling que removeria
+    contadores antes do TTL. Cada identificador tem expiracao
+    propria — sem limite de linhas, apenas TTL.
+    """
+
+    identifier = models.CharField(max_length=255, unique=True, db_index=True)
+    count = models.PositiveIntegerField(default=1)
+    expires_at = models.DateTimeField(db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Contador de Rate Limit"
+        verbose_name_plural = "Contadores de Rate Limit"
+
+    def is_expired(self):
+        from django.utils import timezone
+        return timezone.now() >= self.expires_at
+
+    def __str__(self):
+        return f"{self.identifier}: {self.count} (expira {self.expires_at})"
+
+
 class TrustedDevice(models.Model):
     """Dispositivo confiado para adiar verificacao MFA.
 

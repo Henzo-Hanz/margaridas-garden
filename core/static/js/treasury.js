@@ -40,9 +40,8 @@
       return c;
     }
 
-    // ponytail: responsive:false avoids Chart.js <style> injection, CSP-compliant
-    Chart.defaults.responsive = false;
-    var resizeObservers = {};
+
+
 
     // Gerenciar state dos modais de gráficos
     let chartModalState = {
@@ -60,6 +59,75 @@
         if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = copyOpts(o[k]);
       }
       return c;
+    }
+
+    function isMobile() {
+      return window.innerWidth < 768;
+    }
+
+    function isPortrait() {
+      return window.innerHeight > window.innerWidth;
+    }
+
+    function buildRotatePrompt() {
+      var div = document.createElement('div');
+      div.className = 'rotate-prompt';
+      div.setAttribute('aria-label', 'Gire o dispositivo para modo paisagem');
+      var icon = document.createElement('div');
+      icon.className = 'rotate-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      div.appendChild(icon);
+      var msg = document.createElement('p');
+      msg.textContent = 'Gire o celular para o modo paisagem';
+      div.appendChild(msg);
+      return div;
+    }
+
+    function handleMobileOrientation(chartId, modal) {
+      var canvas = document.getElementById(chartId + '-modal-canvas');
+      var prompt = modal.querySelector('.rotate-prompt');
+
+      if (isPortrait()) {
+        if (!prompt) {
+          prompt = buildRotatePrompt();
+          var content = modal.querySelector('.modal-overlay-content');
+          if (content) content.prepend(prompt);
+        }
+        if (canvas) canvas.style.display = 'none';
+      } else {
+        if (prompt) prompt.style.display = 'none';
+        if (canvas) canvas.style.display = 'block';
+      }
+    }
+
+    let timeout_id = 0;
+    function onOrientationChange(chartId) {
+      var modal = document.getElementById(chartId + 'Modal');
+      if (!modal) return;
+      handleMobileOrientation(chartId, modal);
+      if (!isPortrait()) {
+        timeout_id = setTimeout(function () {
+          var inst = chartModalState[chartId].modalInstance;
+          if (inst) {
+            var canvas = document.getElementById(chartId + '-modal-canvas');
+            if (canvas) {
+              canvas.width = canvas.clientWidth;
+              canvas.height = canvas.clientHeight;
+              inst.resize();
+            }
+          }
+          clearTimeout(timeout_id)
+        }, 150);
+      }
+    }
+
+    function setupMobileChart(chartId, modal, canvas) {
+      handleMobileOrientation(chartId, modal);
+      var handler = function () { onOrientationChange(chartId); };
+      window.addEventListener('resize', handler);
+      modal._orientCleanup = function () {
+        window.removeEventListener('resize', handler);
+      };
     }
 
     function openChartModal(chartId) {
@@ -83,19 +151,60 @@
       requestAnimationFrame(function () {
         const canvas = document.getElementById(chartId + '-modal-canvas');
         if (!canvas) return;
+
+        var origCanvas = chart.canvas;
+        var viewW = window.innerWidth * 0.85;
+        var viewH = window.innerHeight * 0.85;
+        var ratio = 1;
+
+        if (origCanvas && !isMobile()) {
+          var ow = origCanvas.width;
+          var oh = origCanvas.height;
+          if (ow > 0 && oh > 0) {
+            ratio = ow / oh;
+            var w = Math.min(viewW, ow * 1.4);
+            var h = w / ratio;
+            if (h > viewH) { h = viewH; w = h * ratio; }
+            canvas.style.width = Math.round(w) + 'px';
+            canvas.style.height = Math.round(h) + 'px';
+            canvas.width = Math.round(w);
+            canvas.height = Math.round(h);
+          }
+        }
+
+        if (!canvas.width || canvas.width < 10) {
+          canvas.width = canvas.clientWidth || viewW;
+          canvas.height = canvas.clientHeight || viewH;
+        }
+
         const ctx = canvas.getContext('2d');
         const data = JSON.parse(JSON.stringify(chart.config.data));
         const options = copyOpts(chart.config.options);
-        options.responsive = false;
         options.maintainAspectRatio = false;
-        canvas.width = canvas.clientWidth;
-        canvas.height = canvas.clientHeight;
+
+        if (isMobile()) {
+          options.plugins = options.plugins || {};
+          options.plugins.legend = {
+            position: 'left',
+            labels: {
+              color: themeTextColor(),
+              font: { size: 14 },
+              padding: 8,
+              boxWidth: 14,
+              usePointStyle: true,
+              pointStyle: 'circle',
+            },
+          };
+        }
+
         chartModalState[chartId].modalInstance = new Chart(ctx, {
           type: chart.config.type,
           data: data,
           options: options,
-          plugins: chart.config.plugins || []
+          plugins: (chart.config.plugins || []).slice()
         });
+
+        if (isMobile()) setupMobileChart(chartId, modal, canvas);
       });
     }
 
@@ -112,8 +221,18 @@
         chartModalState[chartId].modalInstance = null;
       }
 
+      if (modal._orientCleanup) {
+        modal._orientCleanup();
+        delete modal._orientCleanup;
+      }
+
       modal.classList.add('hidden');
       document.body.style.overflow = 'auto';
+      requestAnimationFrame(function() {
+        [methodChart, monthlyChart, patrimonyChart].forEach(function(c) {
+          if (c) c.update('none');
+        });
+      });
     }
     let expenses = [];
     let incomes = [];
@@ -533,11 +652,6 @@
         if (existingChart) existingChart.destroy();
       }
 
-      if (resizeObservers[canvasId]) {
-        resizeObservers[canvasId].disconnect();
-        delete resizeObservers[canvasId];
-      }
-
       if (canvasId === "methodChart") methodChart = null;
       else if (canvasId === "monthlyChart") monthlyChart = null;
       else if (canvasId === "patrimonyChart") patrimonyChart = null;
@@ -546,15 +660,6 @@
       if (parent) {
         canvas.width = parent.clientWidth || 300;
         canvas.height = parent.clientHeight || 150;
-        var ro = new ResizeObserver(function () {
-          if (!canvas.parentElement) return;
-          canvas.width = canvas.parentElement.clientWidth || 300;
-          canvas.height = canvas.parentElement.clientHeight || 150;
-          var c = Chart.getChart(canvas);
-          if (c) c.resize();
-        });
-        ro.observe(parent);
-        resizeObservers[canvasId] = ro;
       }
 
       return canvas.getContext("2d");
@@ -743,6 +848,7 @@
         btn.disabled = false;
       });
       setPeriod("12m"); // Define período padrão e carrega análises
+      updateTabIndicator(); // Inicializa indicador na aba ativa
 
       // Tab switching
       document.querySelectorAll('[data-tab]').forEach(function(el) {
@@ -750,6 +856,8 @@
           switchTab(this.getAttribute('data-tab'), e);
         });
       });
+
+      window.addEventListener("resize", function() { updateTabIndicator(); });
 
       // Expense/Income actions
       document.getElementById('expenses-tab').addEventListener('click', function(e) {
@@ -941,6 +1049,14 @@
     }
 
     // Mudar abas
+    function updateTabIndicator() {
+      var activeBtn = document.querySelector(".tab-buttons .tab-btn.active");
+      var container = document.querySelector(".tab-buttons");
+      if (!activeBtn || !container) return;
+      container.style.setProperty("--indicator-left", activeBtn.offsetLeft + "px");
+      container.style.setProperty("--indicator-width", activeBtn.offsetWidth + "px");
+    }
+
     function switchTab(tabName, event) {
       document
         .querySelectorAll(".tab-content")
@@ -960,11 +1076,16 @@
         event.target.classList.add("active");
       }
 
+      updateTabIndicator();
+
       if (tabName === "analytics") {
-        setTimeout(() => {
-          if (methodChart) methodChart.resize();
-          if (monthlyChart) monthlyChart.resize();
-          if (patrimonyChart) patrimonyChart.resize();
+        setTimeout(function() {
+          [methodChart, monthlyChart, patrimonyChart].forEach(function(c) {
+            if (!c) return;
+            var p = c.canvas.parentElement;
+            if (p) { c.canvas.width = p.clientWidth; c.canvas.height = p.clientHeight; }
+            c.resize();
+          });
         }, 100);
       }
     }
@@ -1328,6 +1449,32 @@
       return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
     }
 
+    function getMethodLegendConfig() {
+      if (window.innerWidth < 640) {
+        return {
+          position: "left",
+          labels: {
+            color: themeTextColor(),
+  font: { size: 14 },
+                padding: 8,
+                boxWidth: 14,
+            usePointStyle: true,
+            pointStyle: "circle",
+          },
+        };
+      }
+      return {
+        position: "left",
+        labels: {
+          color: themeTextColor(),
+          font: { size: 16, weight: "bold" },
+          padding: 20,
+          usePointStyle: true,
+          pointStyle: "circle",
+        },
+      };
+    }
+
     function updateMethodChart(labels, values, itemColors) {
       if (methodChart) {
         methodChart.destroy();
@@ -1360,19 +1507,7 @@
         options: {
           maintainAspectRatio: false,
           plugins: {
-            legend: {
-              position: "left",
-              labels: {
-                color: themeTextColor(),
-                font: {
-                  size: 16,
-                  weight: "bold",
-                },
-                padding: 20,
-                usePointStyle: true,
-                pointStyle: "circle",
-              },
-            },
+            legend: getMethodLegendConfig(),
             tooltip: {
               callbacks: {
                 label: function (context) {

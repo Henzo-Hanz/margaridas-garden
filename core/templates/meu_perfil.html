@@ -164,7 +164,7 @@ Meu Perfil - Margarida's Garden
             <h2 id="delete-modal-title">Apagar minha conta</h2>
             <button class="profile-modal-close" type="button" aria-label="Fechar modal" data-close-modal="delete-modal">&times;</button>
         </div>
-        <form class="profile-modal-form" id="delete-form">
+        <form class="profile-modal-form" id="delete-form" data-username="{{ user.username }}">
             {% csrf_token %}
             <p class="delete-warning">
                 Esta ação é irreversível. Todos os seus dados serão perdidos permanentemente.

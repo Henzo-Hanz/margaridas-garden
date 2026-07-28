@@ -5,8 +5,8 @@
 <div class="treasury-container">
   <div class="treasury-top-nav">
     <a href="/dashboard/" class="btn-back treasury-back">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-      <span>Voltar</span>
+      {% comment %} <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> {% endcomment %}
+      <span>&larrhk;Voltar</span>
     </a>
     <h1 class="treasury-brand">
       <span>Margarida's Treasury</span>
@@ -219,7 +219,7 @@
                 <input type="date" id="income-date" />
               </div>
               <div class="form-group">
-                <label for="income-repeat-times">Repetir nos proximos meses?</label>
+                <label for="income-repeat-times">Repetir nos próximos meses?</label>
                 <input
                   type="number"
                   id="income-repeat-times"
@@ -278,7 +278,7 @@
           <!-- Period Selector Unificado -->
           <div class="chart-bubble">
             <h3 class="chart-section-title">
-              Periodo de Analise
+              Período de Análise
             </h3>
             <div class="period-selector-grid" role="group" aria-label="Período de análise">
               <button
@@ -363,24 +363,18 @@
             class="chart-bubble"
           >
             <h3 class="chart-section-title-lg">
-              Despesas por Metodo de Pagamento
+              Despesas por Método de Pagamento
             </h3>
             <div class="about-chart" id="about-chart-method">
-                <p>Este gráfico mostra as despesas divididas por método de pagamento.<br><br>
-                  Ele ajuda a entender como você gasta seu dinheiro e qual método de pagamento você mais utiliza.</p>
+                <p>Aqui você vê por onde seu dinheiro está saindo. Cada cor representa uma forma de pagamento — cartão de crédito, débito, dinheiro, Pix, transferência ou boleto.<br><br>
+                  Assim fica fácil saber qual método você mais usa e se quer mudar seus hábitos.</p>
               </div>
               <button class="info_chart" data-toggle-about="about-chart-method">
                 Sobre o que esse gráfico está falando?
               </button>
               <p id="methodChart-empty-msg" class="chart-empty-msg hidden">Inalterado, sem valores novos neste período</p>
             <div class="chart-container">
-              <div class="chart-loading" id="methodChart-loading">Carregando grafico...</div>
-              <div id="methodChartModal" class="modal-overlay hidden clickable" data-backdrop="methodChartModal">
-                <div class="modal-overlay-content"></div>
-                <button class="Close-button clickable" data-close-modal="methodChartModal">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
-                </button>
-              </div>
+              <div class="chart-loading" id="methodChart-loading">Carregando gráfico...</div>
               <canvas id="methodChart"></canvas>
             </div>
             <div class="chart-actions" id="methodChart-actions">
@@ -403,21 +397,14 @@
               Despesas vs Receitas  <span id="monthly-period-label">últimos 6 meses</span> 
             </h3>
             <div class="about-chart" id="about-chart-monthly">
-                <p>Este gráfico mostra as despesas e receitas ao longo do tempo,além de mostrar se você está gastando 
-                  mais ou menos do que recebeu naquele mês.<br><br>
-                  Ele ajuda a entender como você gasta seu dinheiro e a planejar seus gastos futuros.</p>
+                <p>Este gráfico compara o que entra (suas receitas) com o que sai (suas despesas) mês a mês.<br><br>
+                  Se a barra de despesas for maior que a de receitas, você gastou mais do que ganhou naquele mês. Ajuda a planejar melhor seus gastos e ver se está no caminho certo.</p>
               </div>
               <button class="info_chart" data-toggle-about="about-chart-monthly">
                 Sobre o que esse gráfico está falando?
               </button>
             <div class="chart-container">
-              <div class="chart-loading" id="monthlyChart-loading">Carregando grafico...</div>
-              <div id="monthlyChartModal" class="modal-overlay hidden clickable" data-backdrop="monthlyChartModal">
-                <div class="modal-overlay-content"></div>
-                <button class="Close-button clickable" data-close-modal="monthlyChartModal">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
-                </button>
-              </div>
+              <div class="chart-loading" id="monthlyChart-loading">Carregando gráfico...</div>
               <canvas id="monthlyChart"></canvas>
             </div>
             <div class="chart-actions" id="monthlyChart-actions">
@@ -435,26 +422,17 @@
             <div
               class="chart-bubble"
             >
-              <h3 class="chart-section-title-lg">Projecao do saldo acumulado</h3>
+              <h3 class="chart-section-title-lg">Projeção do saldo acumulado</h3>
               
               <div class="about-chart" id="about-chart-patrimony">
-                <p>Este gráfico mostra a projeção do saldo acumulado ao longo do tempo, considerando suas receitas e despesas.<br><br>
-                  Ele ajuda a entender se seu saldo tende a crescer ou diminuir e a planejar seus próximos meses,
-                  lhe ajudando a ter uma visão de longo prazo e a
-                  tomar decisões financeiras,como saber se ate o final de um ano você irá conseguir 
-                  comprar algo que deseja. </p>
+                <p>Imagine uma linha que mostra para onde seu dinheiro está caminhando no futuro.<br><br>
+                  Com base no que você ganha e gasta hoje, este gráfico projeta se seu saldo vai crescer ou diminuir com o tempo. Útil para saber, por exemplo, se você conseguirá fazer uma viagem ou comprar algo no fim do ano.</p>
               </div>
               <button class="info_chart" data-toggle-about="about-chart-patrimony">
                 Sobre o que esse gráfico está falando?
               </button>
             <div class="chart-container">
-              <div class="chart-loading" id="patrimonyChart-loading">Carregando grafico...</div>
-              <div id="patrimonyChartModal" class="modal-overlay hidden clickable" data-backdrop="patrimonyChartModal">
-                <div class="modal-overlay-content"></div>
-                <button class="Close-button clickable" data-close-modal="patrimonyChartModal">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
-                </button>
-              </div>
+              <div class="chart-loading" id="patrimonyChart-loading">Carregando gráfico...</div>
               <canvas id="patrimonyChart"></canvas>
             </div>
             <div class="chart-actions" id="patrimonyChart-actions">
@@ -472,7 +450,27 @@
   </div>
 </div>
 
-  {% endblock %} 
+<div id="methodChartModal" class="modal-overlay hidden clickable" data-backdrop="methodChartModal">
+  <div class="modal-overlay-content"></div>
+  <button class="Close-button clickable" data-close-modal="methodChartModal">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
+  </button>
+</div>
+<div id="monthlyChartModal" class="modal-overlay hidden clickable" data-backdrop="monthlyChartModal">
+  <div class="modal-overlay-content"></div>
+  <button class="Close-button clickable" data-close-modal="monthlyChartModal">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
+  </button>
+</div>
+<div id="patrimonyChartModal" class="modal-overlay hidden clickable" data-backdrop="patrimonyChartModal">
+  <div class="modal-overlay-content"></div>
+  <button class="Close-button clickable" data-close-modal="patrimonyChartModal">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#e74c3c"/><path d="M8 8L16 16M16 8L8 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
+  </button>
+</div>
+
+  {% endblock %}
+
   {% block scripts %}
   {% load static %}
   <script src="{% static 'js/profile-menu.js' %}"></script>

@@ -8,7 +8,8 @@
       localStorage.setItem("mg-cookie-consent", "accepted");
       banner.classList.add("hidden");
       try {
-        var csrfToken = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "";
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        var csrfToken = meta ? meta.getAttribute('content') : '';
         fetch("/api/cookie-consent/", { method: "POST", headers: { "X-CSRFToken": csrfToken } });
       } catch (e) {}
     });

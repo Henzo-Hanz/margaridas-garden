@@ -81,14 +81,6 @@ class CoreConfig(AppConfig):
     name = 'core'
     default_auto_field = 'django.db.models.BigAutoField'
 
-    def _ensure_cache_table(self):
-        try:
-            from django.core.cache import cache
-            cache.set('__cache_table_check__', 1, 1)
-        except Exception:
-            from django.core.management import call_command
-            call_command('createcachetable', 'django_cache_table', verbosity=0)
-
     def ready(self):
         _patch_totp_encryption()
 
@@ -100,8 +92,6 @@ class CoreConfig(AppConfig):
 
             from .config_validator import validate_on_startup
             validate_on_startup()
-
-            self._ensure_cache_table()
 
             try:
                 from utils.email_admin import init_admin_email

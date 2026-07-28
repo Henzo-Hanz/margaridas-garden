@@ -1,8 +1,8 @@
 """
 Rate Limiting para protecao contra Brute Force e DoS.
 
-Utiliza DatabaseCache do Django como backend de persistencia
-(tabela django_cache_table no PostgreSQL via Supabase).
+Utiliza RateLimitCounter (ORM) como backend de persistencia
+(tabela core_ratelimitcounter no PostgreSQL via Supabase).
 Essencial para ambiente serverless (Vercel) onde LocMemCache
 seria zerado a cada cold start, tornando o rate limiter ineficaz.
 
@@ -10,19 +10,16 @@ SEC-002: MITIGACAO DE BRUTE FORCE E CREDENTIAL STUFFING
 
 Aplicacoes:
     - Login: ate 5 tentativas a cada 15 minutos por IP e por email
-
-Nota sobre deployment:
-    O backend atual e DatabaseCache (PostgreSQL via Supabase).
-    Para alto throughput, trocar para Redis:
-    django.core.cache.backends.redis.RedisCache.
 """
 
 import hashlib
 import ipaddress
 import logging
-from django.core.cache import caches
-cache = caches['rate_limit']
+from datetime import timedelta
 from django.conf import settings
+from django.db import IntegrityError, transaction
+from django.db.models import F
+from django.utils import timezone
 from utils.midlewares import notify_error
 
 logger = logging.getLogger(__name__)
@@ -59,118 +56,96 @@ def get_client_ip(request):
 
 
 class RateLimiter:
-    """Gerenciador de rate limiting baseado em cache com sliding window.
+    """Gerenciador de rate limiting baseado em ORM com fixed window.
 
     Controla o numero de tentativas/requisicoes por identificador
-    (IP, email, user ID) usando o cache do Django como backend.
-
-    Utiliza sliding window com lista de timestamps no DatabaseCache
-    para evitar o problema de double burst do fixed window.
+    (IP, email, user ID) usando RateLimitCounter (ORM) em vez de
+    cache — elimina o problema de culling do DatabaseCache.
 
     Attributes:
-        key_prefix: Prefixo para chaves de cache (evita colisao).
+        key_prefix: Prefixo para chaves (evita colisao).
         default_limit: Numero maximo de tentativas permitidas.
         timeout: Janela de tempo em segundos para expiracao.
     """
 
     def __init__(self, key_prefix="rl", default_limit=5, timeout=900):
-        """Inicializa o RateLimiter.
-
-        Args:
-            key_prefix (str): Prefixo para chaves de cache.
-            default_limit (int): Limite de tentativas.
-            timeout (int): Tamanho da janela deslizante em segundos.
-        """
         self.key_prefix = key_prefix
         self.default_limit = default_limit
         self.timeout = timeout
 
     def _get_key(self, identifier):
-        """Gera uma chave de cache unica e segura via hash.
-
-        Usa SHA-256 para evitar key injection no cache.
-
-        Args:
-            identifier: Identificador (IP, email, etc.).
-
-        Returns:
-            str: Chave de cache no formato "prefixo:hash".
-        """
         identifier_hash = hashlib.sha256(str(identifier).encode()).hexdigest()[:16]
         return f"{self.key_prefix}:{identifier_hash}"
 
+    def _get_counter(self, identifier):
+        from core.models import RateLimitCounter
+        return RateLimitCounter.objects.filter(
+            identifier=self._get_key(identifier),
+            expires_at__gt=timezone.now()
+        ).first()
+
     def is_allowed(self, identifier):
-        """Verifica se o identificador pode prosseguir.
-
-        Args:
-            identifier: Identificador a verificar.
-
-        Returns:
-            bool: True se abaixo do limite, False se bloqueado.
-        """
-        key = self._get_key(identifier)
-        count = cache.get(key, 0)
-        return count < self.default_limit
+        """Verifica se o identificador pode prosseguir."""
+        counter = self._get_counter(identifier)
+        if counter is None:
+            return True
+        return counter.count < self.default_limit
 
     def hit(self, identifier):
         """Registra uma tentativa com contador atomico.
 
-        Usa cache.add() + cache.incr() para persistencia atomica,
-        evitando condicao de corrida TOCTOU.
-
-        Args:
-            identifier: Identificador a registrar.
+        Usa select_for_update para evitar condicao de corrida
+        sem depender de cache externo.
 
         Returns:
-            bool: True se o cache funcionou, False se falhou.
+            bool: True se funcionou, False se falhou.
         """
+        from core.models import RateLimitCounter
         key = self._get_key(identifier)
+        now = timezone.now()
+        expires_at = now + timedelta(seconds=self.timeout)
         try:
-            if cache.add(key, 1, self.timeout):
+            with transaction.atomic():
+                counter = RateLimitCounter.objects.select_for_update().filter(
+                    identifier=key, expires_at__gt=now
+                ).first()
+                if counter:
+                    counter.count = F('count') + 1
+                    counter.save(update_fields=['count'])
+                else:
+                    RateLimitCounter.objects.filter(identifier=key).delete()
+                    try:
+                        RateLimitCounter.objects.create(
+                            identifier=key,
+                            expires_at=expires_at,
+                        )
+                    except IntegrityError:
+                        pass  # ponytail: race on create, row already exists
                 return True
-            cache.incr(key, delta=1)
-            return True
         except Exception as e:
-            logger.error("Cache falhou no rate limiter: %s", e)
+            logger.error("Rate limit counter falhou (hit): %s", e)
             return False
 
     def get_remaining(self, identifier):
-        """Retorna o numero de tentativas restantes na janela.
-
-        Args:
-            identifier: Identificador a consultar.
-
-        Returns:
-            int: Tentativas restantes (minimo 0).
-        """
-        key = self._get_key(identifier)
-        count = cache.get(key, 0)
-        return max(0, self.default_limit - count)
+        """Retorna o numero de tentativas restantes na janela."""
+        counter = self._get_counter(identifier)
+        if counter is None:
+            return self.default_limit
+        return max(0, self.default_limit - counter.count)
 
     def get_retry_after(self, identifier):
-        """Retorna o TTL restante do bloqueio.
-
-        Args:
-            identifier: Identificador a consultar.
-
-        Returns:
-            int: TTL em segundos (0 se permitido).
-        """
-        key = self._get_key(identifier)
-        try:
-            ttl = cache.ttl(key)
-            return max(0, ttl) if ttl is not None else 0
-        except Exception:
-            return self.timeout
+        """Retorna o TTL restante do bloqueio em segundos."""
+        counter = self._get_counter(identifier)
+        if counter is None:
+            return 0
+        remaining = (counter.expires_at - timezone.now()).total_seconds()
+        return max(0, int(remaining))
 
     def reset(self, identifier):
-        """Reseta o contador para um identificador.
-
-        Args:
-            identifier: Identificador a resetar.
-        """
+        """Reseta o contador para um identificador."""
+        from core.models import RateLimitCounter
         key = self._get_key(identifier)
-        cache.delete(key)
+        RateLimitCounter.objects.filter(identifier=key).delete()
 
 
 login_ratelimiter = RateLimiter(

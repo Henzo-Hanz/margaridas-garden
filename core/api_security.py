@@ -18,12 +18,15 @@ import hashlib
 import json
 import logging
 import secrets
+from datetime import timedelta
 from django.http import JsonResponse
 from django.conf import settings
+from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.middleware.csrf import _does_token_match
+from django.utils import timezone
 from django.utils.deprecation import MiddlewareMixin
 from django.views.decorators.csrf import csrf_exempt
-from django.core.cache import cache
 from utils.midlewares import notify_error
 from .ratelimiters import get_client_ip
 
@@ -139,11 +142,46 @@ def parse_json_body_safe(request) -> dict | None:
 # DECORADOR DE RATE LIMITING PARA APIs
 # ============================================================================
 
+def _increment_rate_counter(identifier: str, timeout: int) -> int:
+    """Incrementa contador de rate limit atomicamente no banco.
+
+    Usa select_for_update para evitar condicao de corrida sem
+    depender de cache externo. Cria o contador se nao existir
+    ou se estiver expirado (reset).
+    """
+    from core.models import RateLimitCounter
+
+    now = timezone.now()
+    expires_at = now + timedelta(seconds=timeout)
+
+    with transaction.atomic():
+        counter = RateLimitCounter.objects.select_for_update().filter(
+            identifier=identifier, expires_at__gt=now
+        ).first()
+
+        if counter:
+            counter.count = F('count') + 1
+            counter.save(update_fields=['count'])
+            counter.refresh_from_db()
+            return counter.count
+        else:
+            RateLimitCounter.objects.filter(identifier=identifier).delete()
+            try:
+                RateLimitCounter.objects.create(
+                    identifier=identifier,
+                    expires_at=expires_at,
+                )
+            except IntegrityError:
+                pass  # ponytail: race on create, row already exists
+            return 1
+
+
 def api_rate_limit(action: str = "api"):
-    """Decorador de rate limiting para APIs usando o cache do Django.
+    """Decorador de rate limiting para APIs usando banco de dados.
 
     Identifica o requisitante por user.id (se autenticado) ou IP.
     Cada acao tem seu proprio contador independente.
+    Usa RateLimitCounter (ORM) em vez de cache para evitar culling.
 
     Exemplo::
 
@@ -161,17 +199,13 @@ def api_rate_limit(action: str = "api"):
     def decorator(view_func):
         @functools.wraps(view_func)
         def wrapper(request, *args, **kwargs):
-            # Obtem o IP real do cliente (considerando proxies via get_client_ip)
             ip = get_client_ip(request)
 
-            # Prioriza identificador por usuario se autenticado
             if request.user.is_authenticated:
                 identifier = f"user_{request.user.id}_{action}"
             else:
                 identifier = f"ip_{ip}_{action}"
 
-            # Cria chave de cache
-            cache_key = f"api_ratelimit:{identifier}"
             limit = getattr(settings, "API_RATE_LIMIT", 100)
             timeout = getattr(settings, "API_RATE_TIMEOUT", 60)
 
@@ -179,25 +213,20 @@ def api_rate_limit(action: str = "api"):
                 limit = 5
                 timeout = 60
 
-            # Verifica e incrementa o contador atomicamente (evita TOCTOU)
             try:
-                counter = cache.incr(cache_key, delta=1)
-            except ValueError:
-                cache.add(cache_key, 1, timeout)
-                counter = 1
+                counter = _increment_rate_counter(identifier, timeout)
             except Exception as e:
-                logger.error("Cache falhou no API rate limiter: %s", e)
+                logger.error("Rate limit counter falhou: %s", e)
                 notify_error(
                     request,
-                    f"Cache falhou no API rate limiter (acao={action}): {e}",
-                    error_type="cache_api_rate_limiter"
+                    f"Rate limit counter falhou (acao={action}): {e}",
+                    error_type="rate_limit_counter"
                 )
                 return JsonResponse(
                     {"detail": "Erro interno. Tente novamente."},
                     status=429
                 )
 
-            # Se excedeu o limite, bloqueia
             if counter > limit:
                 try:
                     from core.models import RateLimitAuditLog

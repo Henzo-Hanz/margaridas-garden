@@ -6,7 +6,7 @@
   <a href="/dashboard/" class="btn-back lgpd-back">&larrhk; Voltar</a>
   <div class="lgpd-card">
     <h1>Seus Direitos LGPD</h1>
-    <p class="lgpd-subtitle">A Lei Geral de Protecao de Dados (Lei 13.709/2018) garante a voce os direitos abaixo. Escolha como exercer cada um.</p>
+    <p class="lgpd-subtitle">A Lei Geral de Proteção de Dados (Lei 13.709/2018) garante a você os direitos abaixo. Escolha como exercer cada um.</p>
 
     {% if messages %}
     <div class="lgpd-messages">
@@ -27,12 +27,6 @@
       </div>
 
       <div class="lgpd-right-card">
-        <h3>Corrigir dados</h3>
-        <p>Atualize suas informacoes de perfil.</p>
-        <a href="/meu_perfil/" class="btn-submit btn-submit--block">Ir para perfil</a>
-      </div>
-
-      <div class="lgpd-right-card">
         <h3>Revogar consentimento</h3>
         <p>Veja seus registros de consentimento e revogue quando desejar.</p>
         <button class="btn-submit" id="toggle-consent">Ver consentimentos</button>
@@ -45,28 +39,26 @@
       </div>
 
       <div class="lgpd-right-card">
-        <h3>Falar com o DPO</h3>
-        <p>Entre em contato com nosso Encarregado de Protecao de Dados.</p>
-        <a href="mailto:dpo@margaridasgarden.com" class="btn-submit btn-submit--block">Enviar email</a>
-      </div>
-
-      <div class="lgpd-right-card">
-        <h3>Oposicao ao tratamento</h3>
-        <p>Solicite a limitacao ou oposicao ao tratamento de seus dados.</p>
-        <a href="mailto:dpo@margaridasgarden.com" class="btn-submit btn-submit--block">Enviar email</a>
+        <h3>Contato com o DPO</h3>
+        <p>Entre em contato com nosso Encarregado de Proteção de Dados ou exerça seu direito de oposição ao tratamento.</p>
+        <button class="btn-submit btn-submit--block" id="open-dpo-modal">Entrar em contato</button>
       </div>
     </div>
 
+    {% if consents %}
     <div id="consent-history" class="lgpd-consent-history hidden">
-      <h2>Historico de Consentimentos</h2>
+    {% else %}
+    <div id="consent-history" class="lgpd-consent-history">
+    {% endif %}
+      <h2>Histórico de Consentimentos</h2>
       {% if consents %}
       <table class="lgpd-table">
         <thead>
           <tr>
             <th>Tipo</th>
-            <th>Versao</th>
+            <th>Versão</th>
             <th>Data</th>
-            <th>IP</th>
+            <th>Ação</th>
           </tr>
         </thead>
         <tbody>
@@ -75,15 +67,52 @@
             <td>{{ c.get_consent_type_display }}</td>
             <td>{{ c.version }}</td>
             <td>{{ c.created_at|date:"d/m/Y H:i" }}</td>
-            <td>{{ c.ip_address }}</td>
+            <td>
+              <form method="post" action="{% url 'revoke_consent' c.consent_type %}" class="lgpd-revoke-form">
+                {% csrf_token %}
+                <button type="submit" class="lgpd-revoke-btn">Revogar</button>
+              </form>
+            </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
       {% else %}
-      <p>Nenhum consentimento registrado ainda.</p>
+      <div class="lgpd-no-consent">
+        <p>Você ainda não registrou aceite da <strong>Política de Privacidade</strong> e dos <strong>Termos de Uso</strong>.</p>
+        <form method="post" action="{% url 'accept_consent' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-submit">Aceitar Política de Privacidade e Termos de Uso</button>
+        </form>
+      </div>
       {% endif %}
     </div>
+  </div>
+</div>
+
+<div class="profile-modal-overlay hidden" id="dpo-modal" data-backdrop="dpo-modal">
+  <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="dpo-modal-title">
+    <div class="profile-modal-header">
+      <h2 id="dpo-modal-title">Contato com o DPO</h2>
+      <button class="profile-modal-close" type="button" aria-label="Fechar" data-close-modal="dpo-modal">&times;</button>
+    </div>
+    <form class="profile-modal-form" id="dpo-form">
+      {% csrf_token %}
+      <label for="dpo-motivo">Motivo do contato</label>
+      <select name="motivo" id="dpo-motivo" class="lgpd-select" required>
+        <option value="">Selecione…</option>
+        <option value="Falar com o DPO">Falar com o DPO</option>
+        <option value="Oposição ao tratamento">Oposição ao tratamento</option>
+        <option value="Outro">Outro</option>
+      </select>
+      <label for="dpo-mensagem">Mensagem</label>
+      <textarea name="mensagem" id="dpo-mensagem" class="lgpd-textarea" rows="5" required placeholder="Descreva seu motivo..."></textarea>
+      <div id="dpo-feedback" class="lgpd-feedback hidden"></div>
+      <div class="profile-modal-actions">
+        <button class="profile-modal-secondary" type="button" data-close-modal="dpo-modal">Cancelar</button>
+        <button class="profile-modal-primary" type="submit">Enviar</button>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}

@@ -133,6 +133,7 @@ TEMPLATES = [
                 'social_django.context_processors.backends',
                 'social_django.context_processors.login_redirect',
                 'core.context_processors.social_accounts',
+                'core.context_processors.consent_status',
             ],
         },
     },
@@ -206,29 +207,20 @@ HIJACK_ALLOW_GET_REQUESTS = False
 HIJACK_LOGOUT_REDIRECT_URL = LOGIN_URL
 
 # =============================================================================
-# CACHE (usado pelo Rate Limiter)
+# CACHE (session storage, CSRF tokens, etc.)
 # =============================================================================
-
-# DatabaseCache: contadores persistem no banco compartilhado (PostgreSQL via
-# Supabase). Funciona no Vercel porque o banco e remoto, nao um arquivo local.
-# Essencial para serverless — LocMemCache zera a cada cold start, tornando o
-# rate limiter ineficaz. A tabela 'django_cache_table' e criada
-# automaticamente no startup por Is_Cold_Start.ready().
-#
-# Para alto throughput, trocar para Redis: django.core.cache.backends.redis.RedisCache.
+# Rate limiting usa RateLimitCounter (ORM, tabela core_ratelimitcounter) em vez
+# de cache — veja core/ratelimiters.py e core/api_security.py.
+# Para alto throughput, trocar para Redis.
 
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
         'LOCATION': os.path.join(tempfile.gettempdir(), 'django_cache'),
     },
-    'rate_limit': {
-        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
-        'LOCATION': 'django_cache_table',
-    },
 }
-# ponytail: default = FileBasedCache em /tmp. rate_limit = DatabaseCache (persiste
-# entre cold starts e compartilha entre multiplas instancias Vercel).
+# ponytail: default = FileBasedCache em /tmp.
+# Rate limit usa RateLimitCounter (ORM) em vez de cache - veja core/ratelimiters.py e core/api_security.py.
 
 # =============================================================================
 # SEGURANCA AVANCADA
@@ -423,8 +415,8 @@ SECURE_PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=()"
 
 CSP_DEFAULT_SRC = ("'self'",)
 CSP_SCRIPT_SRC = ("'self'", "https://cdn.jsdelivr.net")
-CSP_STYLE_SRC = ("'self'", "https://fonts.googleapis.com")
-CSP_IMG_SRC = ("'self'", "data:", "https://cdn.simpleicons.org", "https://developers.google.com", "https://store.steampowered.com")
+CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", "https://fonts.googleapis.com")
+CSP_IMG_SRC = ("'self'", "data:", "https://cdn.simpleicons.org", "https://developers.google.com", "https://store.steampowered.com", "https://lh3.googleusercontent.com")
 CSP_FONT_SRC = ("'self'", "https://fonts.gstatic.com")
 CSP_CONNECT_SRC = ("'self'",)
 CSP_FRAME_SRC = ("'self'",)

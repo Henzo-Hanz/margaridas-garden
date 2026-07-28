@@ -11,7 +11,7 @@
   <div class="nuvem" aria-hidden="true"></div>
 
   <h1 class="greeting">
-    Ola{% if user.is_authenticated %}, <span class="user-name">{{ user.username }}</span>{% endif %}, seja bem-vindo ao seu jardim de senhas!
+    Olá{% if user.is_authenticated %}, <span class="user-name">{{ user.username }}</span>{% endif %}, seja bem-vindo ao seu jardim de senhas!
   </h1>
 
   <a href="/login" class="btn-garden">Entrar no jardim</a>
@@ -37,25 +37,4 @@
 
 </main>
 
-<div id="cookie-banner" class="cookie-banner hidden">
-  <div class="cookie-banner-content">
-    <p>Ao utilizar o Margarida's Garden, você concorda com o tratamento de dados pessoais conforme nossa Política de Privacidade. Utilizamos cookies essenciais para o funcionamento da plataforma.</p>
-    <div class="cookie-banner-links">
-      <a href="/privacidade/">Política de Privacidade</a>
-      <span class="cookie-links-sep">|</span>
-      <a href="/termos/">Termos de Uso</a>
-      <span class="cookie-links-sep">|</span>
-      <a href="/lgpd/">Direitos LGPD</a>
-      <span class="cookie-links-sep">|</span>
-    </div>
-    <div class="cookie-banner-actions">
-      <button id="cookie-accept" class="btn-submit cookie-btn">Aceitar e continuar</button>
-    </div>
-  </div>
-</div>
-{% endblock %}
-
-{% block scripts %}
-{% load static %}
-<script src="{% static 'js/cookie.js' %}"></script>
 {% endblock %}
