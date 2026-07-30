@@ -100,24 +100,28 @@
       }
     }
 
-    let timeout_id = 0;
+    var orientResizeRaf = null;
+
     function onOrientationChange(chartId) {
       var modal = document.getElementById(chartId + 'Modal');
       if (!modal) return;
       handleMobileOrientation(chartId, modal);
       if (!isPortrait()) {
-        timeout_id = setTimeout(function () {
-          var inst = chartModalState[chartId].modalInstance;
-          if (inst) {
-            var canvas = document.getElementById(chartId + '-modal-canvas');
-            if (canvas) {
-              canvas.width = canvas.clientWidth;
-              canvas.height = canvas.clientHeight;
-              inst.resize();
+        if (orientResizeRaf) cancelAnimationFrame(orientResizeRaf);
+        orientResizeRaf = requestAnimationFrame(function () {
+          orientResizeRaf = requestAnimationFrame(function () {
+            orientResizeRaf = null;
+            var inst = chartModalState[chartId].modalInstance;
+            if (inst) {
+              var canvas = document.getElementById(chartId + '-modal-canvas');
+              if (canvas) {
+                canvas.width = canvas.clientWidth;
+                canvas.height = canvas.clientHeight;
+                inst.resize();
+              }
             }
-          }
-          clearTimeout(timeout_id)
-        }, 150);
+          });
+        });
       }
     }
 
