@@ -64,8 +64,8 @@ Projeto desenvolvido em **Python + Django** no backend e **JavaScript/CSS** no f
 ### 2) Clonar e configurar ambiente
 
 ```bash
-git clone https://github.com/Henzo-Hanz/margaridas_garden.git
-cd margaridas_garden
+git clone https://github.com/Henzo-Hanz/margaridas-garden.git
+cd margaridas-garden
 
 python -m venv .venv
 # Linux/macOS
