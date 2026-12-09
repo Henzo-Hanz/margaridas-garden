@@ -5,6 +5,8 @@ Projeto desenvolvido em **Python + Django** no backend e **JavaScript/CSS** no f
 
 > Este repositório representa a evolução (v2) de um protótipo inicial feito em FastAPI. O foco desta versão é maturidade de produto: segurança, modelagem, UX e preparação para deploy.
 
+[image_index](https://github.com/Henzo-Hanz/margaridas-garden/tree/main/images/Index_page.png)
+
 ## Destaques do projeto
 
 - **Gestão financeira (Treasury):** controle de despesas e receitas, parcelas/recorrências, resumo mensal, analytics por método, visão patrimonial e projeções futuras.
@@ -53,6 +55,14 @@ Projeto desenvolvido em **Python + Django** no backend e **JavaScript/CSS** no f
 ├── .env.example           # Modelo de variáveis de ambiente
 └── manage.py
 ```
+## Aparência de Garden 
+
+[image_index](https://github.com/Henzo-Hanz/margaridas-garden/tree/main/images/garden_page.png)
+
+## Aparência de Treasury 
+
+[image_index](https://github.com/Henzo-Hanz/margaridas-garden/tree/main/images/treasury_page.png)
+
 
 ## Como rodar localmente
 
