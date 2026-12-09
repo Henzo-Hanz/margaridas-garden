@@ -5,7 +5,7 @@ Projeto desenvolvido em **Python + Django** no backend e **JavaScript/CSS** no f
 
 > Este repositório representa a evolução (v2) de um protótipo inicial feito em FastAPI. O foco desta versão é maturidade de produto: segurança, modelagem, UX e preparação para deploy.
 
-[image_index](https://github.com/Henzo-Hanz/margaridas-garden/tree/main/images/Index_page.png)
+![image_index](https://github.com/Henzo-Hanz/margaridas-garden/blob/main/images/Index_page.png)
 
 ## Destaques do projeto
 
@@ -57,11 +57,11 @@ Projeto desenvolvido em **Python + Django** no backend e **JavaScript/CSS** no f
 ```
 ## Aparência de Garden 
 
-[image_index](https://github.com/Henzo-Hanz/margaridas-garden/tree/main/images/garden_page.png)
+![image_index](https://github.com/Henzo-Hanz/margaridas-garden/blob/main/images/garden_page.png)
 
 ## Aparência de Treasury 
 
-[image_index](https://github.com/Henzo-Hanz/margaridas-garden/tree/main/images/treasury_page.png)
+![image_index](https://github.com/Henzo-Hanz/margaridas-garden/blob/main/images/treasury_page.png)
 
 
 ## Como rodar localmente
